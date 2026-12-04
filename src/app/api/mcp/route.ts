@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { checkRateLimit, hashApiToken } from "@/lib/security";
+import { getOptionalDb } from "@/lib/db";
+import { checkRateLimit } from "@/lib/security";
+import { resolveApiToken } from "@/lib/services/portfolio";
 import { executeMcpTool, MCP_TOOLS } from "@/lib/mcp/tools";
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
@@ -60,29 +61,23 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = createAdminSupabaseClient();
-  if (!admin) {
+  const db = getOptionalDb();
+  if (!db) {
     return rpcError(
       null,
       -32603,
-      "Server is missing SUPABASE_SERVICE_ROLE_KEY configuration.",
+      "Server is missing DATABASE_URL configuration.",
       503
     );
   }
 
-  const tokenHash = hashApiToken(rawToken);
-  const { data: tokenRow } = await admin
-    .from("api_tokens")
-    .select("id, profile_id, revoked")
-    .eq("token_hash", tokenHash)
-    .single();
-
-  if (!tokenRow || tokenRow.revoked) {
+  const resolved = await resolveApiToken(db, rawToken);
+  if (!resolved) {
     return rpcError(null, -32001, "Invalid or revoked Folio API token.", 401);
   }
 
   // Per-token rate limit: 60 MCP requests per minute
-  const rate = checkRateLimit(`mcp:${tokenRow.id as string}`, 60, 60_000);
+  const rate = checkRateLimit(`mcp:${resolved.tokenId}`, 60, 60_000);
   if (!rate.allowed) {
     return rpcError(
       null,
@@ -91,12 +86,6 @@ export async function POST(request: Request) {
       429
     );
   }
-
-  // Update last_used_at asynchronously
-  await admin
-    .from("api_tokens")
-    .update({ last_used_at: new Date().toISOString() })
-    .eq("id", tokenRow.id);
 
   const payload = (await request.json().catch(() => null)) as JsonRpcRequest | null;
   if (!payload || typeof payload !== "object" || !payload.method) {
@@ -142,8 +131,8 @@ export async function POST(request: Request) {
     }
 
     const result = await executeMcpTool(
-      admin,
-      tokenRow.profile_id as string,
+      db,
+      resolved.profileId,
       toolName,
       toolArgs
     );
