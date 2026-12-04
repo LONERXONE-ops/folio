@@ -39,3 +39,47 @@ This document logs design and implementation decisions made whenever the handoff
 - **Single Signature Look (Studio Block):** Removed multi-theme selection and "free customization" framing so every Folio portfolio shares Folio's iconic Studio Block aesthetic (Light & Dark modes, custom accent with auto WCAG ink, font pairings, and reorderable sections).
 - **Email-First Contact + Optional Settings Channels:** Removed all WhatsApp integrations. Buyers contact freelancers via email by default (built-in email contact form + optional direct email display), while `/dashboard/settings` lets freelancers toggle the contact form and optionally add any other contact channels (`extra_contacts`).
 - **Optional Public Views Section:** Added `show_views` (toggleable in `/dashboard/settings` and `/dashboard/design`) so freelancers can choose whether to display their total portfolio visit counter publicly.
+
+## 8. Phase A Audit — Supabase Removal & Neon + Kysely + Better Auth + Cloudinary Migration Plan
+
+### 8.1 Complete Supabase Usage Inventory
+- **Package dependencies (`package.json`):** `@supabase/supabase-js`, `@supabase/ssr`.
+- **Environment variables (`.env.example`):** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (and `RESEND_FROM_EMAIL` -> standardized to `MAIL_FROM`).
+- **Config (`next.config.ts`):** `images.remotePatterns` host `**.supabase.co` -> replace with `res.cloudinary.com`.
+- **SQL & RLS folder (`supabase/`):**
+  - `supabase/migrations/0001_initial_schema.sql`: `auth.users(id)` foreign key on `profiles.id`, `on_auth_user_created` trigger on `auth.users`, 12 tables with `ENABLE ROW LEVEL SECURITY` + RLS policies, `REVOKE SELECT (password_hash)`, and `storage.buckets` / `storage.objects` policies for `portfolio-media`.
+  - `supabase/migrations/0002_studio_contact_views.sql`: `contact_email`, `contact_form_enabled`, `extra_contacts`, `show_views`.
+  - `supabase/tests/rls_verification.sql`: Supabase RLS SQL test.
+- **Client & middleware helpers (`src/lib/supabase/*` + `src/middleware.ts`):**
+  - `env.ts`, `client.ts` (browser client), `server.ts` (SSR cookies client), `admin.ts` (service-role client), `middleware.ts` (`supabase.auth.getUser()` session refresh).
+- **Auth layer & routes:**
+  - `src/lib/auth-guard.ts` (`requireAuth`, `getApiAuth` using `supabase.auth.getUser()`).
+  - `src/components/auth/AuthForm.tsx` (`supabase.auth.signUp`, `signInWithPassword`, `signInWithOAuth({ provider: "google" })`).
+  - `src/app/login/page.tsx`, `src/app/signup/page.tsx` (`getSupabaseConfig()`).
+  - `src/app/auth/callback/route.ts` (Supabase PKCE exchange), `src/app/auth/signout/route.ts` (`supabase.auth.signOut()`).
+  - `src/components/dashboard/SetupRequiredBanner.tsx`.
+- **Storage calls:**
+  - `src/app/api/upload/route.ts` (`supabase.storage.from("portfolio-media").upload` + `getPublicUrl`).
+  - `src/lib/mcp/tools.ts` (`upload_media_from_url` uploading to `portfolio-media` bucket).
+- **Service layer & API/Page queries:**
+  - `src/lib/services/activity.ts` & `src/lib/services/portfolio.ts` (every query took `SupabaseClient`).
+  - API routes: `/api/analytics/view`, `/api/contact`, `/api/design`, `/api/mcp`, `/api/messages/[id]`, `/api/og/[username]`, `/api/onboarding`, `/api/profile`, `/api/profile/items`, `/api/projects`, `/api/projects/[id]`, `/api/projects/[id]/media`, `/api/projects/reorder`, `/api/projects/unlock`, `/api/settings`, `/api/tokens`, `/api/username/check`.
+  - Server pages: `/dashboard/layout.tsx`, `/dashboard`, `/dashboard/profile`, `/dashboard/projects`, `/dashboard/design`, `/dashboard/inbox`, `/dashboard/integrations`, `/dashboard/activity`, `/dashboard/settings`, `/[username]`, `/[username]/[slug]`, `/[username]/llms.txt`.
+
+### 8.2 Migration Plan (Phases B–E)
+1. **Database & Migrations (Neon + Kysely + `pg`):**
+   - Replace `supabase/` with plain SQL files in `migrations/`: `0001_better_auth.sql` (`user`, `session`, `account`, `verification`) and `0002_folio_schema.sql` (all 12 Folio tables with `profiles.user_id text not null unique references "user"(id) on delete cascade`, no RLS, plus Cloudinary `avatar_public_id`, `cover_public_id`, `project_media.public_id`, `width`, `height`).
+   - Add `scripts/migrate.mjs` (`node --env-file=.env scripts/migrate.mjs`) using `DATABASE_URL_UNPOOLED` and tracking applied files in `schema_migrations` (no auto-apply on boot).
+   - Runtime uses pooled `DATABASE_URL` via Kysely + `pg.Pool` (`src/lib/db/index.ts`, `src/lib/db/types.ts`).
+2. **Auth (Better Auth + Kysely Adapter):**
+   - Configure `src/lib/auth.ts` with `betterAuth`, Kysely `PostgresDialect`, email/password enabled, and Google OAuth enabled conditionally when `GOOGLE_CLIENT_ID` & `GOOGLE_CLIENT_SECRET` exist (callback `/api/auth/callback/google`, UI button hidden if unconfigured).
+   - Mount `/api/auth/[...all]/route.ts` with rate limiting on sign-up and sign-in POSTs; add `getSession()` (`src/lib/auth-guard.ts`) and lightweight cookie-check middleware protecting `/dashboard/*` and `/onboarding`.
+   - Ensure Google signups auto-provision an incomplete profile and funnel through `/onboarding` (claim username) before `/dashboard`.
+3. **Service-Layer Authorization (Replacing RLS):**
+   - Every user read/write in `src/lib/services/portfolio.ts` takes `profileId` resolved server-side from `getSession()` or a verified hashed MCP token — never from client payloads.
+   - Add automated tests (`tests/authorization.test.mjs`) verifying User A cannot read, update, reorder, or delete User B's projects, media, messages, profile items, or MCP tokens.
+4. **Media (Signed Cloudinary Uploads):**
+   - Implement `src/lib/cloudinary.ts` using `node:crypto` SHA-1 signatures (`CLOUDINARY_API_SECRET` strictly server-side), per-user folder `folio/{profile_id}/...`, `/api/media/signature` (rate-limited, authenticated), server-side asset destruction on media/cover/avatar/account deletion, and responsive Cloudinary URL transforms for thumbnails, gallery, and OG images.
+5. **Dashboard, Analytics & MCP:**
+   - Wire every dashboard page (including dedicated `/dashboard/analytics`, password change & Cloudinary-cleaning account delete in `/dashboard/settings`, reorderable profile sections) and public route to Neon via Kysely.
+   - Re-wire `/api/mcp` and `upload_media_from_url` onto Kysely + Cloudinary while preserving all 19 tools, `confirm: true` guards, per-token rate limiting, and `activity_log` tracking.
