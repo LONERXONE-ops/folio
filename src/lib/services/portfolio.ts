@@ -1,9 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   DEFAULT_SECTIONS,
-  PORTFOLIO_THEMES,
   PROFESSIONS,
+  STUDIO_THEME,
 } from "@/lib/constants";
+import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 import { hashProjectPassword } from "@/lib/security";
 import { slugify } from "@/lib/validation";
 import { extractHostname } from "@/lib/utils";
@@ -29,7 +30,6 @@ import type {
   Skill,
   SkillLevel,
   Testimonial,
-  ThemeId,
 } from "@/types/folio";
 
 const PROJECT_SAFE_COLUMNS =
@@ -102,7 +102,7 @@ export async function completeOnboarding(
     username: string;
     display_name: string;
     profession: string;
-    theme: ThemeId;
+    mode?: "light" | "dark";
   }
 ): Promise<{ profile?: Profile; error?: string }> {
   const available = await isUsernameAvailable(supabase, input.username, profileId);
@@ -110,7 +110,6 @@ export async function completeOnboarding(
     return { error: "That username is already taken. Try another one." };
   }
 
-  const themeSpec = PORTFOLIO_THEMES[input.theme] ?? PORTFOLIO_THEMES.studio;
   const profSpec =
     PROFESSIONS.find((p) => p.id === input.profession) ?? PROFESSIONS[5]!;
 
@@ -123,10 +122,12 @@ export async function completeOnboarding(
         display_name: input.display_name,
         profession: input.profession,
         headline: profSpec.defaultHeadline,
-        theme: themeSpec.id,
-        accent: themeSpec.defaultAccent,
-        font: themeSpec.defaultFont,
-        mode: themeSpec.defaultMode,
+        theme: STUDIO_THEME.id,
+        accent: STUDIO_THEME.defaultAccent,
+        font: STUDIO_THEME.defaultFont,
+        mode: input.mode ?? STUDIO_THEME.defaultMode,
+        show_views: true,
+        contact_form_enabled: true,
         onboarding_completed: true,
       },
       { onConflict: "id" }
@@ -141,7 +142,7 @@ export async function completeOnboarding(
   await ensureDefaultSections(supabase, profileId);
   await logActivity(supabase, profileId, "dashboard", "onboarding.completed", {
     username: input.username,
-    theme: themeSpec.id,
+    theme: STUDIO_THEME.id,
   });
 
   return { profile: profile as Profile };
@@ -218,6 +219,16 @@ export async function getPortfolioBundleByProfileId(
     }
   }
 
+  let totalViews = 0;
+  if (profile.show_views !== false) {
+    const countClient = createAdminSupabaseClient() ?? supabase;
+    const { count } = await countClient
+      .from("page_views")
+      .select("*", { count: "exact", head: true })
+      .eq("profile_id", profileId);
+    totalViews = count ?? 0;
+  }
+
   return {
     profile,
     sections: (sectionsRes.data ?? []) as Section[],
@@ -226,6 +237,7 @@ export async function getPortfolioBundleByProfileId(
     experiences: (expRes.data ?? []) as Experience[],
     services: (servicesRes.data ?? []) as Service[],
     testimonials: (testRes.data ?? []) as Testimonial[],
+    totalViews,
   };
 }
 
@@ -298,7 +310,10 @@ export async function updateProfile(
       | "location"
       | "profession"
       | "availability"
-      | "whatsapp"
+      | "contact_email"
+      | "contact_form_enabled"
+      | "extra_contacts"
+      | "show_views"
       | "links"
       | "theme"
       | "accent"

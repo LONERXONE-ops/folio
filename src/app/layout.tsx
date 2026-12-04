@@ -50,18 +50,18 @@ export const metadata: Metadata = {
     template: "%s | Folio",
   },
   description:
-    "Build a standout freelance portfolio in minutes. Free customization, WhatsApp & X-ready previews, and an MCP server so your AI assistant can keep your work fresh.",
+    "Build a standout freelance portfolio in minutes. Crisp Studio Block design, email-first buyer contact, optional public view counts, and an MCP server for your AI assistant.",
   openGraph: {
     title: "Folio — The best place to show your freelance work",
     description:
-      "Free customization, crisp social previews, and a built-in MCP server for freelancers.",
+      "Show your freelance work with one confident link, email-first buyer contact, and a built-in MCP server.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
     title: "Folio — The best place to show your freelance work",
     description:
-      "Free customization, crisp social previews, and a built-in MCP server for freelancers.",
+      "Show your freelance work with one confident link, email-first buyer contact, and a built-in MCP server.",
   },
 };
 

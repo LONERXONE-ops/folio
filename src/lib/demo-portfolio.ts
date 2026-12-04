@@ -17,7 +17,12 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
     location: "London, UK · Remote worldwide",
     profession: "designer",
     availability: "open",
-    whatsapp: "+447700900123",
+    contact_email: "maya@studiomaya.example",
+    contact_form_enabled: true,
+    extra_contacts: [
+      { label: "Book a 20-min intro call", value: "cal.com/maya-lin", url: "https://cal.com" },
+    ],
+    show_views: true,
     links: [
       { label: "X / Twitter", url: "https://x.com" },
       { label: "GitHub", url: "https://github.com" },
@@ -48,7 +53,7 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
       slug: "kora-pay-checkout",
       title: "Kora Mobile Checkout",
       description:
-        "Redesigned a 5-step mobile invoice checkout into a single thumb-friendly flow with transparent fees and instant WhatsApp receipts.",
+        "Redesigned a 5-step mobile invoice checkout into a single thumb-friendly flow with transparent fees and instant email receipts.",
       role: "Lead Product Designer",
       client: "Kora Studio",
       year: "2026",
@@ -201,4 +206,5 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
       created_at: "2026-01-10T09:00:00.000Z",
     },
   ],
+  totalViews: 1248,
 };

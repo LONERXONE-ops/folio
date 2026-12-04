@@ -23,19 +23,10 @@ const sectionTypeEnum = z.enum([
 ]);
 
 const designSchema = z.object({
-  theme: z.enum([
-    "studio",
-    "editorial",
-    "terminal",
-    "gallery",
-    "cinema",
-    "minimal",
-    "craft",
-    "brutalist",
-  ]),
   accent: hexColorSchema,
   font: z.enum(["bricolage-inter", "space-inter", "serif-sans", "mono-sans"]),
   mode: z.enum(["light", "dark"]),
+  show_views: z.boolean().optional(),
   sections: z
     .array(
       z.object({
@@ -64,11 +55,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { theme, accent, font, mode, sections } = parsed.data;
+  const { accent, font, mode, show_views, sections } = parsed.data;
   const profileRes = await updateProfile(
     auth.supabase,
     auth.user.id,
-    { theme, accent, font, mode },
+    {
+      theme: "studio",
+      accent,
+      font,
+      mode,
+      ...(show_views !== undefined ? { show_views } : {}),
+    },
     "dashboard"
   );
   if (profileRes.error) {

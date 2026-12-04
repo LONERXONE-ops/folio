@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { FONT_PAIRINGS, PORTFOLIO_THEMES } from "@/lib/constants";
+import { FONT_PAIRINGS, STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk, getEmbedVideoUrl } from "@/lib/utils";
-import type { FontPairingId, Profile, Project, ThemeId } from "@/types/folio";
+import type { FontPairingId, Profile, Project } from "@/types/folio";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { ShareMenu } from "./ShareMenu";
 import { PasswordGate } from "./PasswordGate";
@@ -27,10 +27,7 @@ export function ProjectDetailView({
   shareUrl,
   locked = false,
 }: ProjectDetailViewProps) {
-  const themeKey = (
-    profile.theme in PORTFOLIO_THEMES ? profile.theme : "studio"
-  ) as ThemeId;
-  const themeSpec = PORTFOLIO_THEMES[themeKey];
+  const themeSpec = STUDIO_THEME;
   const palette = profile.mode === "dark" ? themeSpec.dark : themeSpec.light;
   const accent = profile.accent || themeSpec.defaultAccent;
   const accentInk = getContrastInk(accent);

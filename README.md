@@ -1,6 +1,6 @@
 # Folio
 
-The best place for freelancers to show their work — with free customization, WhatsApp & X-ready link previews, privacy-friendly analytics, and a real Streamable HTTP MCP server (`/api/mcp`).
+The best place for freelancers to show their work — built around Folio's signature Studio Block design, email-first buyer contact with optional extra contact channels, a toggleable public views counter, privacy-friendly analytics, and a Streamable HTTP MCP server (`/api/mcp`).
 
 Built by **LONERXONE**.
 

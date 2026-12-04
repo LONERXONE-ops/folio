@@ -71,7 +71,7 @@ export function AnalyticsBreakdown({
         </div>
         {analytics.topReferrers.length === 0 ? (
           <p className="text-xs text-muted">
-            Share your link on WhatsApp, X, or LinkedIn to see where buyers come from.
+            Share your link with buyers or in your bio to see where visits come from.
           </p>
         ) : (
           <ul className="space-y-3">

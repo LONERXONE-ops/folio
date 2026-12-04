@@ -89,6 +89,12 @@ h4,
   box-shadow: 4px 4px 0 var(--folio-shadow);
 }
 
+/* Subtle tactile stationery dot grid for hero & studio showcase frames */
+.folio-dot-grid {
+  background-image: radial-gradient(rgba(10, 10, 10, 0.12) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
 /* Polarity-inverted focal anchor block (VIXEN Law 1) */
 .folio-anchor {
   background-color: #0a0a0a;

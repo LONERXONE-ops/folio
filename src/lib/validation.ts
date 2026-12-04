@@ -30,6 +30,17 @@ export const socialLinkSchema = z.object({
     }),
 });
 
+export const extraContactSchema = z.object({
+  label: z.string().trim().min(1, "Contact label is required").max(40),
+  value: z.string().trim().min(1, "Contact handle or detail is required").max(160),
+  url: z
+    .string()
+    .trim()
+    .url("Must be a valid URL starting with https:// or mailto:")
+    .optional()
+    .or(z.literal("")),
+});
+
 export const onboardingSchema = z.object({
   username: usernameSchema,
   display_name: z.string().trim().min(1, "Name is required").max(80),
@@ -41,16 +52,7 @@ export const onboardingSchema = z.object({
     "video-editor",
     "general",
   ]),
-  theme: z.enum([
-    "studio",
-    "editorial",
-    "terminal",
-    "gallery",
-    "cinema",
-    "minimal",
-    "craft",
-    "brutalist",
-  ]),
+  mode: z.enum(["light", "dark"]).default("light"),
 });
 
 export const profileUpdateSchema = z.object({
@@ -61,20 +63,11 @@ export const profileUpdateSchema = z.object({
   location: z.string().trim().max(100).optional(),
   profession: z.string().trim().max(40).optional(),
   availability: z.enum(["open", "busy"]).optional(),
-  whatsapp: z.string().trim().max(30).optional(),
+  contact_email: z.string().trim().email("Enter a valid contact email").or(z.literal("")).optional(),
+  contact_form_enabled: z.boolean().optional(),
+  extra_contacts: z.array(extraContactSchema).max(8).optional(),
+  show_views: z.boolean().optional(),
   links: z.array(socialLinkSchema).max(12).optional(),
-  theme: z
-    .enum([
-      "studio",
-      "editorial",
-      "terminal",
-      "gallery",
-      "cinema",
-      "minimal",
-      "craft",
-      "brutalist",
-    ])
-    .optional(),
   accent: hexColorSchema.optional(),
   font: z
     .enum(["bricolage-inter", "space-inter", "serif-sans", "mono-sans"])

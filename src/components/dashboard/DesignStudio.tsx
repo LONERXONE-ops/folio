@@ -6,7 +6,6 @@ import {
   ACCENT_SWATCHES,
   DEFAULT_SECTIONS,
   FONT_PAIRINGS,
-  PORTFOLIO_THEMES,
 } from "@/lib/constants";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
@@ -18,7 +17,6 @@ import type {
   FontPairingId,
   PortfolioBundle,
   Section,
-  ThemeId,
   ThemeMode,
   WorkGridLayout,
 } from "@/types/folio";
@@ -45,11 +43,6 @@ interface DesignStudioProps {
 
 export function DesignStudio({ bundle }: DesignStudioProps) {
   const router = useRouter();
-  const [theme, setTheme] = useState<ThemeId>(
-    (bundle.profile.theme in PORTFOLIO_THEMES
-      ? bundle.profile.theme
-      : "studio") as ThemeId
-  );
   const [accent, setAccent] = useState(bundle.profile.accent || "#FF5A36");
   const [font, setFont] = useState<FontPairingId>(
     (bundle.profile.font in FONT_PAIRINGS
@@ -57,6 +50,9 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
       : "bricolage-inter") as FontPairingId
   );
   const [mode, setMode] = useState<ThemeMode>(bundle.profile.mode);
+  const [showViews, setShowViews] = useState<boolean>(
+    bundle.profile.show_views !== false
+  );
 
   const initialSections: Section[] =
     bundle.sections.length > 0
@@ -81,14 +77,6 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
   );
-
-  function selectTheme(next: ThemeId) {
-    setTheme(next);
-    const spec = PORTFOLIO_THEMES[next];
-    setAccent(spec.defaultAccent);
-    setFont(spec.defaultFont);
-    setMode(spec.defaultMode);
-  }
 
   function moveSection(index: number, delta: -1 | 1) {
     const target = index + delta;
@@ -137,10 +125,10 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          theme,
           accent,
           font,
           mode,
+          show_views: showViews,
           sections: sections.map((s) => ({
             type: s.type,
             visible: s.visible,
@@ -153,7 +141,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         setMsg({ type: "err", text: data.error ?? "Failed to save design." });
         return;
       }
-      setMsg({ type: "ok", text: "Design saved and live!" });
+      setMsg({ type: "ok", text: "Portfolio layout saved and live!" });
       setTimeout(() => setMsg(null), 3000);
       router.refresh();
     } catch {
@@ -172,12 +160,16 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
       ...(useSampleData ? DEMO_PORTFOLIO.profile : bundle.profile),
       display_name: bundle.profile.display_name || DEMO_PORTFOLIO.profile.display_name,
       headline: bundle.profile.headline || DEMO_PORTFOLIO.profile.headline,
-      theme,
+      theme: "studio",
       accent,
       font,
       mode,
+      show_views: showViews,
     },
     sections,
+    totalViews: useSampleData
+      ? DEMO_PORTFOLIO.totalViews
+      : bundle.totalViews ?? 0,
   };
 
   const contrastInk = getContrastInk(accent);
@@ -186,11 +178,12 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          Every theme, font pairing, accent, and layout is 100% free. Changes preview live.
+          Arrange sections, switch light or dark Studio Block, and preview desktop and
+          mobile live.
         </p>
         <Button variant="accent" size="lg" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4" />
-          {saving ? "Saving..." : "Publish design"}
+          {saving ? "Saving..." : "Publish changes"}
         </Button>
       </div>
 
@@ -213,60 +206,16 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
       )}
 
       <div className="grid gap-6 xl:grid-cols-12 items-start">
-        {/* Left Controls */}
         <div className="space-y-5 xl:col-span-5">
-          {/* 1. Themes */}
-          <Card compact>
-            <h2 className="font-heading text-base font-extrabold mb-3">
-              Portfolio theme
-            </h2>
-            <div className="grid grid-cols-2 gap-2.5">
-              {Object.values(PORTFOLIO_THEMES).map((t) => {
-                const selected = theme === t.id;
-                const p = t.defaultMode === "dark" ? t.dark : t.light;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => selectTheme(t.id)}
-                    className={cn(
-                      "rounded-[14px] border-2 border-ink p-3 text-left cursor-pointer transition-all",
-                      selected
-                        ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                        : "bg-white text-ink hover:bg-surface-alt"
-                    )}
-                  >
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="font-heading text-xs font-extrabold">
-                        {t.name}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-ink/40"
-                          style={{ backgroundColor: p.bg }}
-                        />
-                        <span
-                          className="h-3.5 w-3.5 rounded-full border border-ink/40"
-                          style={{ backgroundColor: t.defaultAccent }}
-                        />
-                      </span>
-                    </div>
-                    <p
-                      className={cn(
-                        "mt-1 text-[11px]",
-                        selected ? "text-surface/80" : "text-muted"
-                      )}
-                    >
-                      {t.bestFor}
-                    </p>
-                  </button>
-                );
-              })}
-            </div>
-          </Card>
-
-          {/* 2. Mode, Accent, Font */}
+          {/* Studio Block appearance controls */}
           <Card compact className="space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-heading text-base font-extrabold">
+                Studio Block style
+              </h2>
+              <Badge tone="inverted">Signature look</Badge>
+            </div>
+
             <div>
               <Label>Appearance mode</Label>
               <div className="grid grid-cols-2 gap-2">
@@ -278,7 +227,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                     className={cn(
                       "flex items-center justify-center gap-2 rounded-[14px] border-2 border-ink py-2 text-sm font-bold cursor-pointer",
                       mode === m
-                        ? "bg-ink text-surface"
+                        ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
                         : "bg-white text-ink hover:bg-surface-alt"
                     )}
                   >
@@ -368,13 +317,31 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                 ))}
               </div>
             </div>
+
+            {/* Public views counter quick toggle */}
+            <label className="flex items-start gap-3 rounded-[14px] border-2 border-ink bg-white p-3.5 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showViews}
+                onChange={(e) => setShowViews(e.target.checked)}
+                className="mt-0.5 h-4 w-4 accent-ink"
+              />
+              <span>
+                <span className="block text-sm font-bold text-ink">
+                  Show public views section
+                </span>
+                <span className="mt-0.5 block text-xs text-muted">
+                  Display total site views on your portfolio page. Turn off anytime.
+                </span>
+              </span>
+            </label>
           </Card>
 
-          {/* 3. Section Order, Visibility & Work Grid Layout */}
+          {/* Section Order, Visibility & Work Grid Layout */}
           <Card compact className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-heading text-base font-extrabold">
-                Sections & layout
+                Sections &amp; layout
               </h2>
               <Badge tone="default" className="tabular-nums">
                 {sections.filter((s) => s.visible).length}/{sections.length} visible

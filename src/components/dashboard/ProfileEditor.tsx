@@ -49,7 +49,9 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
   const [availability, setAvailability] = useState<AvailabilityStatus>(
     bundle.profile.availability
   );
-  const [whatsapp, setWhatsapp] = useState(bundle.profile.whatsapp);
+  const [contactEmail, setContactEmail] = useState(
+    bundle.profile.contact_email ?? ""
+  );
   const [links, setLinks] = useState<SocialLink[]>(
     Array.isArray(bundle.profile.links) ? bundle.profile.links : []
   );
@@ -124,7 +126,7 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
           avatar_url: avatarUrl.trim() || null,
           location,
           availability,
-          whatsapp,
+          contact_email: contactEmail.trim(),
           links: cleanLinks,
         }),
       });
@@ -397,12 +399,13 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
                 </Select>
               </div>
               <div>
-                <Label htmlFor="p-whatsapp">WhatsApp number (optional)</Label>
+                <Label htmlFor="p-contact-email">Public contact email</Label>
                 <Input
-                  id="p-whatsapp"
-                  value={whatsapp}
-                  onChange={(e) => setWhatsapp(e.target.value)}
-                  placeholder="+2348012345678"
+                  id="p-contact-email"
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="hello@yourstudio.com"
                 />
               </div>
             </div>

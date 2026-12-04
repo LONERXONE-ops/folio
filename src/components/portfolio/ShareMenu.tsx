@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import QRCode from "qrcode";
-import { Check, Copy, QrCode, Share2, X } from "lucide-react";
+import { Check, Copy, Mail, QrCode, Share2, X } from "lucide-react";
 
 interface ShareMenuProps {
   url: string;
@@ -43,7 +43,9 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
     }
   }
 
-  const whatsappShare = `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`;
+  const emailShare = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(
+    `${title} — ${url}`
+  )}`;
   const xShare = `https://x.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
 
   const modal =
@@ -111,12 +113,11 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
 
               <div className="grid grid-cols-2 gap-2.5">
                 <a
-                  href={whatsappShare}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-emerald-300 px-3 py-2.5 text-xs font-extrabold text-ink hover:opacity-90"
+                  href={emailShare}
+                  className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-surface-alt px-3 py-2.5 text-xs font-extrabold text-ink hover:opacity-90"
                 >
-                  WhatsApp
+                  <Mail className="h-3.5 w-3.5" />
+                  Email link
                 </a>
                 <a
                   href={xShare}

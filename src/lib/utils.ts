@@ -49,13 +49,6 @@ export function formatRelativeTime(isoDate: string): string {
   });
 }
 
-export function formatWhatsAppUrl(rawPhone: string, prefillText?: string): string | null {
-  const digits = rawPhone.replace(/[^\d]/g, "");
-  if (digits.length < 7) return null;
-  const query = prefillText ? `?text=${encodeURIComponent(prefillText)}` : "";
-  return `https://wa.me/${digits}${query}`;
-}
-
 export function extractHostname(referrer: string): string {
   if (!referrer || referrer === "direct") return "Direct";
   try {

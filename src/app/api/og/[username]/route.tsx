@@ -5,9 +5,8 @@ import {
   getPublicProjectBySlug,
 } from "@/lib/services/portfolio";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
-import { PORTFOLIO_THEMES } from "@/lib/constants";
+import { STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk } from "@/lib/utils";
-import type { ThemeId } from "@/types/folio";
 
 export async function GET(
   request: Request,
@@ -21,7 +20,6 @@ export async function GET(
   let headline = "The best place to show freelance work";
   let badgeText = "folio.site";
   let subline = "";
-  let themeId: ThemeId = "studio";
   let accent = "#FF5A36";
   let mode: "light" | "dark" = "light";
 
@@ -44,9 +42,6 @@ export async function GET(
       if (projectSlug) {
         const res = await getPublicProjectBySlug(supabase, username, projectSlug);
         if (res) {
-          themeId = (
-            res.profile.theme in PORTFOLIO_THEMES ? res.profile.theme : "studio"
-          ) as ThemeId;
           accent = res.profile.accent || "#FF5A36";
           mode = res.profile.mode;
           badgeText = `${res.profile.display_name} · ${res.project.year || "Project"}`;
@@ -57,11 +52,6 @@ export async function GET(
       } else {
         const bundle = await getPortfolioBundleByUsername(supabase, username);
         if (bundle) {
-          themeId = (
-            bundle.profile.theme in PORTFOLIO_THEMES
-              ? bundle.profile.theme
-              : "studio"
-          ) as ThemeId;
           accent = bundle.profile.accent || "#FF5A36";
           mode = bundle.profile.mode;
           displayName = bundle.profile.display_name;
@@ -78,8 +68,7 @@ export async function GET(
     }
   }
 
-  const themeSpec = PORTFOLIO_THEMES[themeId];
-  const palette = mode === "dark" ? themeSpec.dark : themeSpec.light;
+  const palette = mode === "dark" ? STUDIO_THEME.dark : STUDIO_THEME.light;
   const accentInk = getContrastInk(accent);
 
   return new ImageResponse(

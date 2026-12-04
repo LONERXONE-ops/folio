@@ -60,7 +60,7 @@ export default async function DashboardOverviewPage() {
     },
     {
       id: "design",
-      label: "Customize theme, accent & sections",
+      label: "Arrange sections, layout & views toggle",
       done: Boolean(bundle && bundle.sections.length > 0),
       href: "/dashboard/design",
       cta: "Open design",

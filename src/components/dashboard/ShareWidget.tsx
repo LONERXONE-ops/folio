@@ -4,7 +4,7 @@ import { useState } from "react";
 import QRCode from "qrcode";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Check, Copy, QrCode, Share2 } from "lucide-react";
+import { Check, Copy, Mail, QrCode, Share2 } from "lucide-react";
 
 interface ShareWidgetProps {
   username: string;
@@ -40,9 +40,9 @@ export function ShareWidget({ username, displayName, siteUrl }: ShareWidgetProps
     setQrUrl(data);
   }
 
-  const waHref = `https://wa.me/?text=${encodeURIComponent(
-    `Check out ${displayName}'s portfolio: ${url}`
-  )}`;
+  const mailtoShare = `mailto:?subject=${encodeURIComponent(
+    `${displayName}'s Portfolio`
+  )}&body=${encodeURIComponent(`Take a look at ${displayName}'s work: ${url}`)}`;
 
   return (
     <Card compact className="space-y-3">
@@ -68,9 +68,10 @@ export function ShareWidget({ username, displayName, siteUrl }: ShareWidgetProps
           <QrCode className="h-3.5 w-3.5" />
           {qrUrl ? "Hide QR" : "QR Code"}
         </Button>
-        <a href={waHref} target="_blank" rel="noopener noreferrer">
+        <a href={mailtoShare}>
           <Button variant="secondary" size="sm">
-            Share on WhatsApp
+            <Mail className="h-3.5 w-3.5" />
+            Email link
           </Button>
         </a>
         <a

@@ -19,15 +19,7 @@ export type SectionType =
 
 export type WorkGridLayout = "grid" | "masonry" | "list";
 
-export type ThemeId =
-  | "studio"
-  | "editorial"
-  | "terminal"
-  | "gallery"
-  | "cinema"
-  | "minimal"
-  | "craft"
-  | "brutalist";
+export type ThemeId = "studio";
 
 export type FontPairingId =
   | "bricolage-inter"
@@ -48,6 +40,12 @@ export interface SocialLink {
   url: string;
 }
 
+export interface ExtraContact {
+  label: string;
+  value: string;
+  url?: string;
+}
+
 export interface Profile {
   id: string;
   username: string | null;
@@ -58,7 +56,10 @@ export interface Profile {
   location: string;
   profession: ProfessionId | string;
   availability: AvailabilityStatus;
-  whatsapp: string;
+  contact_email: string;
+  contact_form_enabled: boolean;
+  extra_contacts: ExtraContact[];
+  show_views: boolean;
   links: SocialLink[];
   theme: ThemeId | string;
   accent: string;
@@ -223,6 +224,7 @@ export interface PortfolioBundle {
   experiences: Experience[];
   services: Service[];
   testimonials: Testimonial[];
+  totalViews?: number;
 }
 
 export interface AnalyticsSummary {

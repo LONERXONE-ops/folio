@@ -2,14 +2,14 @@ import Link from "next/link";
 import {
   DEFAULT_SECTIONS,
   FONT_PAIRINGS,
-  PORTFOLIO_THEMES,
+  STUDIO_THEME,
 } from "@/lib/constants";
-import { formatWhatsAppUrl, getContrastInk } from "@/lib/utils";
+import { getContrastInk } from "@/lib/utils";
 import type {
+  ExtraContact,
   FontPairingId,
   PortfolioBundle,
   Section,
-  ThemeId,
   WorkGridLayout,
 } from "@/types/folio";
 import { ContactForm } from "./ContactForm";
@@ -19,10 +19,11 @@ import {
   Briefcase,
   CheckCircle2,
   Clock,
+  Eye,
+  FolderKanban,
   Lock,
   Mail,
   MapPin,
-  MessageCircle,
   Quote,
   Sparkles,
 } from "lucide-react";
@@ -42,10 +43,7 @@ export function PortfolioView({
 }: PortfolioViewProps) {
   const { profile, projects, skills, experiences, services, testimonials } = bundle;
 
-  const themeKey = (
-    profile.theme in PORTFOLIO_THEMES ? profile.theme : "studio"
-  ) as ThemeId;
-  const themeSpec = PORTFOLIO_THEMES[themeKey];
+  const themeSpec = STUDIO_THEME;
   const palette = profile.mode === "dark" ? themeSpec.dark : themeSpec.light;
   const accent = profile.accent || themeSpec.defaultAccent;
   const accentInk = getContrastInk(accent);
@@ -70,19 +68,18 @@ export function PortfolioView({
 
   const visibleSections = orderedSections.filter((s) => s.visible);
   const featuredProject = projects.find((p) => p.featured) ?? projects[0] ?? null;
-  const whatsappUrl = formatWhatsAppUrl(
-    profile.whatsapp,
-    `Hi ${profile.display_name}, I saw your portfolio on Folio and would love to discuss a project.`
-  );
+  const showViews = profile.show_views !== false;
+  const totalViews = bundle.totalViews ?? 0;
+  const contactFormEnabled = profile.contact_form_enabled !== false;
+  const extraContacts: ExtraContact[] = Array.isArray(profile.extra_contacts)
+    ? profile.extra_contacts
+    : [];
 
   const cardStyle: React.CSSProperties = {
     backgroundColor: palette.surface,
     border: `${themeSpec.borderStyle} ${palette.border}`,
     borderRadius: themeSpec.radius,
-    boxShadow:
-      themeSpec.shadowStyle !== "none"
-        ? `${themeSpec.shadowStyle} ${palette.border}`
-        : undefined,
+    boxShadow: `${themeSpec.shadowStyle} ${palette.border}`,
   };
 
   const projectHref = (slug: string) => {
@@ -104,12 +101,12 @@ export function PortfolioView({
         fontFamily: `${fontSpec.bodyVar}, ui-sans-serif, system-ui, sans-serif`,
       }}
     >
-      {/* Top sticky portfolio bar */}
+      {/* Top sticky Studio Block portfolio bar */}
       <header
         className="sticky top-0 z-20 backdrop-blur-md"
         style={{
-          backgroundColor: `${palette.bg}E6`,
-          borderBottom: `1px solid ${palette.border}`,
+          backgroundColor: `${palette.bg}EB`,
+          borderBottom: `2px solid ${palette.border}`,
         }}
       >
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -119,13 +116,17 @@ export function PortfolioView({
               <img
                 src={profile.avatar_url}
                 alt={profile.display_name}
-                className="h-8 w-8 rounded-full object-cover border"
+                className="h-8 w-8 rounded-full object-cover border-2"
                 style={{ borderColor: palette.border }}
               />
             ) : (
               <span
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold"
-                style={{ backgroundColor: accent, color: accentInk }}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold border-2"
+                style={{
+                  backgroundColor: accent,
+                  color: accentInk,
+                  borderColor: palette.border,
+                }}
               >
                 {(profile.display_name || "F").slice(0, 1).toUpperCase()}
               </span>
@@ -142,21 +143,25 @@ export function PortfolioView({
             {shareSlot}
             <a
               href="#contact"
-              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold transition-transform active:translate-y-0.5"
-              style={{ backgroundColor: accent, color: accentInk }}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold transition-transform active:translate-y-0.5"
+              style={{
+                backgroundColor: accent,
+                color: accentInk,
+                borderColor: palette.border,
+              }}
             >
               <Mail className="h-3.5 w-3.5" />
-              Hire me
+              Email me
             </a>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 space-y-14">
+      <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 space-y-12">
         {visibleSections.map((section) => {
           if (section.type === "hero") {
             return (
-              <section key={section.id} aria-label="Introduction" className="pt-2">
+              <section key={section.id} aria-label="Introduction" className="space-y-4">
                 <div className="p-6 sm:p-10" style={cardStyle}>
                   <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center gap-4">
@@ -167,7 +172,7 @@ export function PortfolioView({
                           alt={profile.display_name}
                           className="h-16 w-16 sm:h-20 sm:w-20 object-cover"
                           style={{
-                            borderRadius: themeSpec.radius,
+                            borderRadius: "18px",
                             border: `2px solid ${palette.border}`,
                           }}
                         />
@@ -177,20 +182,20 @@ export function PortfolioView({
                           style={{
                             backgroundColor: accent,
                             color: accentInk,
-                            borderRadius: themeSpec.radius,
+                            borderRadius: "18px",
+                            border: `2px solid ${palette.border}`,
                           }}
                         >
                           {(profile.display_name || "F").slice(0, 1).toUpperCase()}
                         </div>
                       )}
                       <div>
-                        {/* Non-color + color availability cue (VIXEN Law 3) */}
                         <span
                           className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
                           style={{
                             backgroundColor: palette.surfaceAlt,
                             color: palette.ink,
-                            border: `1px solid ${palette.border}`,
+                            border: `1.5px solid ${palette.border}`,
                           }}
                         >
                           {profile.availability === "open" ? (
@@ -204,7 +209,7 @@ export function PortfolioView({
                         </span>
                         {profile.location && (
                           <p
-                            className="mt-1.5 flex items-center gap-1 text-xs font-medium"
+                            className="mt-1.5 flex items-center gap-1 text-xs font-semibold"
                             style={{ color: palette.muted }}
                           >
                             <MapPin className="h-3.5 w-3.5" />
@@ -216,7 +221,7 @@ export function PortfolioView({
                   </div>
 
                   <h1
-                    className="mt-6 text-3xl sm:text-5xl font-extrabold leading-[1.06] tracking-tight"
+                    className="mt-6 text-3xl sm:text-5xl font-extrabold leading-[1.04] tracking-tight"
                     style={headingFontStyle}
                   >
                     {profile.display_name}
@@ -231,39 +236,31 @@ export function PortfolioView({
                     </p>
                   )}
 
-                  {/* One dominant CTA + visibly quieter secondary options (VIXEN Law 2) */}
+                  {/* One dominant email CTA + quieter secondary action */}
                   <div className="mt-7 flex flex-wrap items-center gap-3">
                     <a
                       href="#contact"
-                      className="inline-flex items-center gap-2 rounded-2xl px-6 py-3 text-sm font-extrabold transition-transform active:translate-y-0.5"
-                      style={{ backgroundColor: accent, color: accentInk }}
+                      className="inline-flex items-center gap-2 rounded-2xl border-2 px-6 py-3 text-sm font-extrabold transition-transform active:translate-y-0.5"
+                      style={{
+                        backgroundColor: accent,
+                        color: accentInk,
+                        borderColor: palette.border,
+                        boxShadow: `4px 4px 0 ${palette.border}`,
+                      }}
                     >
                       <Mail className="h-4 w-4" />
-                      Hire me
+                      Contact via email
                     </a>
-
-                    {whatsappUrl && (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-2xl px-5 py-3 text-sm font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          border: `1.5px solid ${palette.border}`,
-                        }}
-                      >
-                        <MessageCircle className="h-4 w-4" />
-                        WhatsApp
-                      </a>
-                    )}
 
                     {projects.length > 0 && (
                       <a
                         href="#work"
-                        className="inline-flex items-center gap-1.5 rounded-2xl px-4 py-3 text-sm font-bold underline-offset-4 hover:underline"
-                        style={{ color: palette.ink }}
+                        className="inline-flex items-center gap-1.5 rounded-2xl border-2 px-5 py-3 text-sm font-bold"
+                        style={{
+                          backgroundColor: palette.surfaceAlt,
+                          color: palette.ink,
+                          borderColor: palette.border,
+                        }}
                       >
                         See selected work
                         <ArrowUpRight className="h-4 w-4" />
@@ -271,6 +268,50 @@ export function PortfolioView({
                     )}
                   </div>
                 </div>
+
+                {/* Optional Public Views Section (freelancer toggles on/off in Settings) */}
+                {showViews && (
+                  <div
+                    aria-label="Portfolio views"
+                    className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                    style={{
+                      backgroundColor:
+                        profile.mode === "dark" ? palette.surface : "#0A0A0A",
+                      color: "#F5F5F2",
+                      border: `2px solid ${palette.border}`,
+                      borderRadius: "18px",
+                      boxShadow: `4px 4px 0 ${accent}`,
+                    }}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span
+                        className="flex h-10 w-10 items-center justify-center rounded-xl border-2 border-black"
+                        style={{ backgroundColor: accent, color: accentInk }}
+                      >
+                        <Eye className="h-5 w-5" />
+                      </span>
+                      <div>
+                        <p className="text-[11px] font-extrabold uppercase tracking-wider text-surface/80">
+                          Portfolio Views
+                        </p>
+                        <p className="font-heading text-xl font-extrabold tabular-nums text-surface">
+                          {totalViews.toLocaleString()}{" "}
+                          <span className="text-sm font-semibold text-surface/80">
+                            {totalViews === 1 ? "visit" : "visits"}
+                          </span>
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-4 text-xs font-bold text-surface/85 tabular-nums">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/25 bg-white/10 px-3 py-1">
+                        <FolderKanban className="h-3.5 w-3.5" />
+                        {projects.length}{" "}
+                        {projects.length === 1 ? "showcased work" : "showcased works"}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </section>
             );
           }
@@ -308,7 +349,7 @@ export function PortfolioView({
                           style={{
                             backgroundColor: palette.surfaceAlt,
                             color: palette.ink,
-                            border: `1px solid ${palette.border}`,
+                            border: `1.5px solid ${palette.border}`,
                           }}
                         >
                           {l.label}
@@ -325,10 +366,7 @@ export function PortfolioView({
           if (section.type === "featured_project") {
             if (!featuredProject) return null;
             return (
-              <section
-                key={section.id}
-                aria-labelledby="heading-featured"
-              >
+              <section key={section.id} aria-labelledby="heading-featured">
                 <div className="mb-4 flex items-center justify-between">
                   <h2
                     id="heading-featured"
@@ -347,8 +385,11 @@ export function PortfolioView({
                 >
                   <div className="grid md:grid-cols-12">
                     <div
-                      className="relative aspect-[16/10] md:aspect-auto md:col-span-6 overflow-hidden"
-                      style={{ backgroundColor: palette.surfaceAlt }}
+                      className="relative aspect-[16/10] md:aspect-auto md:col-span-6 overflow-hidden border-b-2 md:border-b-0 md:border-r-2"
+                      style={{
+                        backgroundColor: palette.surfaceAlt,
+                        borderColor: palette.border,
+                      }}
                     >
                       {featuredProject.cover_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -361,8 +402,12 @@ export function PortfolioView({
                       ) : (
                         <div className="flex h-full min-h-[220px] flex-col items-center justify-center p-6 text-center">
                           <span
-                            className="rounded-xl px-3 py-1 text-xs font-extrabold"
-                            style={{ backgroundColor: accent, color: accentInk }}
+                            className="rounded-xl border-2 px-3 py-1 text-xs font-extrabold"
+                            style={{
+                              backgroundColor: accent,
+                              color: accentInk,
+                              borderColor: palette.border,
+                            }}
                           >
                             {featuredProject.year || "Case Study"}
                           </span>
@@ -405,7 +450,7 @@ export function PortfolioView({
                             style={{
                               backgroundColor: palette.surfaceAlt,
                               color: palette.ink,
-                              borderLeft: `3px solid ${accent}`,
+                              borderLeft: `4px solid ${accent}`,
                             }}
                           >
                             Outcome: {featuredProject.outcome}
@@ -418,10 +463,11 @@ export function PortfolioView({
                           {featuredProject.tags.slice(0, 3).map((tag) => (
                             <span
                               key={tag}
-                              className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                              className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
                               style={{
                                 backgroundColor: palette.surfaceAlt,
                                 color: palette.ink,
+                                borderColor: palette.border,
                               }}
                             >
                               {tag}
@@ -432,7 +478,7 @@ export function PortfolioView({
                           className="inline-flex items-center gap-1 text-xs font-extrabold shrink-0"
                           style={{ color: palette.ink }}
                         >
-                          Read more
+                          Read case study
                           <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                         </span>
                       </div>
@@ -494,10 +540,11 @@ export function PortfolioView({
                             {p.year}
                           </span>
                           <span
-                            className="flex h-9 w-9 items-center justify-center rounded-xl"
+                            className="flex h-9 w-9 items-center justify-center rounded-xl border-2"
                             style={{
                               backgroundColor: palette.surfaceAlt,
                               color: palette.ink,
+                              borderColor: palette.border,
                             }}
                           >
                             <ArrowUpRight className="h-4 w-4" />
@@ -522,8 +569,11 @@ export function PortfolioView({
                         style={cardStyle}
                       >
                         <div
-                          className="relative aspect-[16/10] w-full overflow-hidden"
-                          style={{ backgroundColor: palette.surfaceAlt }}
+                          className="relative aspect-[16/10] w-full overflow-hidden border-b-2"
+                          style={{
+                            backgroundColor: palette.surfaceAlt,
+                            borderColor: palette.border,
+                          }}
                         >
                           {p.cover_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -581,10 +631,11 @@ export function PortfolioView({
                               {p.tags.slice(0, 4).map((tag) => (
                                 <span
                                   key={tag}
-                                  className="rounded-full px-2.5 py-0.5 text-[11px] font-bold"
+                                  className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
                                   style={{
                                     backgroundColor: palette.surfaceAlt,
                                     color: palette.ink,
+                                    borderColor: palette.border,
                                   }}
                                 >
                                   {tag}
@@ -610,7 +661,7 @@ export function PortfolioView({
                   className="mb-4 text-xs font-extrabold uppercase tracking-widest"
                   style={{ color: palette.muted }}
                 >
-                  Skills & Tools
+                  Skills &amp; Tools
                 </h2>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {skills.map((s) => (
@@ -626,10 +677,11 @@ export function PortfolioView({
                         </p>
                       </div>
                       <span
-                        className="rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize"
+                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold capitalize"
                         style={{
                           backgroundColor: palette.surfaceAlt,
                           color: palette.ink,
+                          borderColor: palette.border,
                         }}
                       >
                         {s.level}
@@ -677,13 +729,15 @@ export function PortfolioView({
                           </p>
                         </div>
                         <span
-                          className="rounded-full px-3 py-1 text-xs font-bold tabular-nums"
+                          className="rounded-full border px-3 py-1 text-xs font-bold tabular-nums"
                           style={{
                             backgroundColor: palette.surfaceAlt,
                             color: palette.ink,
+                            borderColor: palette.border,
                           }}
                         >
-                          {ex.start_date} — {ex.current ? "Present" : ex.end_date || "Present"}
+                          {ex.start_date} —{" "}
+                          {ex.current ? "Present" : ex.end_date || "Present"}
                         </span>
                       </div>
                       {ex.description && (
@@ -714,7 +768,7 @@ export function PortfolioView({
                   className="mb-4 text-xs font-extrabold uppercase tracking-widest"
                   style={{ color: palette.muted }}
                 >
-                  Services & Starting Prices
+                  Services &amp; Starting Prices
                 </h2>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {services.map((sv) => (
@@ -733,8 +787,12 @@ export function PortfolioView({
                           </h3>
                           {sv.starting_price && (
                             <span
-                              className="shrink-0 rounded-full px-3 py-1 text-xs font-extrabold tabular-nums"
-                              style={{ backgroundColor: accent, color: accentInk }}
+                              className="shrink-0 rounded-full border-2 px-3 py-1 text-xs font-extrabold tabular-nums"
+                              style={{
+                                backgroundColor: accent,
+                                color: accentInk,
+                                borderColor: palette.border,
+                              }}
                             >
                               From {sv.starting_price}
                             </span>
@@ -762,7 +820,7 @@ export function PortfolioView({
                         className="mt-5 inline-flex items-center gap-1 text-xs font-extrabold underline underline-offset-4"
                         style={{ color: palette.ink }}
                       >
-                        Inquire about this package
+                        Inquire by email
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     </div>
@@ -804,7 +862,10 @@ export function PortfolioView({
                           &ldquo;{t.quote}&rdquo;
                         </p>
                       </div>
-                      <footer className="mt-4 pt-3 border-t" style={{ borderColor: palette.border }}>
+                      <footer
+                        className="mt-4 pt-3 border-t"
+                        style={{ borderColor: palette.border }}
+                      >
                         <p className="text-sm font-extrabold">{t.author_name}</p>
                         <p className="text-xs" style={{ color: palette.muted }}>
                           {[t.author_role, t.company].filter(Boolean).join(" · ")}
@@ -820,49 +881,100 @@ export function PortfolioView({
           if (section.type === "contact") {
             return (
               <section key={section.id} id="contact" aria-labelledby="heading-contact">
-                <div className="p-6 sm:p-9" style={cardStyle}>
-                  <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+                <div className="p-6 sm:p-9 space-y-6" style={cardStyle}>
+                  <div className="flex flex-wrap items-end justify-between gap-4">
                     <div>
                       <h2
                         id="heading-contact"
                         className="text-2xl sm:text-3xl font-extrabold"
                         style={headingFontStyle}
                       >
-                        Let&apos;s work together
+                        Get in touch by email
                       </h2>
                       <p className="mt-1.5 text-sm" style={{ color: palette.muted }}>
                         Send a quick note about your project — no account needed.
                       </p>
                     </div>
-                    {whatsappUrl && (
+
+                    {profile.contact_email && (
                       <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
+                        href={`mailto:${profile.contact_email}`}
+                        className="inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2.5 text-xs font-extrabold"
                         style={{
                           backgroundColor: palette.surfaceAlt,
                           color: palette.ink,
-                          border: `1.5px solid ${palette.border}`,
+                          borderColor: palette.border,
                         }}
                       >
-                        <MessageCircle className="h-4 w-4" />
-                        Chat on WhatsApp
+                        <Mail className="h-4 w-4" />
+                        {profile.contact_email}
                       </a>
                     )}
                   </div>
 
-                  <ContactForm
-                    username={profile.username ?? ""}
-                    accent={accent}
-                    accentInk={accentInk}
-                    surface={palette.surfaceAlt}
-                    ink={palette.ink}
-                    muted={palette.muted}
-                    border={palette.border}
-                    radius={themeSpec.radius}
-                    demoMode={demoMode || previewMode}
-                  />
+                  {contactFormEnabled && (
+                    <ContactForm
+                      username={profile.username ?? ""}
+                      accent={accent}
+                      accentInk={accentInk}
+                      surface={palette.surfaceAlt}
+                      ink={palette.ink}
+                      muted={palette.muted}
+                      border={palette.border}
+                      radius={themeSpec.radius}
+                      demoMode={demoMode || previewMode}
+                    />
+                  )}
+
+                  {/* Optional extra forms of contact configured by the freelancer in Settings */}
+                  {extraContacts.length > 0 && (
+                    <div
+                      className="pt-5 border-t-2 space-y-3"
+                      style={{ borderColor: `${palette.border}33` }}
+                    >
+                      <p
+                        className="text-xs font-extrabold uppercase tracking-wider"
+                        style={{ color: palette.muted }}
+                      >
+                        Other ways to reach {profile.display_name}
+                      </p>
+                      <div className="flex flex-wrap gap-2.5">
+                        {extraContacts.map((ch, idx) =>
+                          ch.url ? (
+                            <a
+                              key={idx}
+                              href={ch.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-bold transition-opacity hover:opacity-80"
+                              style={{
+                                backgroundColor: palette.surfaceAlt,
+                                color: palette.ink,
+                                borderColor: palette.border,
+                              }}
+                            >
+                              <span className="font-extrabold">{ch.label}:</span>
+                              <span>{ch.value}</span>
+                              <ArrowUpRight className="h-3.5 w-3.5" />
+                            </a>
+                          ) : (
+                            <span
+                              key={idx}
+                              className="inline-flex items-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-bold"
+                              style={{
+                                backgroundColor: palette.surfaceAlt,
+                                color: palette.ink,
+                                borderColor: palette.border,
+                              }}
+                            >
+                              <span className="font-extrabold">{ch.label}:</span>
+                              <span>{ch.value}</span>
+                            </span>
+                          )
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </section>
             );
@@ -872,9 +984,8 @@ export function PortfolioView({
         })}
       </main>
 
-      {/* Footer badge "Made with Folio" (Section 6.2) */}
       <footer
-        className="mt-10 border-t py-8 px-4"
+        className="mt-10 border-t-2 py-8 px-4"
         style={{ borderColor: palette.border }}
       >
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-4 text-xs">
@@ -883,11 +994,11 @@ export function PortfolioView({
           </span>
           <Link
             href="/"
-            className="inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-bold transition-opacity hover:opacity-85"
+            className="inline-flex items-center gap-2 rounded-full border-2 px-3.5 py-1.5 font-bold transition-opacity hover:opacity-85"
             style={{
               backgroundColor: palette.surface,
               color: palette.ink,
-              border: `1.5px solid ${palette.border}`,
+              borderColor: palette.border,
             }}
           >
             <FolioLogo size={18} showWordmark={false} />

@@ -150,7 +150,8 @@ export const MCP_TOOLS: McpToolDef[] = [
   },
   {
     name: "update_profile",
-    description: "Update the freelancer's bio, headline, availability, location, or display_name.",
+    description:
+      "Update the freelancer's bio, headline, availability, location, display_name, contact_email, contact_form_enabled, or show_views.",
     inputSchema: {
       type: "object",
       properties: {
@@ -159,7 +160,9 @@ export const MCP_TOOLS: McpToolDef[] = [
         bio: { type: "string" },
         location: { type: "string" },
         availability: { type: "string", enum: ["open", "busy"] },
-        whatsapp: { type: "string" },
+        contact_email: { type: "string" },
+        contact_form_enabled: { type: "boolean" },
+        show_views: { type: "boolean" },
       },
     },
   },
@@ -275,23 +278,10 @@ export const MCP_TOOLS: McpToolDef[] = [
   },
   {
     name: "set_theme",
-    description: "Update portfolio theme, accent hex color, font pairing, or light/dark mode.",
+    description: "Update portfolio Studio Block accent hex color, font pairing, or light/dark mode.",
     inputSchema: {
       type: "object",
       properties: {
-        theme: {
-          type: "string",
-          enum: [
-            "studio",
-            "editorial",
-            "terminal",
-            "gallery",
-            "cinema",
-            "minimal",
-            "craft",
-            "brutalist",
-          ],
-        },
         accent: { type: "string" },
         font: {
           type: "string",
@@ -545,7 +535,12 @@ export async function executeMcpTool(
       if (args.headline !== undefined) patch.headline = String(args.headline);
       if (args.bio !== undefined) patch.bio = String(args.bio);
       if (args.location !== undefined) patch.location = String(args.location);
-      if (args.whatsapp !== undefined) patch.whatsapp = String(args.whatsapp);
+      if (args.contact_email !== undefined)
+        patch.contact_email = String(args.contact_email);
+      if (args.contact_form_enabled !== undefined)
+        patch.contact_form_enabled = Boolean(args.contact_form_enabled);
+      if (args.show_views !== undefined)
+        patch.show_views = Boolean(args.show_views);
       if (args.availability === "open" || args.availability === "busy") {
         patch.availability = args.availability as AvailabilityStatus;
       }
@@ -679,12 +674,11 @@ export async function executeMcpTool(
 
     case "set_theme": {
       const patch: {
-        theme?: ThemeId;
+        theme: ThemeId;
         accent?: string;
         font?: FontPairingId;
         mode?: ThemeMode;
-      } = {};
-      if (args.theme) patch.theme = String(args.theme) as ThemeId;
+      } = { theme: "studio" };
       if (args.accent) patch.accent = String(args.accent);
       if (args.font) patch.font = String(args.font) as FontPairingId;
       if (args.mode === "light" || args.mode === "dark") patch.mode = args.mode;

@@ -7,17 +7,19 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Label } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
-import { PORTFOLIO_THEMES, PROFESSIONS } from "@/lib/constants";
-import type { ProfessionId, ThemeId } from "@/types/folio";
+import { PROFESSIONS, STUDIO_THEME } from "@/lib/constants";
+import type { ProfessionId, ThemeMode } from "@/types/folio";
 import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
-  Check,
   CheckCircle2,
   Clock,
+  Eye,
   Loader2,
+  Moon,
   Sparkles,
+  Sun,
 } from "lucide-react";
 import { cn, getContrastInk } from "@/lib/utils";
 
@@ -31,7 +33,7 @@ export function OnboardingFlow({
   initialUsername,
 }: OnboardingFlowProps) {
   const router = useRouter();
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [displayName, setDisplayName] = useState(initialName);
   const [username, setUsername] = useState(initialUsername);
   const [usernameStatus, setUsernameStatus] = useState<
@@ -39,7 +41,7 @@ export function OnboardingFlow({
   >("idle");
   const [usernameMsg, setUsernameMsg] = useState<string | null>(null);
   const [profession, setProfession] = useState<ProfessionId>("designer");
-  const [theme, setTheme] = useState<ThemeId>("studio");
+  const [mode, setMode] = useState<ThemeMode>("light");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -83,14 +85,6 @@ export function OnboardingFlow({
     };
   }, [username]);
 
-  function handleProfessionSelect(profId: ProfessionId) {
-    setProfession(profId);
-    const match = PROFESSIONS.find((p) => p.id === profId);
-    if (match) {
-      setTheme(match.defaultTheme);
-    }
-  }
-
   async function handleFinish() {
     setError(null);
     setSubmitting(true);
@@ -102,7 +96,7 @@ export function OnboardingFlow({
           username: username.trim().toLowerCase(),
           display_name: displayName.trim(),
           profession,
-          theme,
+          mode,
         }),
       });
       const data = (await res.json()) as { error?: string };
@@ -119,10 +113,8 @@ export function OnboardingFlow({
     }
   }
 
-  const activeTheme = PORTFOLIO_THEMES[theme];
-  const palette =
-    activeTheme.defaultMode === "dark" ? activeTheme.dark : activeTheme.light;
-  const accentInk = getContrastInk(activeTheme.defaultAccent);
+  const palette = mode === "dark" ? STUDIO_THEME.dark : STUDIO_THEME.light;
+  const accentInk = getContrastInk(STUDIO_THEME.defaultAccent);
   const selectedProfession =
     PROFESSIONS.find((p) => p.id === profession) ?? PROFESSIONS[0]!;
 
@@ -140,21 +132,20 @@ export function OnboardingFlow({
               Takes ~2 minutes
             </Badge>
             <Badge tone="inverted" className="tabular-nums">
-              Step {step} of 3
+              Step {step} of 2
             </Badge>
           </div>
         </div>
 
-        {/* Step progress bar */}
         <div
-          className="mb-8 grid grid-cols-3 gap-2"
+          className="mb-8 grid grid-cols-2 gap-2"
           role="progressbar"
           aria-valuenow={step}
           aria-valuemin={1}
-          aria-valuemax={3}
-          aria-label={`Onboarding step ${step} of 3`}
+          aria-valuemax={2}
+          aria-label={`Onboarding step ${step} of 2`}
         >
-          {[1, 2, 3].map((idx) => (
+          {[1, 2].map((idx) => (
             <div
               key={idx}
               className={cn(
@@ -166,7 +157,6 @@ export function OnboardingFlow({
         </div>
 
         <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left column: active onboarding step */}
           <Card className="lg:col-span-7">
             {error && (
               <div
@@ -185,8 +175,8 @@ export function OnboardingFlow({
                     Claim your portfolio link
                   </h1>
                   <p className="mt-1.5 text-sm text-muted">
-                    One memorable link to drop on WhatsApp, X, or client emails. You can
-                    change it later in settings.
+                    One crisp link to send to buyers or share in your bio. You can change
+                    it anytime in settings.
                   </p>
                 </div>
 
@@ -265,14 +255,14 @@ export function OnboardingFlow({
             )}
 
             {step === 2 && (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div>
                   <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
                     What kind of work do you show?
                   </h1>
                   <p className="mt-1.5 text-sm text-muted">
-                    We&apos;ll pair you with a starter theme and headline tailored to your
-                    craft.
+                    We&apos;ll set up your starter headline and Studio Block layout. You
+                    can adjust every section later.
                   </p>
                 </div>
 
@@ -296,10 +286,9 @@ export function OnboardingFlow({
                             name="profession"
                             value={prof.id}
                             checked={selected}
-                            onChange={() => handleProfessionSelect(prof.id)}
+                            onChange={() => setProfession(prof.id)}
                             className="sr-only"
                           />
-                          {/* Circular radio indicator for true single-select (VIXEN Law 6) */}
                           <span
                             aria-hidden="true"
                             className={cn(
@@ -332,90 +321,34 @@ export function OnboardingFlow({
                   </div>
                 </fieldset>
 
+                <div>
+                  <Label>Studio Block appearance</Label>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {(["light", "dark"] as const).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMode(m)}
+                        className={cn(
+                          "flex items-center justify-center gap-2 rounded-[14px] border-2 border-ink py-2.5 text-sm font-bold cursor-pointer",
+                          mode === m
+                            ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                            : "bg-white text-ink hover:bg-surface-alt"
+                        )}
+                      >
+                        {m === "light" ? (
+                          <Sun className="h-4 w-4" />
+                        ) : (
+                          <Moon className="h-4 w-4" />
+                        )}
+                        {m === "light" ? "Light Studio" : "Dark Studio"}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="pt-2 flex items-center justify-between gap-3">
                   <Button variant="ghost" onClick={() => setStep(1)}>
-                    <ArrowLeft className="h-4 w-4" />
-                    Back
-                  </Button>
-                  <Button variant="accent" size="lg" onClick={() => setStep(3)}>
-                    Pick a theme
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            )}
-
-            {step === 3 && (
-              <div className="space-y-5">
-                <div>
-                  <h1 className="font-heading text-2xl sm:text-3xl font-extrabold text-ink">
-                    Pick your starter theme
-                  </h1>
-                  <p className="mt-1.5 text-sm text-muted">
-                    Every theme, accent color, and font pairing is free forever. You can
-                    switch anytime in Design.
-                  </p>
-                </div>
-
-                <fieldset>
-                  <legend className="sr-only">Choose a starter portfolio theme</legend>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {Object.values(PORTFOLIO_THEMES).map((t) => {
-                      const selected = theme === t.id;
-                      const previewPalette =
-                        t.defaultMode === "dark" ? t.dark : t.light;
-                      return (
-                        <label
-                          key={t.id}
-                          className={cn(
-                            "cursor-pointer rounded-[16px] border-2 border-ink p-3.5 transition-all",
-                            selected
-                              ? "bg-ink text-surface shadow-[4px_4px_0_#FF5A36]"
-                              : "bg-white text-ink hover:bg-surface-alt"
-                          )}
-                        >
-                          <input
-                            type="radio"
-                            name="starter-theme"
-                            value={t.id}
-                            checked={selected}
-                            onChange={() => setTheme(t.id)}
-                            className="sr-only"
-                          />
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-heading text-sm font-bold">
-                              {t.name}
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <span
-                                className="h-4 w-4 rounded-full border border-ink/40"
-                                style={{ backgroundColor: previewPalette.bg }}
-                              />
-                              <span
-                                className="h-4 w-4 rounded-full border border-ink/40"
-                                style={{ backgroundColor: t.defaultAccent }}
-                              />
-                              {selected && (
-                                <Check className="ml-1 h-4 w-4 text-accent" />
-                              )}
-                            </span>
-                          </div>
-                          <p
-                            className={cn(
-                              "mt-1 text-xs",
-                              selected ? "text-surface/80" : "text-muted"
-                            )}
-                          >
-                            {t.bestFor} · {t.defaultMode}
-                          </p>
-                        </label>
-                      );
-                    })}
-                  </div>
-                </fieldset>
-
-                <div className="pt-2 flex items-center justify-between gap-3">
-                  <Button variant="ghost" onClick={() => setStep(2)}>
                     <ArrowLeft className="h-4 w-4" />
                     Back
                   </Button>
@@ -442,14 +375,14 @@ export function OnboardingFlow({
             )}
           </Card>
 
-          {/* Right column: live concrete preview of what the buyer will see */}
           <div className="lg:col-span-5">
             <div className="folio-card-sm overflow-hidden">
               <div className="flex items-center justify-between border-b-2 border-ink bg-surface-alt px-4 py-2.5 text-xs font-bold">
                 <span className="truncate font-mono text-ink">
                   folio.site/{username || "your-name"}
                 </span>
-                <span className="rounded-full border border-ink bg-surface px-2 py-0.5 text-[11px]">
+                <span className="inline-flex items-center gap-1 rounded-full border border-ink bg-surface px-2.5 py-0.5 text-[11px] tabular-nums">
+                  <Eye className="h-3 w-3" />
                   Live preview
                 </span>
               </div>
@@ -464,9 +397,10 @@ export function OnboardingFlow({
                   <div
                     className="flex h-12 w-12 items-center justify-center font-heading text-lg font-extrabold"
                     style={{
-                      backgroundColor: activeTheme.defaultAccent,
+                      backgroundColor: STUDIO_THEME.defaultAccent,
                       color: accentInk,
-                      borderRadius: activeTheme.radius,
+                      borderRadius: "16px",
+                      border: `2px solid ${palette.border}`,
                     }}
                   >
                     {(displayName || "Y").slice(0, 1).toUpperCase()}
@@ -480,7 +414,7 @@ export function OnboardingFlow({
                       style={{
                         backgroundColor: palette.surfaceAlt,
                         color: palette.ink,
-                        border: `1px solid ${palette.border}`,
+                        border: `1.5px solid ${palette.border}`,
                       }}
                     >
                       <span className="h-2 w-2 rounded-full bg-emerald-500" />
@@ -498,20 +432,21 @@ export function OnboardingFlow({
 
                 <div className="mt-5 flex flex-wrap gap-2">
                   <span
-                    className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold"
+                    className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-extrabold"
                     style={{
-                      backgroundColor: activeTheme.defaultAccent,
+                      backgroundColor: STUDIO_THEME.defaultAccent,
                       color: accentInk,
+                      border: `2px solid ${palette.border}`,
                     }}
                   >
-                    Hire me
+                    Contact via email
                   </span>
                   <span
                     className="inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold"
                     style={{
                       backgroundColor: palette.surface,
                       color: palette.ink,
-                      border: `1px solid ${palette.border}`,
+                      border: `2px solid ${palette.border}`,
                     }}
                   >
                     View work
@@ -525,8 +460,9 @@ export function OnboardingFlow({
                       className="p-3"
                       style={{
                         backgroundColor: palette.surface,
-                        border: `${activeTheme.borderStyle} ${palette.border}`,
-                        borderRadius: activeTheme.radius,
+                        border: `${STUDIO_THEME.borderStyle} ${palette.border}`,
+                        borderRadius: "16px",
+                        boxShadow: `4px 4px 0 ${palette.border}`,
                       }}
                     >
                       <div

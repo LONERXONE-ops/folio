@@ -1,13 +1,22 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
-import { usernameSchema } from "@/lib/validation";
+import { extraContactSchema, usernameSchema } from "@/lib/validation";
 import { updateProfile, updateUsername } from "@/lib/services/portfolio";
 import { createAdminSupabaseClient } from "@/lib/supabase/admin";
 
 const settingsPatchSchema = z.object({
   username: usernameSchema.optional(),
   public_mcp_enabled: z.boolean().optional(),
+  show_views: z.boolean().optional(),
+  contact_email: z
+    .string()
+    .trim()
+    .email("Enter a valid contact email")
+    .or(z.literal(""))
+    .optional(),
+  contact_form_enabled: z.boolean().optional(),
+  extra_contacts: z.array(extraContactSchema).max(8).optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -28,11 +37,28 @@ export async function PATCH(request: Request) {
     if (res.error) return NextResponse.json({ error: res.error }, { status: 409 });
   }
 
+  const profilePatch: Record<string, unknown> = {};
   if (parsed.data.public_mcp_enabled !== undefined) {
+    profilePatch.public_mcp_enabled = parsed.data.public_mcp_enabled;
+  }
+  if (parsed.data.show_views !== undefined) {
+    profilePatch.show_views = parsed.data.show_views;
+  }
+  if (parsed.data.contact_email !== undefined) {
+    profilePatch.contact_email = parsed.data.contact_email;
+  }
+  if (parsed.data.contact_form_enabled !== undefined) {
+    profilePatch.contact_form_enabled = parsed.data.contact_form_enabled;
+  }
+  if (parsed.data.extra_contacts !== undefined) {
+    profilePatch.extra_contacts = parsed.data.extra_contacts;
+  }
+
+  if (Object.keys(profilePatch).length > 0) {
     const res = await updateProfile(
       auth.supabase,
       auth.user.id,
-      { public_mcp_enabled: parsed.data.public_mcp_enabled },
+      profilePatch,
       "dashboard"
     );
     if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
@@ -61,7 +87,6 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
   } else {
-    // Fallback when service role key is not configured: remove profile rows under RLS
     await auth.supabase.from("profiles").delete().eq("id", auth.user.id);
   }
 

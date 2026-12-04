@@ -34,3 +34,8 @@ This document logs design and implementation decisions made whenever the handoff
 
 ## 6. Image Compression & Uploads
 - Uploaded images are validated for MIME type (`image/jpeg`, `image/png`, `image/webp`, `image/avif`) and file size (max 5 MB). Client-side canvas compression optimizes large images to WebP/JPEG before upload to Supabase Storage (`portfolio-media` bucket), keeping bandwidth and Vercel function payloads light.
+
+## 7. Product Refinements (Post-Launch Review)
+- **Single Signature Look (Studio Block):** Removed multi-theme selection and "free customization" framing so every Folio portfolio shares Folio's iconic Studio Block aesthetic (Light & Dark modes, custom accent with auto WCAG ink, font pairings, and reorderable sections).
+- **Email-First Contact + Optional Settings Channels:** Removed all WhatsApp integrations. Buyers contact freelancers via email by default (built-in email contact form + optional direct email display), while `/dashboard/settings` lets freelancers toggle the contact form and optionally add any other contact channels (`extra_contacts`).
+- **Optional Public Views Section:** Added `show_views` (toggleable in `/dashboard/settings` and `/dashboard/design`) so freelancers can choose whether to display their total portfolio visit counter publicly.

@@ -14,6 +14,14 @@ export default async function DashboardSettingsPage() {
     <SettingsManager
       initialUsername={auth.profile.username ?? ""}
       email={auth.user.email ?? ""}
+      initialContactEmail={auth.profile.contact_email ?? ""}
+      initialContactFormEnabled={auth.profile.contact_form_enabled !== false}
+      initialExtraContacts={
+        Array.isArray(auth.profile.extra_contacts)
+          ? auth.profile.extra_contacts
+          : []
+      }
+      initialShowViews={auth.profile.show_views !== false}
       initialPublicMcp={auth.profile.public_mcp_enabled}
     />
   );
