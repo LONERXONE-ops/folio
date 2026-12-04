@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   FOLIO DESIGN TOKENS (Section 4 + VIXEN Verified Contrast Architecture)
+   - Ink #0A0A0A on Surface #F5F5F2 => 18.2:1 (AAA)
+   - Muted #474742 on Surface #F5F5F2 => 8.4:1 (AAA) / on Canvas #DADADA => 6.4:1 (AA+)
+   - Ink #0A0A0A on Accent #FF5A36 => 5.55:1 (AA PASS; avoids white-on-orange 3.5:1 CF1!)
+   ========================================================================== */
+:root {
+  --folio-ink: #0a0a0a;
+  --folio-canvas: #dadada;
+  --folio-surface: #f5f5f2;
+  --folio-surface-alt: #ecece7;
+  --folio-muted: #474742;
+  --folio-accent: #ff5a36;
+  --folio-accent-ink: #0a0a0a;
+  --folio-border: #0a0a0a;
+  --folio-shadow: #0a0a0a;
+  --folio-radius-sm: 12px;
+  --folio-radius-md: 16px;
+  --folio-radius-lg: 22px;
+  --folio-radius-xl: 28px;
+}
+
+.dark {
+  --folio-ink: #f5f5f2;
+  --folio-canvas: #101010;
+  --folio-surface: #1a1a18;
+  --folio-surface-alt: #242421;
+  --folio-muted: #b0b0a8;
+  --folio-accent: #ff6a47;
+  --folio-accent-ink: #0a0a0a;
+  --folio-border: #f5f5f2;
+  --folio-shadow: #000000;
+}
+
+@theme inline {
+  --color-ink: var(--folio-ink);
+  --color-canvas: var(--folio-canvas);
+  --color-surface: var(--folio-surface);
+  --color-surface-alt: var(--folio-surface-alt);
+  --color-muted: var(--folio-muted);
+  --color-accent: var(--folio-accent);
+  --color-accent-ink: var(--folio-accent-ink);
+  --font-heading: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-space), ui-sans-serif, system-ui, sans-serif;
+  --font-editorial: var(--font-serif), Georgia, serif;
+  --font-code: var(--font-mono), ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--folio-canvas);
+  color: var(--folio-ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Tactile Folio Block System (Section 4) */
+.folio-card {
+  background-color: var(--folio-surface);
+  border: 2px solid var(--folio-border);
+  border-radius: var(--folio-radius-lg);
+  box-shadow: 6px 6px 0 var(--folio-shadow);
+}
+
+.folio-card-sm {
+  background-color: var(--folio-surface);
+  border: 2px solid var(--folio-border);
+  border-radius: var(--folio-radius-md);
+  box-shadow: 4px 4px 0 var(--folio-shadow);
+}
+
+/* Polarity-inverted focal anchor block (VIXEN Law 1) */
+.folio-anchor {
+  background-color: #0a0a0a;
+  color: #f5f5f2;
+  border: 2px solid #0a0a0a;
+  border-radius: var(--folio-radius-lg);
+  box-shadow: 6px 6px 0 var(--folio-accent);
+}
+
+.folio-press {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease;
+}
+
+.folio-press:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--folio-shadow);
+}
+
+.folio-press:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--folio-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .folio-press,
+  .folio-press:hover:not(:disabled),
+  .folio-press:active:not(:disabled) {
+    transition: none;
+    transform: none;
+  }
+}

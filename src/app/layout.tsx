@@ -1,0 +1,83 @@
+import type { Metadata } from "next";
+import {
+  Bricolage_Grotesque,
+  Inter,
+  JetBrains_Mono,
+  Newsreader,
+  Space_Grotesk,
+} from "next/font/google";
+import "./globals.css";
+import { getSiteUrl } from "@/lib/utils";
+
+const bricolage = Bricolage_Grotesque({
+  subsets: ["latin"],
+  variable: "--font-bricolage",
+  display: "swap",
+  weight: ["500", "600", "700", "800"],
+});
+
+const inter = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+
+const space = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space",
+  display: "swap",
+  weight: ["500", "600", "700"],
+});
+
+const serif = Newsreader({
+  subsets: ["latin"],
+  variable: "--font-serif",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const mono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-mono",
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
+  title: {
+    default: "Folio — The best place to show your freelance work",
+    template: "%s | Folio",
+  },
+  description:
+    "Build a standout freelance portfolio in minutes. Free customization, WhatsApp & X-ready previews, and an MCP server so your AI assistant can keep your work fresh.",
+  openGraph: {
+    title: "Folio — The best place to show your freelance work",
+    description:
+      "Free customization, crisp social previews, and a built-in MCP server for freelancers.",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Folio — The best place to show your freelance work",
+    description:
+      "Free customization, crisp social previews, and a built-in MCP server for freelancers.",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${bricolage.variable} ${inter.variable} ${space.variable} ${serif.variable} ${mono.variable}`}
+    >
+      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent selection:text-white">
+        {children}
+      </body>
+    </html>
+  );
+}
