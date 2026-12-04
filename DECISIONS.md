@@ -83,3 +83,10 @@ This document logs design and implementation decisions made whenever the handoff
 5. **Dashboard, Analytics & MCP:**
    - Wire every dashboard page (including dedicated `/dashboard/analytics`, password change & Cloudinary-cleaning account delete in `/dashboard/settings`, reorderable profile sections) and public route to Neon via Kysely.
    - Re-wire `/api/mcp` and `upload_media_from_url` onto Kysely + Cloudinary while preserving all 19 tools, `confirm: true` guards, per-token rate limiting, and `activity_log` tracking.
+
+## 9. Phase B–E Migration Implementation Notes
+- **Neon + Kysely:** Runtime uses a pooled `pg.Pool` (`DATABASE_URL`, cached on `globalThis` for Next.js HMR/serverless). Plain SQL migrations (`migrations/0001_better_auth.sql`, `migrations/0002_folio_schema.sql`) run manually via `node --env-file=.env scripts/migrate.mjs` using `DATABASE_URL_UNPOOLED`.
+- **Better Auth + Conditional Google OAuth:** Better Auth owns `"user"`, `"session"`, `"account"`, and `"verification"`. Google OAuth (`/api/auth/callback/google`) activates only when both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are present; otherwise the UI cleanly hides the Google button. First-time Google signups auto-provision an incomplete `profiles` row and flow through `/onboarding` (claim username) before `/dashboard`.
+- **Service-Layer Authorization:** Every private read and write in `src/lib/services/portfolio.ts` scopes queries by server-resolved `profileId` (from `getSession()` or hashed MCP bearer token) — no API route accepts `profile_id` from client input. Verified by `tests/authorization.test.mjs`.
+- **Cloudinary Signed Uploads:** Browser requests a SHA-1 signature from `/api/media/signature` (authenticated + rate-limited) and uploads directly to `folio/{profileId}/{folder}`. `CLOUDINARY_API_SECRET` stays strictly server-side. Removing media, replacing avatars/covers, or deleting an account destroys the corresponding Cloudinary assets via `destroyCloudinaryAsset()`.
+- **Rate Limiting:** Sliding-window rate limits protect `/api/auth/[...all]` (signup, login, change-password), `/api/contact`, `/api/mcp`, and `/api/media/signature`.
