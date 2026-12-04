@@ -9,6 +9,7 @@ export interface SessionUser {
   id: string;
   name: string;
   email: string;
+  emailVerified: boolean;
   image?: string | null;
 }
 
@@ -31,6 +32,7 @@ export async function getSession(): Promise<{ user: SessionUser } | null> {
         id: session.user.id,
         name: session.user.name,
         email: session.user.email,
+        emailVerified: Boolean(session.user.emailVerified),
         image: session.user.image ?? null,
       },
     };

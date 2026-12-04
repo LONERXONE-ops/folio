@@ -39,7 +39,7 @@ export function AuthForm({
 
     if (!dbConfigured) {
       setError(
-        "Database is not configured yet. Copy .env.example to .env.local, add your Neon DATABASE_URL, and run migrations."
+        "Sign-in is currently in preview mode. Explore the live demo while accounts are being connected."
       );
       return;
     }
@@ -80,18 +80,17 @@ export function AuthForm({
   async function handleGoogle() {
     setError(null);
     if (!dbConfigured) {
-      setError("Add DATABASE_URL and Google OAuth credentials to .env.local first.");
+      setError("Sign-in is currently in preview mode.");
       return;
     }
 
     setGoogleLoading(true);
     try {
-      const callbackURL =
-        isSignup
-          ? "/onboarding"
-          : nextPath && nextPath.startsWith("/")
-            ? nextPath
-            : "/dashboard";
+      const callbackURL = isSignup
+        ? "/onboarding"
+        : nextPath && nextPath.startsWith("/")
+          ? nextPath
+          : "/dashboard";
       const { error: oauthError } = await authClient.signIn.social({
         provider: "google",
         callbackURL,
@@ -109,7 +108,7 @@ export function AuthForm({
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-4 py-10">
-      <Link href="/" className="mb-6">
+      <Link href="/" className="mb-6" aria-label="Folio home">
         <FolioLogo size={42} />
       </Link>
 
@@ -120,26 +119,10 @@ export function AuthForm({
           </h1>
           <p className="mt-1.5 text-sm text-muted">
             {isSignup
-              ? "Go from signup to a live portfolio in under 5 minutes."
-              : "Sign in to edit your work, inbox, and MCP tokens."}
+              ? "Publish your work and share one clean link in under 5 minutes."
+              : "Sign in to edit your projects, buyer inbox, and MCP tokens."}
           </p>
         </div>
-
-        {!dbConfigured && (
-          <div className="mb-5 flex items-start gap-2.5 rounded-[14px] border-2 border-ink bg-amber-100 p-3.5 text-xs text-ink">
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-bold">Local setup required</p>
-              <p className="mt-0.5 text-ink/80">
-                Add <code className="font-mono">DATABASE_URL</code>,{" "}
-                <code className="font-mono">DATABASE_URL_UNPOOLED</code>, and{" "}
-                <code className="font-mono">BETTER_AUTH_SECRET</code> to{" "}
-                <code className="font-mono">.env.local</code>, then run{" "}
-                <code className="font-mono">node --env-file=.env.local scripts/migrate.mjs</code>.
-              </p>
-            </div>
-          </div>
-        )}
 
         {error && (
           <div
@@ -225,7 +208,19 @@ export function AuthForm({
           </div>
 
           <div>
-            <Label htmlFor="password">Password</Label>
+            <div className="flex items-center justify-between mb-1.5">
+              <Label htmlFor="password" className="mb-0">
+                Password
+              </Label>
+              {!isSignup && (
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-bold text-ink underline decoration-2 underline-offset-4 hover:opacity-75"
+                >
+                  Forgot password?
+                </Link>
+              )}
+            </div>
             <div className="relative">
               <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <Input
@@ -259,7 +254,21 @@ export function AuthForm({
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-muted">
+        {isSignup && (
+          <p className="mt-4 text-center text-xs text-muted leading-relaxed">
+            By signing up you agree to our{" "}
+            <Link href="/terms" className="font-bold text-ink hover:underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" className="font-bold text-ink hover:underline">
+              Privacy Policy
+            </Link>
+            . We&apos;ll send a quick email verification link too.
+          </p>
+        )}
+
+        <p className="mt-5 text-center text-sm text-muted">
           {isSignup ? "Already have a Folio?" : "New to Folio?"}{" "}
           <Link
             href={isSignup ? "/login" : "/signup"}
@@ -269,6 +278,18 @@ export function AuthForm({
           </Link>
         </p>
       </Card>
+
+      <div className="mt-6 flex items-center gap-4 text-xs font-bold text-muted">
+        <Link href="/terms" className="hover:text-ink hover:underline">
+          Terms
+        </Link>
+        <Link href="/privacy" className="hover:text-ink hover:underline">
+          Privacy
+        </Link>
+        <Link href="/demo" className="hover:text-ink hover:underline">
+          Live demo
+        </Link>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,11 @@
 import { betterAuth } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { getDb, isDatabaseConfigured } from "@/lib/db";
+import {
+  sendAccountVerificationEmail,
+  sendChangeEmailVerificationMail,
+  sendPasswordResetEmail,
+} from "@/lib/email";
 
 export function isGoogleAuthEnabled(): boolean {
   const id = process.env.GOOGLE_CLIENT_ID?.trim() ?? "";
@@ -41,6 +46,38 @@ function createAuthInstance() {
       enabled: true,
       minPasswordLength: 8,
       autoSignIn: true,
+      requireEmailVerification: false,
+      async sendResetPassword({ user, url }) {
+        await sendPasswordResetEmail({
+          toEmail: user.email,
+          name: user.name,
+          url,
+        });
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      async sendVerificationEmail({ user, url }) {
+        await sendAccountVerificationEmail({
+          toEmail: user.email,
+          name: user.name,
+          url,
+        });
+      },
+    },
+    user: {
+      changeEmail: {
+        enabled: true,
+        async sendChangeEmailConfirmation({ user, newEmail, url }) {
+          await sendChangeEmailVerificationMail({
+            toEmail: user.email,
+            newEmail,
+            name: user.name,
+            url,
+          });
+        },
+      },
     },
     ...(googleEnabled
       ? {

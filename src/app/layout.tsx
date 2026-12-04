@@ -8,6 +8,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { getSiteUrl } from "@/lib/utils";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -75,8 +76,8 @@ export default function RootLayout({
       lang="en"
       className={`${bricolage.variable} ${inter.variable} ${space.variable} ${serif.variable} ${mono.variable}`}
     >
-      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent selection:text-white">
-        {children}
+      <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent selection:text-accent-ink">
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

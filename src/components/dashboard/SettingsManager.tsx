@@ -1,27 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import { Badge } from "@/components/ui/Badge";
 import { Input, Label } from "@/components/ui/FormFields";
+import { useToast } from "@/components/ui/ToastProvider";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import type { ExtraContact } from "@/types/folio";
 import {
-  AlertCircle,
   CheckCircle2,
   Eye,
   KeyRound,
   LogOut,
   Mail,
+  MailCheck,
   Plus,
   Save,
+  Send,
   Trash2,
 } from "lucide-react";
 
 interface SettingsManagerProps {
   initialUsername: string;
   email: string;
+  emailVerified: boolean;
   initialContactEmail: string;
   initialContactFormEnabled: boolean;
   initialExtraContacts: ExtraContact[];
@@ -32,6 +37,7 @@ interface SettingsManagerProps {
 export function SettingsManager({
   initialUsername,
   email,
+  emailVerified,
   initialContactEmail,
   initialContactFormEnabled,
   initialExtraContacts,
@@ -39,6 +45,8 @@ export function SettingsManager({
   initialPublicMcp,
 }: SettingsManagerProps) {
   const router = useRouter();
+  const toast = useToast();
+
   const [username, setUsername] = useState(initialUsername);
   const [contactEmail, setContactEmail] = useState(initialContactEmail || email);
   const [contactFormEnabled, setContactFormEnabled] = useState(
@@ -50,18 +58,104 @@ export function SettingsManager({
   const [showViews, setShowViews] = useState(initialShowViews);
   const [publicMcp, setPublicMcp] = useState(initialPublicMcp);
   const [saving, setSaving] = useState(false);
+
+  // Account email change & verification
+  const [newAccountEmail, setNewAccountEmail] = useState("");
+  const [changingEmail, setChangingEmail] = useState(false);
+  const [sendingVerification, setSendingVerification] = useState(false);
+
+  // Password change
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [changingPw, setChangingPw] = useState(false);
+
+  // Session & delete
   const [signingOut, setSigningOut] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState("");
   const [deleting, setDeleting] = useState(false);
-  const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  // Track saved snapshot for unsaved-changes guard
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    JSON.stringify({
+      username: initialUsername,
+      contactEmail: initialContactEmail || email,
+      contactFormEnabled: initialContactFormEnabled,
+      extraContacts: initialExtraContacts,
+      showViews: initialShowViews,
+      publicMcp: initialPublicMcp,
+    })
+  );
+
+  const isDirty = useMemo(() => {
+    const current = JSON.stringify({
+      username,
+      contactEmail,
+      contactFormEnabled,
+      extraContacts,
+      showViews,
+      publicMcp,
+    });
+    return current !== savedSnapshot;
+  }, [
+    username,
+    contactEmail,
+    contactFormEnabled,
+    extraContacts,
+    showViews,
+    publicMcp,
+    savedSnapshot,
+  ]);
+
+  useUnsavedChanges(isDirty);
+
+  async function handleResendVerification() {
+    setSendingVerification(true);
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: `${window.location.origin}/dashboard/settings`,
+      });
+      if (error) {
+        toast.error(error.message ?? "Could not send verification email.");
+        return;
+      }
+      toast.success("Verification email sent! Check your inbox.");
+    } catch {
+      toast.error("Network error sending verification email.");
+    } finally {
+      setSendingVerification(false);
+    }
+  }
+
+  async function handleChangeEmail(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = newAccountEmail.trim();
+    if (!trimmed || trimmed.toLowerCase() === email.toLowerCase()) {
+      toast.error("Enter a different email address.");
+      return;
+    }
+    setChangingEmail(true);
+    try {
+      const { error } = await authClient.changeEmail({
+        newEmail: trimmed,
+        callbackURL: `${window.location.origin}/dashboard/settings`,
+      });
+      if (error) {
+        toast.error(error.message ?? "Could not start email change.");
+        return;
+      }
+      setNewAccountEmail("");
+      toast.success("Confirmation link sent! Check your inbox to confirm your new email.");
+    } catch {
+      toast.error("Network error requesting email change.");
+    } finally {
+      setChangingEmail(false);
+    }
+  }
 
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setChangingPw(true);
-    setMsg(null);
     try {
       const { error } = await authClient.changePassword({
         currentPassword,
@@ -69,17 +163,14 @@ export function SettingsManager({
         revokeOtherSessions: false,
       });
       if (error) {
-        setMsg({
-          type: "err",
-          text: error.message ?? "Could not change password.",
-        });
+        toast.error(error.message ?? "Could not change password.");
         return;
       }
       setCurrentPassword("");
       setNewPassword("");
-      setMsg({ type: "ok", text: "Password updated." });
+      toast.success("Password updated!");
     } catch {
-      setMsg({ type: "err", text: "Network error changing password." });
+      toast.error("Network error changing password.");
     } finally {
       setChangingPw(false);
     }
@@ -117,7 +208,6 @@ export function SettingsManager({
   async function saveSettings(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
-    setMsg(null);
     try {
       const cleanContacts = extraContacts
         .filter((c) => c.label.trim() && c.value.trim())
@@ -141,14 +231,24 @@ export function SettingsManager({
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setMsg({ type: "err", text: data.error ?? "Failed to update settings." });
+        toast.error(data.error ?? "Failed to update settings.");
         return;
       }
       setExtraContacts(cleanContacts);
-      setMsg({ type: "ok", text: "Settings saved." });
+      setSavedSnapshot(
+        JSON.stringify({
+          username,
+          contactEmail: contactEmail.trim(),
+          contactFormEnabled,
+          extraContacts: cleanContacts,
+          showViews,
+          publicMcp,
+        })
+      );
+      toast.success("Settings saved!");
       router.refresh();
     } catch {
-      setMsg({ type: "err", text: "Network error." });
+      toast.error("Network error saving settings.");
     } finally {
       setSaving(false);
     }
@@ -156,11 +256,10 @@ export function SettingsManager({
 
   async function handleDeleteAccount() {
     if (confirmDelete !== "DELETE") {
-      setMsg({ type: "err", text: 'Type "DELETE" to confirm account deletion.' });
+      toast.error('Type "DELETE" to confirm account deletion.');
       return;
     }
     setDeleting(true);
-    setMsg(null);
     try {
       const res = await fetch("/api/settings", {
         method: "DELETE",
@@ -169,53 +268,47 @@ export function SettingsManager({
       });
       if (!res.ok) {
         const data = (await res.json()) as { error?: string };
-        setMsg({ type: "err", text: data.error ?? "Could not delete account." });
+        toast.error(data.error ?? "Could not delete account.");
         setDeleting(false);
         return;
       }
       router.push("/");
       router.refresh();
     } catch {
-      setMsg({ type: "err", text: "Network error." });
+      toast.error("Network error deleting account.");
       setDeleting(false);
     }
   }
 
   return (
     <div className="max-w-2xl space-y-6">
-      {msg && (
+      {isDirty && (
         <div
-          role={msg.type === "err" ? "alert" : "status"}
-          className={`flex items-center gap-2 rounded-[14px] border-2 border-ink px-4 py-3 text-sm font-bold ${
-            msg.type === "ok"
-              ? "bg-emerald-200 text-ink"
-              : "bg-red-100 text-red-950"
-          }`}
+          role="status"
+          className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-ink bg-amber-100 px-4 py-2.5 text-xs font-bold text-ink"
         >
-          {msg.type === "ok" ? (
-            <CheckCircle2 className="h-4 w-4" />
-          ) : (
-            <AlertCircle className="h-4 w-4 text-red-700" />
-          )}
-          <span>{msg.text}</span>
+          <span>You have unsaved settings changes.</span>
+          <span className="font-mono uppercase tracking-wider">Unsaved</span>
         </div>
       )}
 
       <form onSubmit={saveSettings} className="space-y-6">
-        {/* Account & Public URL */}
+        {/* Public link */}
         <Card className="space-y-4">
-          <h2 className="font-heading text-xl font-extrabold">
-            Account &amp; public link
-          </h2>
-          <div>
-            <Label htmlFor="set-email">Account email (read-only)</Label>
-            <Input
-              id="set-email"
-              value={email}
-              readOnly
-              disabled
-              className="bg-surface-alt text-muted cursor-not-allowed"
-            />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-heading text-xl font-extrabold">
+              Public link &amp; username
+            </h2>
+            <Badge tone={emailVerified ? "success" : "accent"}>
+              {emailVerified ? (
+                <>
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  Email verified
+                </>
+              ) : (
+                "Email unverified"
+              )}
+            </Badge>
           </div>
 
           <div>
@@ -235,7 +328,7 @@ export function SettingsManager({
               />
             </div>
             <p className="mt-1 text-xs text-muted">
-              Changing your username updates your public URL immediately.
+              Changing your username updates your public portfolio URL right away.
             </p>
           </div>
         </Card>
@@ -251,8 +344,8 @@ export function SettingsManager({
                 Contact options
               </h2>
               <p className="mt-0.5 text-xs text-muted">
-                Buyers reach you by email by default. Optionally add other ways for
-                clients to contact or book you.
+                Buyers reach you by email by default. Optionally add a booking link or
+                other channels clients prefer.
               </p>
             </div>
           </div>
@@ -283,7 +376,7 @@ export function SettingsManager({
                 Enable built-in email contact form
               </span>
               <span className="mt-0.5 block text-xs text-muted">
-                Buyers can message you directly from your portfolio without creating an
+                Buyers can message you straight from your portfolio without creating an
                 account. Messages go to your Folio inbox and email.
               </span>
             </span>
@@ -306,14 +399,14 @@ export function SettingsManager({
                 onClick={addExtraContact}
               >
                 <Plus className="h-3.5 w-3.5" />
-                Add contact method
+                Add channel
               </Button>
             </div>
 
             {extraContacts.length === 0 ? (
               <p className="rounded-[14px] border-2 border-dashed border-ink/35 px-4 py-3 text-xs text-muted">
-                Only email contact is active right now. Click &ldquo;Add contact
-                method&rdquo; if you want to offer another way to reach you.
+                Only email contact is active right now. Click &ldquo;Add channel&rdquo;
+                to offer another way to reach you.
               </p>
             ) : (
               <div className="space-y-3">
@@ -366,7 +459,7 @@ export function SettingsManager({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        aria-label="Remove contact method"
+                        aria-label="Remove contact channel"
                         onClick={() => removeExtraContact(idx)}
                       >
                         <Trash2 className="h-4 w-4 text-red-700" />
@@ -441,6 +534,59 @@ export function SettingsManager({
         </Card>
       </form>
 
+      {/* Account email verification & Change email */}
+      <Card className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-surface-alt text-ink">
+            <MailCheck className="h-5 w-5" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <h3 className="font-heading text-lg font-extrabold">
+              Account email &amp; verification
+            </h3>
+            <p className="text-xs text-muted">
+              Current login email:{" "}
+              <span className="font-bold text-ink">{email}</span>
+            </p>
+          </div>
+        </div>
+
+        {!emailVerified && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border-2 border-ink bg-amber-100 p-3.5">
+            <p className="text-xs font-bold text-ink">
+              Verify your email to make password resets and inbox alerts seamless.
+            </p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={sendingVerification}
+              onClick={handleResendVerification}
+            >
+              <Send className="h-3.5 w-3.5" />
+              {sendingVerification ? "Sending..." : "Resend verification"}
+            </Button>
+          </div>
+        )}
+
+        <form onSubmit={handleChangeEmail} className="flex flex-wrap items-end gap-3">
+          <div className="flex-1 min-w-[220px]">
+            <Label htmlFor="change-email">Change sign-in email</Label>
+            <Input
+              id="change-email"
+              type="email"
+              value={newAccountEmail}
+              onChange={(e) => setNewAccountEmail(e.target.value)}
+              placeholder="new-email@studio.com"
+              required
+            />
+          </div>
+          <Button type="submit" variant="secondary" disabled={changingEmail}>
+            {changingEmail ? "Sending link..." : "Update email"}
+          </Button>
+        </form>
+      </Card>
+
       {/* Change password */}
       <Card className="space-y-4">
         <div className="flex items-start gap-3">
@@ -450,7 +596,7 @@ export function SettingsManager({
           <div>
             <h3 className="font-heading text-lg font-extrabold">Change password</h3>
             <p className="text-xs text-muted">
-              Update your email &amp; password sign-in credentials.
+              Update your sign-in password anytime.
             </p>
           </div>
         </div>
@@ -489,7 +635,7 @@ export function SettingsManager({
         </form>
       </Card>
 
-      {/* Sign out — neutral secondary action */}
+      {/* Sign out */}
       <Card compact className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="font-heading text-base font-extrabold">Session</h3>
@@ -506,14 +652,14 @@ export function SettingsManager({
         </Button>
       </Card>
 
-      {/* Danger zone — destructive red reserved strictly for permanent deletion */}
+      {/* Danger zone */}
       <Card className="border-red-700">
         <h3 className="font-heading text-lg font-extrabold text-red-900">
           Delete account
         </h3>
         <p className="mt-1 text-sm text-muted">
-          Permanently deletes your portfolio, projects, Cloudinary media assets,
-          messages, analytics, and MCP tokens. This cannot be undone.
+          Permanently deletes your portfolio, projects, uploaded media, messages,
+          analytics, and MCP tokens. This cannot be undone.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[200px]">

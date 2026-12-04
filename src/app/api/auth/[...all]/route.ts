@@ -66,6 +66,21 @@ export async function POST(request: Request) {
         { status: 429 }
       );
     }
+  } else if (
+    pathname.includes("/request-password-reset") ||
+    pathname.includes("/reset-password") ||
+    pathname.includes("/send-verification-email") ||
+    pathname.includes("/change-email")
+  ) {
+    const rate = checkRateLimit(`auth:recovery:${ip}`, 6, 15 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        {
+          error: `Too many requests. Please wait ${rate.retryAfterSeconds}s and try again.`,
+        },
+        { status: 429 }
+      );
+    }
   }
 
   const handler = toNextJsHandler(auth);

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { SmileMotif } from "@/components/brand/SmileMotif";
-import { ArrowRight, Database } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 
 export function SetupRequiredBanner() {
   return (
@@ -12,18 +12,11 @@ export function SetupRequiredBanner() {
           <SmileMotif size={64} />
         </div>
         <h1 className="font-heading text-2xl font-extrabold text-ink">
-          Connect Neon Postgres to unlock your dashboard
+          Dashboard is resting in preview mode
         </h1>
-        <p className="mt-2 text-sm text-muted">
-          Copy <code className="font-mono font-semibold text-ink">.env.example</code> to{" "}
-          <code className="font-mono font-semibold text-ink">.env.local</code>, add your
-          Neon <code className="font-mono font-semibold text-ink">DATABASE_URL</code> and{" "}
-          <code className="font-mono font-semibold text-ink">DATABASE_URL_UNPOOLED</code>,
-          then run{" "}
-          <code className="font-mono font-semibold text-ink">
-            node --env-file=.env.local scripts/migrate.mjs
-          </code>
-          .
+        <p className="mt-2 text-sm text-muted leading-relaxed">
+          Your live workspace opens as soon as account storage is connected. In the
+          meantime, explore a full live Studio Block portfolio.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link href="/demo">
@@ -34,7 +27,7 @@ export function SetupRequiredBanner() {
           </Link>
           <Link href="/">
             <Button variant="secondary">
-              <Database className="h-4 w-4" />
+              <ArrowLeft className="h-4 w-4" />
               Back home
             </Button>
           </Link>

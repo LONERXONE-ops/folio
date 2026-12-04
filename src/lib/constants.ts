@@ -23,6 +23,10 @@ export const RESERVED_USERNAMES = new Set<string>([
   "mcp",
   "og",
   "demo",
+  "forgot-password",
+  "reset-password",
+  "sitemap.xml",
+  "robots.txt",
 ]);
 
 export interface ProfessionOption {

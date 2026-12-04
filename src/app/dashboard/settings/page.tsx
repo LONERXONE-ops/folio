@@ -14,6 +14,7 @@ export default async function DashboardSettingsPage() {
     <SettingsManager
       initialUsername={auth.profile.username ?? ""}
       email={auth.user.email ?? ""}
+      emailVerified={auth.user.emailVerified}
       initialContactEmail={auth.profile.contact_email ?? ""}
       initialContactFormEnabled={auth.profile.contact_form_enabled !== false}
       initialExtraContacts={
