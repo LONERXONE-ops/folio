@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { ShareWidget } from "@/components/dashboard/ShareWidget";
+import { AnalyticsBreakdown } from "@/components/dashboard/AnalyticsBreakdown";
 import { getSiteUrl } from "@/lib/utils";
 import {
   ArrowRight,
@@ -268,6 +269,11 @@ export default async function DashboardOverviewPage() {
           </Card>
         </div>
       </div>
+
+      <AnalyticsBreakdown
+        analytics={analytics}
+        username={auth.profile.username ?? ""}
+      />
     </div>
   );
 }
