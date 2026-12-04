@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#DADADA"/>
+  <rect x="70" y="70" width="1060" height="610" rx="32" fill="#0A0A0A"/>
+  <rect x="60" y="60" width="1060" height="610" rx="32" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="6"/>
+  <rect x="110" y="110" width="220" height="44" rx="22" fill="#FF5A36" stroke="#0A0A0A" stroke-width="4"/>
+  <text x="220" y="139" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="20" fill="#0A0A0A">KORA PAY · 2026</text>
+  <text x="110" y="245" font-family="system-ui, sans-serif" font-weight="800" font-size="60" fill="#0A0A0A">One-tap Mobile</text>
+  <text x="110" y="315" font-family="system-ui, sans-serif" font-weight="800" font-size="60" fill="#0A0A0A">Invoice Checkout</text>
+  <text x="110" y="375" font-family="system-ui, sans-serif" font-weight="600" font-size="26" fill="#474742">5 steps collapsed into 1 transparent sheet</text>
+  <rect x="110" y="435" width="380" height="170" rx="22" fill="#0A0A0A"/>
+  <text x="145" y="495" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#FF5A36">MEASURED OUTCOME</text>
+  <text x="145" y="560" font-family="system-ui, sans-serif" font-weight="800" font-size="56" fill="#F5F5F2">+34% Lift</text>
+  <rect x="680" y="120" width="380" height="495" rx="36" fill="#0A0A0A"/>
+  <rect x="670" y="110" width="380" height="495" rx="36" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="6"/>
+  <rect x="705" y="155" width="310" height="72" rx="18" fill="#ECECE7" stroke="#0A0A0A" stroke-width="3"/>
+  <text x="730" y="188" font-family="system-ui, sans-serif" font-weight="800" font-size="18" fill="#474742">TOTAL DUE</text>
+  <text x="730" y="216" font-family="system-ui, sans-serif" font-weight="800" font-size="26" fill="#0A0A0A">$2,450.00 · Clear fee</text>
+  <rect x="705" y="255" width="310" height="58" rx="16" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="3"/>
+  <text x="730" y="291" font-family="system-ui, sans-serif" font-weight="700" font-size="19" fill="#0A0A0A">Bank Transfer · Instant</text>
+  <rect x="705" y="335" width="310" height="58" rx="16" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="3"/>
+  <text x="730" y="371" font-family="system-ui, sans-serif" font-weight="700" font-size="19" fill="#0A0A0A">Card · Apple Pay</text>
+  <rect x="705" y="485" width="310" height="72" rx="20" fill="#FF5A36" stroke="#0A0A0A" stroke-width="4"/>
+  <text x="860" y="530" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="24" fill="#0A0A0A">Confirm &amp; Pay $2,450</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
+  <rect width="1200" height="750" fill="#0A0A0A"/>
+  <rect x="75" y="75" width="1050" height="600" rx="32" fill="#1A1A18" stroke="#F5F5F2" stroke-width="5"/>
+  <circle cx="930" cy="240" r="110" fill="#FF5A36"/>
+  <text x="130" y="220" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#FF5A36">NORTHSTAR LABS · BRAND &amp; WEB</text>
+  <text x="130" y="320" font-family="system-ui, sans-serif" font-weight="800" font-size="68" fill="#F5F5F2">Observability</text>
+  <text x="130" y="395" font-family="system-ui, sans-serif" font-weight="800" font-size="68" fill="#F5F5F2">with clarity.</text>
+  <rect x="130" y="470" width="380" height="90" rx="20" fill="#F5F5F2"/>
+  <text x="160" y="510" font-family="system-ui, sans-serif" font-weight="800" font-size="18" fill="#474742">LAUNCH WEEK</text>
+  <text x="160" y="544" font-family="system-ui, sans-serif" font-weight="800" font-size="26" fill="#0A0A0A">14,200 visitors · 2.4x</text>
+</svg>

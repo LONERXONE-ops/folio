@@ -1,17 +1,24 @@
 import Link from "next/link";
 import { FONT_PAIRINGS, STUDIO_THEME } from "@/lib/constants";
-import { getContrastInk, getEmbedVideoUrl } from "@/lib/utils";
-import { getCloudinaryUrl } from "@/lib/media-url";
+import { getContrastInk } from "@/lib/utils";
 import type { FontPairingId, Profile, Project } from "@/types/folio";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { ShareMenu } from "./ShareMenu";
 import { PasswordGate } from "./PasswordGate";
+import { ProjectGallery } from "./ProjectGallery";
+import { MobileHireBar } from "./MobileHireBar";
 import {
   ArrowLeft,
+  ArrowRight,
   ArrowUpRight,
-  FileText,
   Mail,
 } from "lucide-react";
+
+interface ProjectNavRef {
+  slug: string;
+  title: string;
+  year: string;
+}
 
 interface ProjectDetailViewProps {
   profile: Profile;
@@ -19,6 +26,8 @@ interface ProjectDetailViewProps {
   backHref: string;
   shareUrl: string;
   locked?: boolean;
+  prevProject?: ProjectNavRef | null;
+  nextProject?: ProjectNavRef | null;
 }
 
 export function ProjectDetailView({
@@ -27,6 +36,8 @@ export function ProjectDetailView({
   backHref,
   shareUrl,
   locked = false,
+  prevProject = null,
+  nextProject = null,
 }: ProjectDetailViewProps) {
   const themeSpec = STUDIO_THEME;
   const palette = profile.mode === "dark" ? themeSpec.dark : themeSpec.light;
@@ -46,10 +57,7 @@ export function ProjectDetailView({
     backgroundColor: palette.surface,
     border: `${themeSpec.borderStyle} ${palette.border}`,
     borderRadius: themeSpec.radius,
-    boxShadow:
-      themeSpec.shadowStyle !== "none"
-        ? `${themeSpec.shadowStyle} ${palette.border}`
-        : undefined,
+    boxShadow: `${themeSpec.shadowStyle} ${palette.border}`,
   };
 
   const cs = project.case_study;
@@ -68,27 +76,31 @@ export function ProjectDetailView({
       <header
         className="sticky top-0 z-20 backdrop-blur-md"
         style={{
-          backgroundColor: `${palette.bg}E6`,
-          borderBottom: `1px solid ${palette.border}`,
+          backgroundColor: `${palette.bg}EB`,
+          borderBottom: `2px solid ${palette.border}`,
         }}
       >
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-2 text-sm font-bold hover:underline underline-offset-4"
+            className="inline-flex items-center gap-2 text-sm font-extrabold hover:underline underline-offset-4 min-w-0 truncate"
           >
-            <ArrowLeft className="h-4 w-4" />
-            {profile.display_name}
+            <ArrowLeft className="h-4 w-4 shrink-0" />
+            <span className="truncate">{profile.display_name}</span>
           </Link>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <ShareMenu
               url={shareUrl}
               title={`${project.title} by ${profile.display_name}`}
             />
             <Link
               href={`${backHref}#contact`}
-              className="inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-extrabold"
-              style={{ backgroundColor: accent, color: accentInk }}
+              className="folio-press inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold"
+              style={{
+                backgroundColor: accent,
+                color: accentInk,
+                borderColor: palette.border,
+              }}
             >
               <Mail className="h-3.5 w-3.5" />
               Hire me
@@ -97,7 +109,7 @@ export function ProjectDetailView({
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 space-y-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-16 space-y-12">
         {locked ? (
           <PasswordGate
             projectId={project.id}
@@ -112,20 +124,22 @@ export function ProjectDetailView({
           />
         ) : (
           <>
-            {/* Header & metadata */}
-            <article className="space-y-8">
-              <div>
+            <article className="space-y-10">
+              {/* Project Hero Header */}
+              <div className="p-6 sm:p-9 space-y-5" style={cardStyle}>
                 <div
-                  className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider"
+                  className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider"
                   style={{ color: palette.muted }}
                 >
                   {project.role && <span>{project.role}</span>}
                   {project.client && <span>· {project.client}</span>}
-                  {project.year && <span className="tabular-nums">· {project.year}</span>}
+                  {project.year && (
+                    <span className="tabular-nums">· {project.year}</span>
+                  )}
                 </div>
 
                 <h1
-                  className="mt-3 text-3xl sm:text-5xl font-extrabold leading-[1.06]"
+                  className="text-3xl sm:text-5xl font-extrabold leading-[1.04] tracking-tight"
                   style={headingStyle}
                 >
                   {project.title}
@@ -133,22 +147,22 @@ export function ProjectDetailView({
 
                 {project.description && (
                   <p
-                    className="mt-4 text-base sm:text-lg leading-relaxed"
+                    className="text-base sm:text-lg leading-relaxed"
                     style={{ color: palette.muted }}
                   >
                     {project.description}
                   </p>
                 )}
 
-                <div className="mt-5 flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pt-1">
                   {project.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="rounded-full px-3 py-1 text-xs font-bold"
+                      className="rounded-full border px-3 py-1 text-xs font-bold"
                       style={{
                         backgroundColor: palette.surfaceAlt,
                         color: palette.ink,
-                        border: `1px solid ${palette.border}`,
+                        borderColor: palette.border,
                       }}
                     >
                       {tag}
@@ -159,8 +173,12 @@ export function ProjectDetailView({
                       href={project.external_url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="ml-auto inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-extrabold"
-                      style={{ backgroundColor: accent, color: accentInk }}
+                      className="folio-press ml-auto inline-flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold"
+                      style={{
+                        backgroundColor: accent,
+                        color: accentInk,
+                        borderColor: palette.border,
+                      }}
                     >
                       Visit live project
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -171,194 +189,161 @@ export function ProjectDetailView({
 
               {project.outcome && (
                 <div
-                  className="p-5"
+                  className="p-6"
                   style={{
                     ...cardStyle,
-                    borderLeft: `5px solid ${accent}`,
+                    borderLeft: `6px solid ${accent}`,
                   }}
                 >
                   <p
                     className="text-xs font-extrabold uppercase tracking-wider"
                     style={{ color: palette.muted }}
                   >
-                    Outcome
+                    Measured Outcome
                   </p>
-                  <p className="mt-1 text-base font-extrabold">{project.outcome}</p>
+                  <p className="mt-1.5 text-lg font-extrabold">{project.outcome}</p>
                 </div>
               )}
 
-              {project.cover_url && (
-                <div className="overflow-hidden" style={cardStyle}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={getCloudinaryUrl(project.cover_url, "gallery") ?? project.cover_url}
-                    alt={project.cover_alt || project.title}
-                    className="w-full max-h-[560px] object-cover"
-                  />
-                </div>
-              )}
+              {/* Cover + Gallery with Lightbox, Inline PDF Viewer, Video Embeds */}
+              <ProjectGallery
+                projectTitle={project.title}
+                coverUrl={project.cover_url}
+                coverAlt={project.cover_alt}
+                media={project.media ?? []}
+                palette={palette}
+                accent={accent}
+                accentInk={accentInk}
+                cardStyle={cardStyle}
+              />
 
-              {/* Optional structured Case Study */}
+              {/* Structured Case Study */}
               {showCaseStudy && (
-                <div className="grid gap-5 sm:grid-cols-2">
-                  {[
-                    { label: "01 · Problem", body: cs.problem },
-                    { label: "02 · Process", body: cs.process },
-                    { label: "03 · Solution", body: cs.solution },
-                    { label: "04 · Result", body: cs.result },
-                  ]
-                    .filter((block) => Boolean(block.body))
-                    .map((block) => (
-                      <div key={block.label} className="p-6" style={cardStyle}>
-                        <h2
-                          className="text-xs font-extrabold uppercase tracking-widest"
-                          style={{ color: palette.muted }}
-                        >
-                          {block.label}
-                        </h2>
-                        <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">
-                          {block.body}
-                        </p>
-                      </div>
-                    ))}
-                </div>
-              )}
-
-              {/* Media Gallery */}
-              {project.media && project.media.length > 0 && (
-                <div className="space-y-6">
+                <div className="space-y-4">
                   <h2
                     className="text-xs font-extrabold uppercase tracking-widest"
                     style={{ color: palette.muted }}
                   >
-                    Project Gallery
+                    Case Study Breakdown
                   </h2>
-                  {project.media.map((item) => {
-                    if (item.type === "image") {
-                      return (
-                        <figure key={item.id} className="overflow-hidden" style={cardStyle}>
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={getCloudinaryUrl(item.url, "gallery") ?? item.url}
-                            alt={item.alt_text || project.title}
-                            loading="lazy"
-                            className="w-full object-cover"
-                          />
-                          {item.caption && (
-                            <figcaption
-                              className="px-5 py-3 text-xs"
-                              style={{ color: palette.muted }}
-                            >
-                              {item.caption}
-                            </figcaption>
-                          )}
-                        </figure>
-                      );
-                    }
-                    if (item.type === "video") {
-                      const embed = getEmbedVideoUrl(item.url);
-                      return (
-                        <div key={item.id} className="overflow-hidden" style={cardStyle}>
-                          {embed ? (
-                            <div className="aspect-video w-full">
-                              <iframe
-                                src={embed}
-                                title={item.alt_text || "Embedded project video"}
-                                className="h-full w-full"
-                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                allowFullScreen
-                              />
-                            </div>
-                          ) : (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="flex items-center justify-between p-5 text-sm font-bold"
-                            >
-                              <span>{item.alt_text || "Watch video"}</span>
-                              <ArrowUpRight className="h-4 w-4" />
-                            </a>
-                          )}
-                          {item.caption && (
-                            <p className="px-5 py-3 text-xs" style={{ color: palette.muted }}>
-                              {item.caption}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    }
-                    if (item.type === "pdf") {
-                      return (
-                        <a
-                          key={item.id}
-                          href={item.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center justify-between gap-3 p-5 transition-opacity hover:opacity-85"
-                          style={cardStyle}
-                        >
-                          <div className="flex items-center gap-3">
-                            <FileText className="h-5 w-5" style={{ color: palette.ink }} />
-                            <div>
-                              <p className="text-sm font-extrabold">
-                                {item.alt_text || "View PDF document"}
-                              </p>
-                              {item.caption && (
-                                <p className="text-xs" style={{ color: palette.muted }}>
-                                  {item.caption}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                          <ArrowUpRight className="h-4 w-4 shrink-0" />
-                        </a>
-                      );
-                    }
-                    return (
-                      <a
-                        key={item.id}
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex items-center justify-between gap-3 p-5 transition-opacity hover:opacity-85"
-                        style={cardStyle}
-                      >
-                        <div>
-                          <p className="text-sm font-extrabold">
-                            {item.alt_text || item.url}
+                  <div className="grid gap-5 sm:grid-cols-2">
+                    {[
+                      { label: "01 · Problem", body: cs.problem },
+                      { label: "02 · Process", body: cs.process },
+                      { label: "03 · Solution", body: cs.solution },
+                      { label: "04 · Result", body: cs.result },
+                    ]
+                      .filter((block) => Boolean(block.body))
+                      .map((block) => (
+                        <div key={block.label} className="p-6" style={cardStyle}>
+                          <h3
+                            className="text-xs font-extrabold uppercase tracking-widest"
+                            style={{ color: palette.muted }}
+                          >
+                            {block.label}
+                          </h3>
+                          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">
+                            {block.body}
                           </p>
-                          {item.caption && (
-                            <p className="text-xs" style={{ color: palette.muted }}>
-                              {item.caption}
-                            </p>
-                          )}
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0" />
-                      </a>
-                    );
-                  })}
+                      ))}
+                  </div>
                 </div>
               )}
             </article>
 
+            {/* Previous / Next Project Navigation */}
+            {(prevProject || nextProject) && (
+              <nav
+                aria-label="More projects"
+                className="grid gap-4 sm:grid-cols-2"
+              >
+                {prevProject ? (
+                  <Link
+                    href={`${backHref}/${prevProject.slug}`}
+                    className="group folio-card-hover flex flex-col justify-between p-5"
+                    style={cardStyle}
+                  >
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
+                      style={{ color: palette.muted }}
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+                      Previous project
+                    </span>
+                    <p
+                      className="mt-2 text-lg font-extrabold leading-snug"
+                      style={headingStyle}
+                    >
+                      {prevProject.title}
+                    </p>
+                    {prevProject.year && (
+                      <span
+                        className="mt-1 text-xs font-bold tabular-nums"
+                        style={{ color: palette.muted }}
+                      >
+                        {prevProject.year}
+                      </span>
+                    )}
+                  </Link>
+                ) : (
+                  <div className="hidden sm:block" />
+                )}
+
+                {nextProject && (
+                  <Link
+                    href={`${backHref}/${nextProject.slug}`}
+                    className="group folio-card-hover flex flex-col justify-between p-5 sm:text-right sm:items-end"
+                    style={cardStyle}
+                  >
+                    <span
+                      className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
+                      style={{ color: palette.muted }}
+                    >
+                      Next project
+                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                    <p
+                      className="mt-2 text-lg font-extrabold leading-snug"
+                      style={headingStyle}
+                    >
+                      {nextProject.title}
+                    </p>
+                    {nextProject.year && (
+                      <span
+                        className="mt-1 text-xs font-bold tabular-nums"
+                        style={{ color: palette.muted }}
+                      >
+                        {nextProject.year}
+                      </span>
+                    )}
+                  </Link>
+                )}
+              </nav>
+            )}
+
             {/* Bottom hire CTA */}
             <div
-              className="flex flex-wrap items-center justify-between gap-4 p-6"
+              className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-7"
               style={cardStyle}
             >
               <div>
-                <p className="text-base font-extrabold" style={headingStyle}>
+                <p className="text-lg font-extrabold" style={headingStyle}>
                   Need something like this for your team?
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: palette.muted }}>
-                  Reach out directly to {profile.display_name}.
+                <p className="text-xs mt-1" style={{ color: palette.muted }}>
+                  Reach out directly to {profile.display_name} by email.
                 </p>
               </div>
               <Link
                 href={`${backHref}#contact`}
-                className="inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-extrabold"
-                style={{ backgroundColor: accent, color: accentInk }}
+                className="folio-press inline-flex items-center gap-2 rounded-xl border-2 px-5 py-2.5 text-sm font-extrabold"
+                style={{
+                  backgroundColor: accent,
+                  color: accentInk,
+                  borderColor: palette.border,
+                  boxShadow: `3px 3px 0 ${palette.border}`,
+                }}
               >
                 <Mail className="h-4 w-4" />
                 Start a conversation
@@ -369,7 +354,7 @@ export function ProjectDetailView({
       </main>
 
       <footer
-        className="mt-10 border-t py-8 px-4"
+        className="mt-10 border-t-2 py-8 pb-24 md:pb-8 px-4"
         style={{ borderColor: palette.border }}
       >
         <div className="mx-auto flex max-w-4xl items-center justify-between text-xs">
@@ -382,6 +367,19 @@ export function ProjectDetailView({
           </Link>
         </div>
       </footer>
+
+      <MobileHireBar
+        displayName={profile.display_name}
+        availability={profile.availability}
+        contactHref={`${backHref}#contact`}
+        cvUrl={profile.cv_url}
+        accent={accent}
+        accentInk={accentInk}
+        surface={palette.surface}
+        surfaceAlt={palette.surfaceAlt}
+        ink={palette.ink}
+        border={palette.border}
+      />
     </div>
   );
 }

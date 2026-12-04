@@ -14,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { username } = await params;
   const db = getOptionalDb();
-  if (!db) return { title: username };
+  if (!db) return { title: "Portfolio not found" };
 
   const bundle = await getPortfolioBundleByUsername(db, username);
   if (!bundle) return { title: "Portfolio not found" };

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, CheckCircle2, Send } from "lucide-react";
+import { SmileMotif } from "@/components/brand/SmileMotif";
+import { AlertCircle, Send } from "lucide-react";
 
 interface ContactFormProps {
   username: string;
@@ -83,12 +84,9 @@ export function ContactForm({
           borderRadius: radius,
         }}
       >
-        <span
-          className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
-          style={{ backgroundColor: accent, color: accentInk }}
-        >
-          <CheckCircle2 className="h-6 w-6" />
-        </span>
+        <div className="mx-auto mb-3 flex justify-center">
+          <SmileMotif size={58} />
+        </div>
         <h3 className="font-heading text-lg font-extrabold" style={{ color: ink }}>
           Message sent!
         </h3>
@@ -210,8 +208,10 @@ export function ContactForm({
           backgroundColor: accent,
           color: accentInk,
           borderRadius: "14px",
+          border: `2px solid ${border}`,
+          boxShadow: `3px 3px 0 ${border}`,
         }}
-        className="inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold tracking-tight cursor-pointer transition-transform active:translate-y-0.5 disabled:opacity-60"
+        className="folio-press inline-flex w-full sm:w-auto items-center justify-center gap-2 px-6 py-3 text-sm font-extrabold tracking-tight cursor-pointer disabled:opacity-60"
       >
         <Send className="h-4 w-4" />
         {sending ? "Sending..." : "Send message"}

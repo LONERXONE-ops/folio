@@ -15,7 +15,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { username, slug } = await params;
   const db = getOptionalDb();
-  if (!db) return { title: slug };
+  if (!db) return { title: "Project not found" };
 
   const result = await getPublicProjectBySlug(db, username, slug);
   if (!result) return { title: "Project not found" };
@@ -72,6 +72,8 @@ export default async function PublicProjectPage({
         backHref={`/${username}`}
         shareUrl={`${getSiteUrl()}/${username}/${slug}`}
         locked={locked}
+        prevProject={result.prevProject}
+        nextProject={result.nextProject}
       />
     </>
   );
