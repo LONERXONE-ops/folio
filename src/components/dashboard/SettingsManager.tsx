@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/FormFields";
@@ -10,6 +11,7 @@ import {
   AlertCircle,
   CheckCircle2,
   Eye,
+  KeyRound,
   LogOut,
   Mail,
   Plus,
@@ -48,9 +50,51 @@ export function SettingsManager({
   const [showViews, setShowViews] = useState(initialShowViews);
   const [publicMcp, setPublicMcp] = useState(initialPublicMcp);
   const [saving, setSaving] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [changingPw, setChangingPw] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    setChangingPw(true);
+    setMsg(null);
+    try {
+      const { error } = await authClient.changePassword({
+        currentPassword,
+        newPassword,
+        revokeOtherSessions: false,
+      });
+      if (error) {
+        setMsg({
+          type: "err",
+          text: error.message ?? "Could not change password.",
+        });
+        return;
+      }
+      setCurrentPassword("");
+      setNewPassword("");
+      setMsg({ type: "ok", text: "Password updated." });
+    } catch {
+      setMsg({ type: "err", text: "Network error changing password." });
+    } finally {
+      setChangingPw(false);
+    }
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    try {
+      await authClient.signOut();
+      router.push("/");
+      router.refresh();
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   function addExtraContact() {
     setExtraContacts((prev) => [...prev, { label: "", value: "", url: "" }]);
@@ -397,18 +441,69 @@ export function SettingsManager({
         </Card>
       </form>
 
+      {/* Change password */}
+      <Card className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-surface-alt text-ink">
+            <KeyRound className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="font-heading text-lg font-extrabold">Change password</h3>
+            <p className="text-xs text-muted">
+              Update your email &amp; password sign-in credentials.
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleChangePassword} className="space-y-3.5">
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="cur-pw">Current password</Label>
+              <Input
+                id="cur-pw"
+                type="password"
+                autoComplete="current-password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="new-pw">New password (min 8 chars)</Label>
+              <Input
+                id="new-pw"
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+          <div className="flex justify-end">
+            <Button type="submit" variant="secondary" disabled={changingPw}>
+              {changingPw ? "Updating..." : "Update password"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
       {/* Sign out — neutral secondary action */}
       <Card compact className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="font-heading text-base font-extrabold">Session</h3>
           <p className="text-xs text-muted">Sign out of Folio on this browser.</p>
         </div>
-        <form action="/auth/signout" method="post">
-          <Button type="submit" variant="secondary">
-            <LogOut className="h-4 w-4" />
-            Sign out
-          </Button>
-        </form>
+        <Button
+          type="button"
+          variant="secondary"
+          disabled={signingOut}
+          onClick={handleSignOut}
+        >
+          <LogOut className="h-4 w-4" />
+          {signingOut ? "Signing out..." : "Sign out"}
+        </Button>
       </Card>
 
       {/* Danger zone — destructive red reserved strictly for permanent deletion */}
@@ -417,8 +512,8 @@ export function SettingsManager({
           Delete account
         </h3>
         <p className="mt-1 text-sm text-muted">
-          Permanently deletes your portfolio, projects, messages, analytics, and MCP
-          tokens. This cannot be undone.
+          Permanently deletes your portfolio, projects, Cloudinary media assets,
+          messages, analytics, and MCP tokens. This cannot be undone.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <div className="flex-1 min-w-[200px]">

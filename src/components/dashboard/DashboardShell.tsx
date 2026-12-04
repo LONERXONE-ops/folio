@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 import {
   Activity,
+  BarChart3,
   Check,
   Copy,
   ExternalLink,
@@ -62,6 +63,7 @@ export function DashboardShell({
       badge: unreadMessages > 0 ? unreadMessages : undefined,
       group: "tools",
     },
+    { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3, group: "tools" },
     { href: "/dashboard/integrations", label: "MCP & AI", icon: Plug, group: "tools" },
     { href: "/dashboard/activity", label: "Activity", icon: Activity, group: "tools" },
     { href: "/dashboard/settings", label: "Settings", icon: Settings, group: "account" },
@@ -341,6 +343,7 @@ export function DashboardShell({
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { href: "/dashboard/profile", label: "Profile", icon: User },
+                { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
                 { href: "/dashboard/integrations", label: "MCP & AI", icon: Plug },
                 { href: "/dashboard/activity", label: "Activity", icon: Activity },
                 { href: "/dashboard/settings", label: "Settings", icon: Settings },

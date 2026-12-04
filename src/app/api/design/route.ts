@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { hexColorSchema } from "@/lib/validation";
 import {
   reorderSections,
@@ -55,10 +56,11 @@ export async function POST(request: Request) {
     );
   }
 
+  const db = getDb();
   const { accent, font, mode, show_views, sections } = parsed.data;
   const profileRes = await updateProfile(
-    auth.supabase,
-    auth.user.id,
+    db,
+    auth.profile.id,
     {
       theme: "studio",
       accent,
@@ -74,8 +76,8 @@ export async function POST(request: Request) {
 
   if (sections && sections.length > 0) {
     await reorderSections(
-      auth.supabase,
-      auth.user.id,
+      db,
+      auth.profile.id,
       sections.map((s) => s.type as SectionType),
       "dashboard"
     );
@@ -83,16 +85,16 @@ export async function POST(request: Request) {
     await Promise.all(
       sections.map(async (s) => {
         await setSectionVisibility(
-          auth.supabase,
-          auth.user.id,
+          db,
+          auth.profile.id,
           s.type as SectionType,
           s.visible,
           "dashboard"
         );
         if (s.config) {
           await updateSectionConfig(
-            auth.supabase,
-            auth.user.id,
+            db,
+            auth.profile.id,
             s.type as SectionType,
             s.config,
             "dashboard"

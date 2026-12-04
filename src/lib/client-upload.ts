@@ -5,11 +5,20 @@ const ALLOWED_IMAGE_TYPES = new Set([
   "image/avif",
 ]);
 
+const ALLOWED_ALL_TYPES = new Set([...ALLOWED_IMAGE_TYPES, "application/pdf"]);
+
 const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+export interface UploadedMediaResult {
+  url: string;
+  public_id: string;
+  width: number | null;
+  height: number | null;
+}
+
 /**
- * Compresses large raster images in-browser via Canvas before uploading
- * to keep portfolio pages lightweight (Lighthouse 90+) and within storage limits.
+ * Compresses large raster images in-browser via Canvas before signed Cloudinary upload
+ * so portfolio pages stay fast and within upload limits.
  */
 async function compressImageIfNeeded(file: File, maxWidth = 1600): Promise<File> {
   if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -56,10 +65,20 @@ async function compressImageIfNeeded(file: File, maxWidth = 1600): Promise<File>
   });
 }
 
+/**
+ * Performs a signed direct-to-Cloudinary upload:
+ * 1. Requests a short-lived SHA-1 signature from /api/media/signature (per-user folder)
+ * 2. Uploads directly to Cloudinary with api_key + signature (API secret never touches browser)
+ * 3. Returns secure_url, public_id, width, and height
+ */
 export async function uploadCompressedImage(
   file: File,
   folder: "avatar" | "covers" | "gallery" = "gallery"
-): Promise<{ url: string }> {
+): Promise<UploadedMediaResult> {
+  if (!ALLOWED_ALL_TYPES.has(file.type)) {
+    throw new Error("Unsupported file type. Upload JPG, PNG, WebP, AVIF, or PDF.");
+  }
+
   if (file.size > MAX_FILE_BYTES) {
     throw new Error("File is too large. Maximum size is 5 MB.");
   }
@@ -69,18 +88,64 @@ export async function uploadCompressedImage(
       ? file
       : await compressImageIfNeeded(file, folder === "avatar" ? 512 : 1600);
 
+  const sigRes = await fetch("/api/media/signature", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      folder,
+      mimeType: prepared.type,
+      fileSize: prepared.size,
+    }),
+  });
+
+  const sigData = (await sigRes.json()) as {
+    uploadUrl?: string;
+    apiKey?: string;
+    timestamp?: number;
+    folder?: string;
+    signature?: string;
+    error?: string;
+  };
+
+  if (
+    !sigRes.ok ||
+    !sigData.uploadUrl ||
+    !sigData.apiKey ||
+    !sigData.signature ||
+    !sigData.folder ||
+    !sigData.timestamp
+  ) {
+    throw new Error(sigData.error ?? "Could not authorize media upload.");
+  }
+
   const formData = new FormData();
   formData.append("file", prepared);
-  formData.append("folder", folder);
+  formData.append("api_key", sigData.apiKey);
+  formData.append("timestamp", String(sigData.timestamp));
+  formData.append("folder", sigData.folder);
+  formData.append("signature", sigData.signature);
 
-  const res = await fetch("/api/upload", {
+  const uploadRes = await fetch(sigData.uploadUrl, {
     method: "POST",
     body: formData,
   });
 
-  const data = (await res.json()) as { url?: string; error?: string };
-  if (!res.ok || !data.url) {
-    throw new Error(data.error ?? "Upload failed.");
+  const uploaded = (await uploadRes.json()) as {
+    secure_url?: string;
+    public_id?: string;
+    width?: number;
+    height?: number;
+    error?: { message?: string };
+  };
+
+  if (!uploadRes.ok || !uploaded.secure_url || !uploaded.public_id) {
+    throw new Error(uploaded.error?.message ?? "Cloudinary upload failed.");
   }
-  return { url: data.url };
+
+  return {
+    url: uploaded.secure_url,
+    public_id: uploaded.public_id,
+    width: typeof uploaded.width === "number" ? uploaded.width : null,
+    height: typeof uploaded.height === "number" ? uploaded.height : null,
+  };
 }

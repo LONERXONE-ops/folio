@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { projectInputSchema } from "@/lib/validation";
 import { deleteProject, updateProject } from "@/lib/services/portfolio";
 
@@ -21,8 +22,8 @@ export async function PATCH(
   }
 
   const res = await updateProject(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     id,
     parsed.data,
     "dashboard"
@@ -39,7 +40,7 @@ export async function DELETE(
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  const res = await deleteProject(auth.supabase, auth.user.id, id, "dashboard");
+  const res = await deleteProject(getDb(), auth.profile.id, id, "dashboard");
   if (!res.success) {
     return NextResponse.json({ error: res.error ?? "Delete failed" }, { status: 400 });
   }

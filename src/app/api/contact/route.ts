@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { contactMessageSchema } from "@/lib/validation";
 import { checkRateLimit } from "@/lib/security";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import { getOptionalDb } from "@/lib/db";
+import { createContactMessage } from "@/lib/services/portfolio";
 import { sendNewInquiryEmail } from "@/lib/email";
 
 export async function POST(request: Request) {
@@ -35,55 +35,36 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true });
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  const db = getOptionalDb();
+  if (!db) {
     return NextResponse.json(
-      { error: "Contact inbox is unavailable until Supabase is configured." },
+      { error: "Contact inbox is unavailable until Neon DATABASE_URL is configured." },
       { status: 503 }
     );
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, display_name")
-    .eq("username", parsed.data.username)
-    .eq("onboarding_completed", true)
-    .single();
-
-  if (!profile) {
-    return NextResponse.json({ error: "Portfolio not found." }, { status: 404 });
-  }
-
-  const { error: insertError } = await supabase.from("messages").insert({
-    profile_id: profile.id,
+  const result = await createContactMessage(db, {
+    username: parsed.data.username,
     sender_name: parsed.data.sender_name,
     sender_email: parsed.data.sender_email,
     body: parsed.data.body,
   });
 
-  if (insertError) {
+  if (!result.ok) {
     return NextResponse.json(
-      { error: "Could not deliver your message right now." },
-      { status: 500 }
+      { error: result.error ?? "Portfolio not found." },
+      { status: 404 }
     );
   }
 
-  // Best-effort email notification via Resend
-  const admin = createAdminSupabaseClient();
-  if (admin) {
-    const { data: userLookup } = await admin.auth.admin.getUserById(
-      profile.id as string
-    );
-    const ownerEmail = userLookup.user?.email;
-    if (ownerEmail) {
-      await sendNewInquiryEmail({
-        toEmail: ownerEmail,
-        freelancerName: (profile.display_name as string) || "there",
-        senderName: parsed.data.sender_name,
-        senderEmail: parsed.data.sender_email,
-        body: parsed.data.body,
-      });
-    }
+  if (result.ownerEmail) {
+    await sendNewInquiryEmail({
+      toEmail: result.ownerEmail,
+      freelancerName: result.freelancerName || "there",
+      senderName: parsed.data.sender_name,
+      senderEmail: parsed.data.sender_email,
+      body: parsed.data.body,
+    });
   }
 
   return NextResponse.json({ ok: true }, { status: 201 });

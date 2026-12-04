@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FONT_PAIRINGS, STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk, getEmbedVideoUrl } from "@/lib/utils";
+import { getCloudinaryUrl } from "@/lib/media-url";
 import type { FontPairingId, Profile, Project } from "@/types/folio";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { ShareMenu } from "./ShareMenu";
@@ -190,7 +191,7 @@ export function ProjectDetailView({
                 <div className="overflow-hidden" style={cardStyle}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={project.cover_url}
+                    src={getCloudinaryUrl(project.cover_url, "gallery") ?? project.cover_url}
                     alt={project.cover_alt || project.title}
                     className="w-full max-h-[560px] object-cover"
                   />
@@ -238,7 +239,7 @@ export function ProjectDetailView({
                         <figure key={item.id} className="overflow-hidden" style={cardStyle}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={item.url}
+                            src={getCloudinaryUrl(item.url, "gallery") ?? item.url}
                             alt={item.alt_text || project.title}
                             loading="lazy"
                             className="w-full object-cover"

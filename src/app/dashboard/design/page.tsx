@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import {
   ensureDefaultSections,
   getPortfolioBundleByProfileId,
@@ -14,8 +15,9 @@ export default async function DashboardDesignPage() {
   const auth = await requireAuth({ requireOnboarding: true });
   if (!auth) return null;
 
-  await ensureDefaultSections(auth.supabase, auth.user.id);
-  const bundle = await getPortfolioBundleByProfileId(auth.supabase, auth.user.id);
+  const db = getDb();
+  await ensureDefaultSections(db, auth.profile.id);
+  const bundle = await getPortfolioBundleByProfileId(db, auth.profile.id);
   if (!bundle) return null;
 
   return <DesignStudio bundle={bundle} />;

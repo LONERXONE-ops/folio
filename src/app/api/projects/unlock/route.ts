@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { hashApiToken, verifyProjectPassword } from "@/lib/security";
+import { getOptionalDb } from "@/lib/db";
+import { verifyProjectUnlockPassword } from "@/lib/services/portfolio";
+import { hashApiToken } from "@/lib/security";
 
 const unlockSchema = z.object({
   projectId: z.string().uuid(),
@@ -15,36 +16,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Password is required." }, { status: 400 });
   }
 
-  const admin = createAdminSupabaseClient();
-  if (!admin) {
+  const db = getOptionalDb();
+  if (!db) {
     return NextResponse.json(
-      { error: "Password verification requires SUPABASE_SERVICE_ROLE_KEY." },
+      { error: "Database is not configured." },
       { status: 503 }
     );
   }
 
-  const { data: project } = await admin
-    .from("projects")
-    .select("id, password_hash, status")
-    .eq("id", parsed.data.projectId)
-    .eq("status", "published")
-    .single();
+  const check = await verifyProjectUnlockPassword(
+    db,
+    parsed.data.projectId,
+    parsed.data.password
+  );
 
-  if (!project || !project.password_hash) {
+  if (!check.found) {
     return NextResponse.json({ error: "Project not found." }, { status: 404 });
   }
-
-  const valid = verifyProjectPassword(
-    parsed.data.password,
-    project.password_hash as string
-  );
-  if (!valid) {
+  if (!check.ok) {
     return NextResponse.json({ error: "Incorrect password." }, { status: 401 });
   }
 
-  const sig = hashApiToken(`unlock:${project.id}`);
+  const sig = hashApiToken(`unlock:${parsed.data.projectId}`);
   const response = NextResponse.json({ unlocked: true });
-  response.cookies.set(`folio_unlock_${project.id}`, sig, {
+  response.cookies.set(`folio_unlock_${parsed.data.projectId}`, sig, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

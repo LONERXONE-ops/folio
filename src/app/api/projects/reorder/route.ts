@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { reorderProjects } from "@/lib/services/portfolio";
 
 const reorderSchema = z.object({
@@ -18,8 +19,8 @@ export async function POST(request: Request) {
   }
 
   const res = await reorderProjects(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     parsed.data.orderedIds,
     "dashboard"
   );

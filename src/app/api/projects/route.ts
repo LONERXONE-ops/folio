@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { projectInputSchema } from "@/lib/validation";
 import {
   createProject,
@@ -10,7 +11,7 @@ export async function GET() {
   const auth = await getApiAuth();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const bundle = await getPortfolioBundleByProfileId(auth.supabase, auth.user.id);
+  const bundle = await getPortfolioBundleByProfileId(getDb(), auth.profile.id);
   return NextResponse.json({ projects: bundle?.projects ?? [] });
 }
 
@@ -28,8 +29,8 @@ export async function POST(request: Request) {
   }
 
   const res = await createProject(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     parsed.data,
     "dashboard"
   );

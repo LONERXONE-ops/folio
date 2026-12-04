@@ -5,6 +5,7 @@ import {
   STUDIO_THEME,
 } from "@/lib/constants";
 import { getContrastInk } from "@/lib/utils";
+import { getCloudinaryUrl } from "@/lib/media-url";
 import type {
   ExtraContact,
   FontPairingId,
@@ -114,7 +115,7 @@ export function PortfolioView({
             {profile.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={profile.avatar_url}
+                src={getCloudinaryUrl(profile.avatar_url, "avatar") ?? profile.avatar_url}
                 alt={profile.display_name}
                 className="h-8 w-8 rounded-full object-cover border-2"
                 style={{ borderColor: palette.border }}
@@ -168,7 +169,7 @@ export function PortfolioView({
                       {profile.avatar_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={profile.avatar_url}
+                          src={getCloudinaryUrl(profile.avatar_url, "avatar") ?? profile.avatar_url}
                           alt={profile.display_name}
                           className="h-16 w-16 sm:h-20 sm:w-20 object-cover"
                           style={{
@@ -394,7 +395,7 @@ export function PortfolioView({
                       {featuredProject.cover_url ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          src={featuredProject.cover_url}
+                          src={getCloudinaryUrl(featuredProject.cover_url, "gallery") ?? featuredProject.cover_url}
                           alt={featuredProject.cover_alt || featuredProject.title}
                           loading="lazy"
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -578,7 +579,7 @@ export function PortfolioView({
                           {p.cover_url ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
-                              src={p.cover_url}
+                              src={getCloudinaryUrl(p.cover_url, "thumb") ?? p.cover_url}
                               alt={p.cover_alt || p.title}
                               loading="lazy"
                               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"

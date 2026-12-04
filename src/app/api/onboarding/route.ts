@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { onboardingSchema } from "@/lib/validation";
 import { completeOnboarding } from "@/lib/services/portfolio";
 
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const result = await completeOnboarding(auth.supabase, auth.user.id, parsed.data);
+  const result = await completeOnboarding(getDb(), auth.profile.id, parsed.data);
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: 409 });
   }

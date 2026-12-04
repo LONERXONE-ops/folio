@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
-import { MCP_TOOLS } from "@/lib/mcp/tools";
+import { MCP_TOOLS } from "@/lib/mcp/tool-defs";
 import { formatRelativeTime } from "@/lib/utils";
 import type { ApiToken } from "@/types/folio";
 import {

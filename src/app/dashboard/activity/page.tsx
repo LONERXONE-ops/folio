@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { listActivity } from "@/lib/services/portfolio";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -15,7 +16,7 @@ export default async function DashboardActivityPage() {
   const auth = await requireAuth({ requireOnboarding: true });
   if (!auth) return null;
 
-  const entries = await listActivity(auth.supabase, auth.user.id, 80);
+  const entries = await listActivity(getDb(), auth.profile.id, 80);
 
   if (entries.length === 0) {
     return (
@@ -31,7 +32,7 @@ export default async function DashboardActivityPage() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-heading text-xl font-extrabold text-ink">
-            Audit & Activity Log
+            Audit &amp; Activity Log
           </h2>
           <p className="text-sm text-muted">
             Full transparency across every dashboard edit and MCP tool call.
@@ -67,7 +68,10 @@ export default async function DashboardActivityPage() {
                   {metaKeys.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted truncate">
                       {metaKeys
-                        .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
+                        .map(
+                          ([k, v]) =>
+                            `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`
+                        )
                         .join(" · ")}
                     </p>
                   )}

@@ -18,6 +18,8 @@ import type {
 } from "@/types/folio";
 import {
   AlertCircle,
+  ArrowDown,
+  ArrowUp,
   CheckCircle2,
   Plus,
   Save,
@@ -26,6 +28,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { uploadCompressedImage } from "@/lib/client-upload";
+import { getCloudinaryUrl } from "@/lib/media-url";
 
 type TabId = "basics" | "skills" | "experience" | "services" | "testimonials";
 
@@ -45,6 +48,9 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
   const [headline, setHeadline] = useState(bundle.profile.headline);
   const [bio, setBio] = useState(bundle.profile.bio);
   const [avatarUrl, setAvatarUrl] = useState(bundle.profile.avatar_url ?? "");
+  const [avatarPublicId, setAvatarPublicId] = useState<string | null>(
+    bundle.profile.avatar_public_id ?? null
+  );
   const [location, setLocation] = useState(bundle.profile.location);
   const [availability, setAvailability] = useState<AvailabilityStatus>(
     bundle.profile.availability
@@ -102,7 +108,8 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
     try {
       const result = await uploadCompressedImage(file, "avatar");
       setAvatarUrl(result.url);
-      flash("ok", "Avatar uploaded. Click Save profile to publish it.");
+      setAvatarPublicId(result.public_id);
+      flash("ok", "Avatar uploaded to Cloudinary. Click Save profile to publish it.");
     } catch (err) {
       flash("err", err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -124,6 +131,7 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
           headline,
           bio,
           avatar_url: avatarUrl.trim() || null,
+          avatar_public_id: avatarUrl.trim() ? avatarPublicId : null,
           location,
           availability,
           contact_email: contactEmail.trim(),
@@ -249,6 +257,27 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
     setTstCompany("");
     setTstQuote("");
     flash("ok", "Testimonial added.");
+  }
+
+  async function reorderList<T extends { id: string }>(
+    kind: "skill" | "experience" | "service" | "testimonial",
+    list: T[],
+    setter: (next: T[]) => void,
+    index: number,
+    delta: -1 | 1
+  ) {
+    const target = index + delta;
+    if (target < 0 || target >= list.length) return;
+    const copy = [...list];
+    const [moved] = copy.splice(index, 1);
+    if (!moved) return;
+    copy.splice(target, 0, moved);
+    setter(copy);
+    await fetch("/api/profile/items", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind, orderedIds: copy.map((x) => x.id) }),
+    });
   }
 
   async function deleteItem(
@@ -411,14 +440,25 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
             </div>
 
             <div>
-              <Label htmlFor="p-avatar">Avatar image</Label>
+              <Label htmlFor="p-avatar">Avatar image (Cloudinary)</Label>
               <div className="flex flex-wrap items-center gap-3">
+                {avatarUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={getCloudinaryUrl(avatarUrl, "avatar") ?? avatarUrl}
+                    alt={displayName || "Avatar preview"}
+                    className="h-12 w-12 shrink-0 rounded-xl border-2 border-ink object-cover"
+                  />
+                )}
                 <Input
                   id="p-avatar"
                   value={avatarUrl}
-                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  onChange={(e) => {
+                    setAvatarUrl(e.target.value);
+                    setAvatarPublicId(null);
+                  }}
                   placeholder="https://... or upload an image"
-                  className="flex-1 min-w-[220px]"
+                  className="flex-1 min-w-[200px]"
                 />
                 <label className="inline-flex cursor-pointer items-center gap-2 rounded-[14px] border-2 border-ink bg-surface px-4 py-2.5 text-sm font-bold text-ink hover:bg-surface-alt">
                   <Upload className="h-4 w-4" />
@@ -559,7 +599,7 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
               </p>
             ) : (
               <ul className="space-y-2.5">
-                {skills.map((s) => (
+                {skills.map((s, idx) => (
                   <li
                     key={s.id}
                     className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-ink bg-white px-4 py-2.5"
@@ -570,14 +610,34 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
                         {s.category} · {s.level}
                       </p>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Remove ${s.name}`}
-                      onClick={() => deleteItem("skill", s.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${s.name} up`}
+                        disabled={idx === 0}
+                        onClick={() => reorderList("skill", skills, setSkills, idx, -1)}
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${s.name} down`}
+                        disabled={idx === skills.length - 1}
+                        onClick={() => reorderList("skill", skills, setSkills, idx, 1)}
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Remove ${s.name}`}
+                        onClick={() => deleteItem("skill", s.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -681,7 +741,7 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
               </p>
             ) : (
               <ul className="space-y-3">
-                {experiences.map((ex) => (
+                {experiences.map((ex, idx) => (
                   <li
                     key={ex.id}
                     className="flex items-start justify-between gap-3 rounded-[14px] border-2 border-ink bg-white p-4"
@@ -698,14 +758,38 @@ export function ProfileEditor({ bundle }: ProfileEditorProps) {
                         <p className="mt-2 text-sm text-ink/90">{ex.description}</p>
                       )}
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      aria-label={`Remove ${ex.role}`}
-                      onClick={() => deleteItem("experience", ex.id)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${ex.role} up`}
+                        disabled={idx === 0}
+                        onClick={() =>
+                          reorderList("experience", experiences, setExperiences, idx, -1)
+                        }
+                      >
+                        <ArrowUp className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Move ${ex.role} down`}
+                        disabled={idx === experiences.length - 1}
+                        onClick={() =>
+                          reorderList("experience", experiences, setExperiences, idx, 1)
+                        }
+                      >
+                        <ArrowDown className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Remove ${ex.role}`}
+                        onClick={() => deleteItem("experience", ex.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </li>
                 ))}
               </ul>

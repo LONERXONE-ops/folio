@@ -14,14 +14,14 @@ export default async function OnboardingPage() {
     return <SetupRequiredBanner />;
   }
 
-  if (auth.profile?.onboarding_completed && auth.profile.username) {
+  if (auth.profile.onboarding_completed && auth.profile.username) {
     redirect("/dashboard");
   }
 
   const fallbackName =
-    auth.profile?.display_name ||
-    (auth.user.user_metadata?.full_name as string | undefined) ||
-    auth.user.email?.split("@")[0] ||
+    auth.profile.display_name ||
+    auth.user.name ||
+    auth.user.email.split("@")[0] ||
     "";
 
   const suggestedUsername = fallbackName
@@ -33,7 +33,7 @@ export default async function OnboardingPage() {
   return (
     <OnboardingFlow
       initialName={fallbackName}
-      initialUsername={auth.profile?.username ?? suggestedUsername}
+      initialUsername={auth.profile.username ?? suggestedUsername}
     />
   );
 }

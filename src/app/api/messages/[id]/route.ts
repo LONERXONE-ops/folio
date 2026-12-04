@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { deleteMessage, markMessageRead } from "@/lib/services/portfolio";
 
 export async function PATCH(
@@ -17,7 +18,8 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
   }
 
-  await markMessageRead(auth.supabase, auth.user.id, id, parsed.data.read);
+  const res = await markMessageRead(getDb(), auth.profile.id, id, parsed.data.read);
+  if (!res.success) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ ok: true });
 }
 
@@ -29,6 +31,7 @@ export async function DELETE(
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { id } = await params;
-  await deleteMessage(auth.supabase, auth.user.id, id);
+  const res = await deleteMessage(getDb(), auth.profile.id, id);
+  if (!res.success) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ deleted: true });
 }

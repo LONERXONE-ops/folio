@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { usernameSchema } from "@/lib/validation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getOptionalDb } from "@/lib/db";
+import { getApiAuth } from "@/lib/auth-guard";
 import { isUsernameAvailable } from "@/lib/services/portfolio";
 
 export async function GET(request: Request) {
@@ -18,20 +19,17 @@ export async function GET(request: Request) {
     );
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  const db = getOptionalDb();
+  if (!db) {
     return NextResponse.json({
       available: true,
       username: parsed.data,
-      note: "Supabase not connected locally",
+      note: "Database not connected locally",
     });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const available = await isUsernameAvailable(supabase, parsed.data, user?.id);
+  const auth = await getApiAuth();
+  const available = await isUsernameAvailable(db, parsed.data, auth?.profile.id);
   return NextResponse.json({
     available,
     username: parsed.data,

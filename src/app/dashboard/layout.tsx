@@ -1,4 +1,6 @@
 import { requireAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
+import { countUnreadMessages } from "@/lib/services/portfolio";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { SetupRequiredBanner } from "@/components/dashboard/SetupRequiredBanner";
 
@@ -8,21 +10,17 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const auth = await requireAuth({ requireOnboarding: true });
-  if (!auth || !auth.profile) {
+  if (!auth) {
     return <SetupRequiredBanner />;
   }
 
-  const { count: unreadCount } = await auth.supabase
-    .from("messages")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", auth.user.id)
-    .eq("read", false);
+  const unreadCount = await countUnreadMessages(getDb(), auth.profile.id);
 
   return (
     <DashboardShell
       username={auth.profile.username ?? ""}
       displayName={auth.profile.display_name || "Freelancer"}
-      unreadMessages={unreadCount ?? 0}
+      unreadMessages={unreadCount}
     >
       {children}
     </DashboardShell>

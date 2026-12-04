@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getOptionalDb } from "@/lib/db";
 import { getPublicProjectBySlug } from "@/lib/services/portfolio";
 import { ProjectDetailView } from "@/components/portfolio/ProjectDetailView";
 import { ViewTracker } from "@/components/portfolio/ViewTracker";
@@ -14,10 +14,10 @@ export async function generateMetadata({
   params: Promise<{ username: string; slug: string }>;
 }): Promise<Metadata> {
   const { username, slug } = await params;
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return { title: slug };
+  const db = getOptionalDb();
+  if (!db) return { title: slug };
 
-  const result = await getPublicProjectBySlug(supabase, username, slug);
+  const result = await getPublicProjectBySlug(db, username, slug);
   if (!result) return { title: "Project not found" };
 
   const siteUrl = getSiteUrl();
@@ -49,10 +49,10 @@ export default async function PublicProjectPage({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username, slug } = await params;
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) notFound();
+  const db = getOptionalDb();
+  if (!db) notFound();
 
-  const result = await getPublicProjectBySlug(supabase, username, slug);
+  const result = await getPublicProjectBySlug(db, username, slug);
   if (!result) notFound();
 
   let locked = false;

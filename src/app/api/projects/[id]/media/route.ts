@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { addProjectMedia, removeProjectMedia } from "@/lib/services/portfolio";
 
 const mediaSchema = z.object({
   type: z.enum(["image", "video", "pdf", "link"]),
   url: z.string().trim().url("Enter a valid URL"),
+  public_id: z.string().trim().max(300).nullable().optional(),
+  width: z.number().int().positive().nullable().optional(),
+  height: z.number().int().positive().nullable().optional(),
   alt_text: z.string().trim().max(200).optional(),
   caption: z.string().trim().max(300).optional(),
 });
@@ -28,8 +32,8 @@ export async function POST(
   }
 
   const res = await addProjectMedia(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     id,
     parsed.data,
     "dashboard"
@@ -49,8 +53,8 @@ export async function DELETE(request: Request) {
   }
 
   const res = await removeProjectMedia(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     mediaId,
     "dashboard"
   );

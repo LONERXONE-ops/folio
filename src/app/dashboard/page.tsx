@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import {
   getAnalyticsSummary,
   getPortfolioBundleByProfileId,
@@ -30,12 +31,13 @@ export const metadata: Metadata = {
 
 export default async function DashboardOverviewPage() {
   const auth = await requireAuth({ requireOnboarding: true });
-  if (!auth || !auth.profile) return null;
+  if (!auth) return null;
 
+  const db = getDb();
   const [bundle, analytics, messages] = await Promise.all([
-    getPortfolioBundleByProfileId(auth.supabase, auth.user.id),
-    getAnalyticsSummary(auth.supabase, auth.user.id),
-    listMessages(auth.supabase, auth.user.id),
+    getPortfolioBundleByProfileId(db, auth.profile.id),
+    getAnalyticsSummary(db, auth.profile.id),
+    listMessages(db, auth.profile.id),
   ]);
 
   const publishedProjects = (bundle?.projects ?? []).filter(
@@ -46,7 +48,7 @@ export default async function DashboardOverviewPage() {
   const checklist = [
     {
       id: "profile",
-      label: "Write your bio and headline",
+      label: "Write your bio, headline & upload an avatar",
       done: Boolean(auth.profile.bio.trim().length >= 20),
       href: "/dashboard/profile",
       cta: "Edit profile",
@@ -79,7 +81,6 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
-      {/* Top 4-card KPI strip with VIXEN single polarity-inverted focal anchor */}
       <section aria-label="Portfolio summary stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="folio-anchor p-5 flex flex-col justify-between">
           <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-surface/80">
@@ -133,12 +134,11 @@ export default async function DashboardOverviewPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-12">
-        {/* Launch checklist — spotlights ONLY the single next recommended step (VIXEN 103) */}
         <Card className="lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div>
               <h2 className="font-heading text-xl font-extrabold text-ink">
-                Make your Folio shine
+                Profile completeness checklist
               </h2>
               <p className="text-sm text-muted">
                 {completedSteps} of {checklist.length} milestones complete
@@ -178,10 +178,7 @@ export default async function DashboardOverviewPage() {
                     </span>
                   </div>
                   <Link href={item.href}>
-                    <Button
-                      variant={isNext ? "accent" : "ghost"}
-                      size="sm"
-                    >
+                    <Button variant={isNext ? "accent" : "ghost"} size="sm">
                       {item.done ? "Review" : item.cta}
                       {isNext && <ArrowRight className="h-3.5 w-3.5" />}
                     </Button>
@@ -192,58 +189,12 @@ export default async function DashboardOverviewPage() {
           </ul>
         </Card>
 
-        {/* Quick actions & daily views mini chart */}
         <div className="space-y-6 lg:col-span-5">
           <ShareWidget
             username={auth.profile.username ?? ""}
             displayName={auth.profile.display_name || "Freelancer"}
             siteUrl={getSiteUrl()}
           />
-          <Card compact>
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-heading text-base font-extrabold text-ink">
-                14-day traffic
-              </h2>
-              <Badge tone="muted" className="tabular-nums">
-                {analytics.totalViews} views
-              </Badge>
-            </div>
-            <div className="flex items-end gap-1.5 h-28 pt-3" aria-label="14 day views bar chart">
-              {analytics.dailySeries.map((day) => {
-                const maxVal = Math.max(
-                  1,
-                  ...analytics.dailySeries.map((d) => d.views)
-                );
-                const pct = Math.max(8, Math.round((day.views / maxVal) * 100));
-                return (
-                  <div
-                    key={day.date}
-                    className="group relative flex-1 flex flex-col items-center justify-end h-full"
-                    title={`${day.date}: ${day.views} views`}
-                  >
-                    <div
-                      className="w-full rounded-t-md border-[1.5px] border-ink bg-accent/85 transition-colors group-hover:bg-ink"
-                      style={{ height: `${pct}%` }}
-                    />
-                  </div>
-                );
-              })}
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3 border-t-2 border-ink/15 pt-3 text-xs">
-              <div>
-                <p className="font-bold uppercase tracking-wider text-muted">Top referrer</p>
-                <p className="mt-0.5 font-bold text-ink truncate">
-                  {analytics.topReferrers[0]?.referrer ?? "Direct"}
-                </p>
-              </div>
-              <div>
-                <p className="font-bold uppercase tracking-wider text-muted">Top country</p>
-                <p className="mt-0.5 font-bold text-ink truncate">
-                  {analytics.topCountries[0]?.country ?? "—"}
-                </p>
-              </div>
-            </div>
-          </Card>
 
           <Card compact>
             <div className="flex items-start gap-3">

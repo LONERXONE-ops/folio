@@ -1,12 +1,18 @@
 import type { Metadata } from "next";
 import { AuthForm } from "@/components/auth/AuthForm";
-import { getSupabaseConfig } from "@/lib/supabase/env";
+import { isDatabaseConfigured } from "@/lib/db";
+import { isGoogleAuthEnabled } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Sign up",
 };
 
 export default function SignupPage() {
-  const { configured } = getSupabaseConfig();
-  return <AuthForm mode="signup" supabaseConfigured={configured} />;
+  return (
+    <AuthForm
+      mode="signup"
+      dbConfigured={isDatabaseConfigured()}
+      googleEnabled={isGoogleAuthEnabled()}
+    />
+  );
 }

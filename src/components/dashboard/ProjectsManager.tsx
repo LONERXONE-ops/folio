@@ -8,6 +8,7 @@ import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { uploadCompressedImage } from "@/lib/client-upload";
+import { getCloudinaryUrl } from "@/lib/media-url";
 import { slugify } from "@/lib/validation";
 import type {
   MediaType,
@@ -53,6 +54,7 @@ interface EditorState {
   year: string;
   tagsText: string;
   cover_url: string;
+  cover_public_id: string | null;
   cover_alt: string;
   outcome: string;
   external_url: string;
@@ -78,6 +80,7 @@ function emptyEditor(): EditorState {
     year: String(new Date().getFullYear()),
     tagsText: "",
     cover_url: "",
+    cover_public_id: null,
     cover_alt: "",
     outcome: "",
     external_url: "",
@@ -105,6 +108,7 @@ function projectToEditor(p: Project): EditorState {
     year: p.year,
     tagsText: p.tags.join(", "),
     cover_url: p.cover_url ?? "",
+    cover_public_id: p.cover_public_id ?? null,
     cover_alt: p.cover_alt ?? "",
     outcome: p.outcome,
     external_url: p.external_url ?? "",
@@ -228,8 +232,12 @@ export function ProjectsManager({
     setUploading(true);
     try {
       const uploaded = await uploadCompressedImage(file, "covers");
-      setEditor({ ...editor, cover_url: uploaded.url });
-      flash("ok", "Cover uploaded and optimized.");
+      setEditor({
+        ...editor,
+        cover_url: uploaded.url,
+        cover_public_id: uploaded.public_id,
+      });
+      flash("ok", "Cover uploaded to Cloudinary.");
     } catch (err) {
       flash("err", err instanceof Error ? err.message : "Upload failed.");
     } finally {
@@ -250,6 +258,9 @@ export function ProjectsManager({
         body: JSON.stringify({
           type: kind,
           url: uploaded.url,
+          public_id: uploaded.public_id,
+          width: uploaded.width,
+          height: uploaded.height,
           alt_text: mediaAlt || file.name,
           caption: mediaCaption,
         }),
@@ -337,6 +348,7 @@ export function ProjectsManager({
       year: editor.year.trim(),
       tags,
       cover_url: editor.cover_url.trim() || null,
+      cover_public_id: editor.cover_url.trim() ? editor.cover_public_id : null,
       cover_alt: editor.cover_alt.trim() || editor.title.trim(),
       outcome: editor.outcome.trim(),
       external_url: editor.external_url.trim() || null,
@@ -555,7 +567,11 @@ export function ProjectsManager({
                     id="pr-cover"
                     value={editor.cover_url}
                     onChange={(e) =>
-                      setEditor({ ...editor, cover_url: e.target.value })
+                      setEditor({
+                        ...editor,
+                        cover_url: e.target.value,
+                        cover_public_id: null,
+                      })
                     }
                     placeholder="https://... or upload"
                   />
@@ -868,7 +884,7 @@ export function ProjectsManager({
                 {p.cover_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={p.cover_url}
+                    src={getCloudinaryUrl(p.cover_url, "thumb") ?? p.cover_url}
                     alt={p.cover_alt || p.title}
                     className="h-14 w-20 shrink-0 rounded-xl border-2 border-ink object-cover"
                   />

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import {
   addExperience,
   addService,
@@ -10,6 +11,7 @@ import {
   removeService,
   removeSkill,
   removeTestimonial,
+  reorderProfileItems,
   updateExperience,
 } from "@/lib/services/portfolio";
 
@@ -59,26 +61,27 @@ export async function POST(request: Request) {
     );
   }
 
+  const db = getDb();
   const data = parsed.data;
   if (data.kind === "skill") {
-    const res = await addSkill(auth.supabase, auth.user.id, data, "dashboard");
+    const res = await addSkill(db, auth.profile.id, data, "dashboard");
     return res.error
       ? NextResponse.json({ error: res.error }, { status: 400 })
       : NextResponse.json({ item: res.skill }, { status: 201 });
   }
   if (data.kind === "experience") {
-    const res = await addExperience(auth.supabase, auth.user.id, data, "dashboard");
+    const res = await addExperience(db, auth.profile.id, data, "dashboard");
     return res.error
       ? NextResponse.json({ error: res.error }, { status: 400 })
       : NextResponse.json({ item: res.experience }, { status: 201 });
   }
   if (data.kind === "service") {
-    const res = await addService(auth.supabase, auth.user.id, data, "dashboard");
+    const res = await addService(db, auth.profile.id, data, "dashboard");
     return res.error
       ? NextResponse.json({ error: res.error }, { status: 400 })
       : NextResponse.json({ item: res.service }, { status: 201 });
   }
-  const res = await addTestimonial(auth.supabase, auth.user.id, data, "dashboard");
+  const res = await addTestimonial(db, auth.profile.id, data, "dashboard");
   return res.error
     ? NextResponse.json({ error: res.error }, { status: 400 })
     : NextResponse.json({ item: res.testimonial }, { status: 201 });
@@ -108,9 +111,34 @@ export async function PATCH(request: Request) {
 
   const { id, kind: _kind, ...patch } = parsed.data;
   void _kind;
-  const res = await updateExperience(auth.supabase, auth.user.id, id, patch, "dashboard");
+  const res = await updateExperience(getDb(), auth.profile.id, id, patch, "dashboard");
   if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
   return NextResponse.json({ item: res.experience });
+}
+
+const reorderSchema = z.object({
+  kind: z.enum(["skill", "experience", "service", "testimonial"]),
+  orderedIds: z.array(z.string().uuid()).min(1).max(100),
+});
+
+export async function PUT(request: Request) {
+  const auth = await getApiAuth();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const body: unknown = await request.json().catch(() => null);
+  const parsed = reorderSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid reorder payload" }, { status: 400 });
+  }
+
+  await reorderProfileItems(
+    getDb(),
+    auth.profile.id,
+    parsed.data.kind,
+    parsed.data.orderedIds,
+    "dashboard"
+  );
+  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE(request: Request) {
@@ -124,20 +152,21 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Missing kind or id" }, { status: 400 });
   }
 
+  const db = getDb();
   if (kind === "skill") {
-    const res = await removeSkill(auth.supabase, auth.user.id, id, "dashboard");
+    const res = await removeSkill(db, auth.profile.id, id, "dashboard");
     return NextResponse.json(res, { status: res.success ? 200 : 400 });
   }
   if (kind === "experience") {
-    const res = await removeExperience(auth.supabase, auth.user.id, id, "dashboard");
+    const res = await removeExperience(db, auth.profile.id, id, "dashboard");
     return NextResponse.json(res, { status: res.success ? 200 : 400 });
   }
   if (kind === "service") {
-    const res = await removeService(auth.supabase, auth.user.id, id, "dashboard");
+    const res = await removeService(db, auth.profile.id, id, "dashboard");
     return NextResponse.json(res, { status: res.success ? 200 : 400 });
   }
   if (kind === "testimonial") {
-    const res = await removeTestimonial(auth.supabase, auth.user.id, id, "dashboard");
+    const res = await removeTestimonial(db, auth.profile.id, id, "dashboard");
     return NextResponse.json(res, { status: res.success ? 200 : 400 });
   }
 

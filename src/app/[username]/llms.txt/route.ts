@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getOptionalDb } from "@/lib/db";
 import { getPortfolioBundleByUsername } from "@/lib/services/portfolio";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { getSiteUrl } from "@/lib/utils";
@@ -19,6 +19,7 @@ function formatLlmsTxt(bundle: PortfolioBundle, slug: string): string {
   ];
 
   if (profile.location) lines.push(`- Location: ${profile.location}`);
+  if (profile.contact_email) lines.push(`- Contact Email: ${profile.contact_email}`);
   if (profile.bio) {
     lines.push("", "## About", "", profile.bio);
   }
@@ -81,7 +82,7 @@ function formatLlmsTxt(bundle: PortfolioBundle, slug: string): string {
     lines.push("");
   }
 
-  lines.push("## Contact", "", `Send an inquiry directly at ${siteUrl}/${slug}#contact`);
+  lines.push("## Contact", "", `Send an email inquiry at ${siteUrl}/${slug}#contact`);
   return lines.join("\n");
 }
 
@@ -98,12 +99,12 @@ export async function GET(
     });
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  const db = getOptionalDb();
+  if (!db) {
     return new NextResponse("Not found", { status: 404 });
   }
 
-  const bundle = await getPortfolioBundleByUsername(supabase, username);
+  const bundle = await getPortfolioBundleByUsername(db, username);
   if (!bundle || !bundle.profile.public_mcp_enabled) {
     return new NextResponse("Not found", { status: 404 });
   }

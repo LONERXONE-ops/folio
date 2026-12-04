@@ -1,20 +1,19 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
-import { generateApiToken } from "@/lib/security";
-import { logActivity } from "@/lib/services/activity";
+import { getDb } from "@/lib/db";
+import {
+  createApiToken,
+  listApiTokens,
+  revokeApiToken,
+} from "@/lib/services/portfolio";
 
 export async function GET() {
   const auth = await getApiAuth();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const { data } = await auth.supabase
-    .from("api_tokens")
-    .select("id, profile_id, name, token_prefix, last_used_at, revoked, created_at")
-    .eq("profile_id", auth.user.id)
-    .order("created_at", { ascending: false });
-
-  return NextResponse.json({ tokens: data ?? [] });
+  const tokens = await listApiTokens(getDb(), auth.profile.id);
+  return NextResponse.json({ tokens });
 }
 
 export async function POST(request: Request) {
@@ -33,33 +32,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const { rawToken, prefix, hash } = generateApiToken();
-
-  const { data, error } = await auth.supabase
-    .from("api_tokens")
-    .insert({
-      profile_id: auth.user.id,
-      name: parsed.data.name,
-      token_prefix: prefix,
-      token_hash: hash,
-    })
-    .select("id, profile_id, name, token_prefix, last_used_at, revoked, created_at")
-    .single();
-
-  if (error || !data) {
+  const res = await createApiToken(getDb(), auth.profile.id, parsed.data.name);
+  if (res.error || !res.token || !res.rawToken) {
     return NextResponse.json(
-      { error: error?.message ?? "Could not create token" },
+      { error: res.error ?? "Could not create token" },
       { status: 500 }
     );
   }
 
-  await logActivity(auth.supabase, auth.user.id, "dashboard", "mcp.token_created", {
-    name: parsed.data.name,
-    prefix,
-  });
-
-  // Raw token is returned ONCE here and never stored in plaintext.
-  return NextResponse.json({ token: data, rawToken }, { status: 201 });
+  return NextResponse.json(
+    { token: res.token, rawToken: res.rawToken },
+    { status: 201 }
+  );
 }
 
 export async function DELETE(request: Request) {
@@ -70,17 +54,9 @@ export async function DELETE(request: Request) {
   const id = searchParams.get("id");
   if (!id) return NextResponse.json({ error: "Missing id" }, { status: 400 });
 
-  const { error } = await auth.supabase
-    .from("api_tokens")
-    .update({ revoked: true })
-    .eq("id", id)
-    .eq("profile_id", auth.user.id);
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-
-  await logActivity(auth.supabase, auth.user.id, "dashboard", "mcp.token_revoked", {
-    tokenId: id,
-  });
-
+  const res = await revokeApiToken(getDb(), auth.profile.id, id);
+  if (!res.success) {
+    return NextResponse.json({ error: "Token not found" }, { status: 404 });
+  }
   return NextResponse.json({ revoked: true });
 }

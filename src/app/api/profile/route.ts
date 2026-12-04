@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { profileUpdateSchema } from "@/lib/validation";
 import { updateProfile } from "@/lib/services/portfolio";
 
@@ -19,8 +20,8 @@ export async function PATCH(request: Request) {
   }
 
   const result = await updateProfile(
-    auth.supabase,
-    auth.user.id,
+    getDb(),
+    auth.profile.id,
     parsed.data,
     "dashboard"
   );

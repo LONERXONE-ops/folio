@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getOptionalDb } from "@/lib/db";
 import {
   getPortfolioBundleByUsername,
   getPublicProjectBySlug,
@@ -7,6 +7,7 @@ import {
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk } from "@/lib/utils";
+import { getCloudinaryUrl } from "@/lib/media-url";
 
 export async function GET(
   request: Request,
@@ -22,6 +23,7 @@ export async function GET(
   let subline = "";
   let accent = "#FF5A36";
   let mode: "light" | "dark" = "light";
+  let coverThumb: string | null = null;
 
   if (username === "demo") {
     displayName = DEMO_PORTFOLIO.profile.display_name;
@@ -37,10 +39,10 @@ export async function GET(
       }
     }
   } else {
-    const supabase = await createServerSupabaseClient();
-    if (supabase) {
+    const db = getOptionalDb();
+    if (db) {
       if (projectSlug) {
-        const res = await getPublicProjectBySlug(supabase, username, projectSlug);
+        const res = await getPublicProjectBySlug(db, username, projectSlug);
         if (res) {
           accent = res.profile.accent || "#FF5A36";
           mode = res.profile.mode;
@@ -48,9 +50,10 @@ export async function GET(
           displayName = res.project.title;
           headline = res.project.outcome || res.project.description.slice(0, 130);
           subline = `/${username}/${projectSlug}`;
+          coverThumb = getCloudinaryUrl(res.project.cover_url, "og");
         }
       } else {
-        const bundle = await getPortfolioBundleByUsername(supabase, username);
+        const bundle = await getPortfolioBundleByUsername(db, username);
         if (bundle) {
           accent = bundle.profile.accent || "#FF5A36";
           mode = bundle.profile.mode;
@@ -63,6 +66,7 @@ export async function GET(
           subline = `/${username} · ${bundle.projects.length} project${
             bundle.projects.length === 1 ? "" : "s"
           }`;
+          coverThumb = getCloudinaryUrl(bundle.profile.avatar_url, "avatar");
         }
       }
     }
@@ -86,7 +90,6 @@ export async function GET(
           fontFamily: "sans-serif",
         }}
       >
-        {/* Main tactile card */}
         <div
           style={{
             display: "flex",
@@ -100,7 +103,6 @@ export async function GET(
             padding: "48px",
           }}
         >
-          {/* Top bar */}
           <div
             style={{
               display: "flex",
@@ -125,14 +127,7 @@ export async function GET(
               {badgeText}
             </div>
 
-            {/* Folio Logo Mark */}
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "14px",
-              }}
-            >
+            <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
               <svg width="54" height="54" viewBox="0 0 128 128" fill="none">
                 <path
                   d="M36 22C39 19 43 18 48 18H96C104 18 110 24 111 32L118 82C119 88 117 94 113 98L102 108C98 112 93 114 87 114H42C33 114 26 108 25 99L18 48C17 42 19 37 23 33L36 22Z"
@@ -155,31 +150,53 @@ export async function GET(
             </div>
           </div>
 
-          {/* Center title & headline */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-            <div
-              style={{
-                fontSize: "64px",
-                fontWeight: 900,
-                lineHeight: 1.05,
-                letterSpacing: "-0.03em",
-              }}
-            >
-              {displayName}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "32px",
+            }}
+          >
+            <div style={{ display: "flex", flexDirection: "column", gap: "18px", flex: 1 }}>
+              <div
+                style={{
+                  fontSize: "62px",
+                  fontWeight: 900,
+                  lineHeight: 1.05,
+                  letterSpacing: "-0.03em",
+                }}
+              >
+                {displayName}
+              </div>
+              <div
+                style={{
+                  fontSize: "28px",
+                  lineHeight: 1.35,
+                  color: palette.muted,
+                  maxWidth: "820px",
+                }}
+              >
+                {headline}
+              </div>
             </div>
-            <div
-              style={{
-                fontSize: "28px",
-                lineHeight: 1.35,
-                color: palette.muted,
-                maxWidth: "960px",
-              }}
-            >
-              {headline}
-            </div>
+
+            {coverThumb && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={coverThumb}
+                alt=""
+                width={140}
+                height={140}
+                style={{
+                  borderRadius: "24px",
+                  border: `4px solid ${palette.border}`,
+                  objectFit: "cover",
+                }}
+              />
+            )}
           </div>
 
-          {/* Footer metadata */}
           <div
             style={{
               display: "flex",

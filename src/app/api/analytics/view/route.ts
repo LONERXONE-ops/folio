@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { getOptionalDb } from "@/lib/db";
+import { recordPageView } from "@/lib/services/portfolio";
 import { buildVisitorHash, checkRateLimit } from "@/lib/security";
 import { extractHostname } from "@/lib/utils";
 
@@ -18,8 +19,7 @@ export async function POST(request: Request) {
   }
 
   const ua = request.headers.get("user-agent") ?? "";
-  // Skip obvious bots/crawlers
-  if (/bot|crawl|spider|slurp|facebookexternalhit|whatsapp/i.test(ua)) {
+  if (/bot|crawl|spider|slurp|facebookexternalhit/i.test(ua)) {
     return NextResponse.json({ ok: true, skipped: true });
   }
 
@@ -38,20 +38,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, deduped: true });
   }
 
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  const db = getOptionalDb();
+  if (!db) {
     return NextResponse.json({ ok: true, local: true });
-  }
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("username", parsed.data.username.toLowerCase())
-    .eq("onboarding_completed", true)
-    .single();
-
-  if (!profile) {
-    return NextResponse.json({ ok: false }, { status: 404 });
   }
 
   const country =
@@ -63,13 +52,14 @@ export async function POST(request: Request) {
     ? extractHostname(parsed.data.referrer)
     : "Direct";
 
-  await supabase.from("page_views").insert({
-    profile_id: profile.id,
+  const res = await recordPageView(db, {
+    username: parsed.data.username,
     project_id: parsed.data.project_id ?? null,
     visitor_hash: visitorHash,
     referrer: cleanReferrer,
     country,
   });
 
+  if (!res.ok) return NextResponse.json({ ok: false }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

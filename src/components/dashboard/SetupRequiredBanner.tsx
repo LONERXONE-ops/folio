@@ -12,14 +12,16 @@ export function SetupRequiredBanner() {
           <SmileMotif size={64} />
         </div>
         <h1 className="font-heading text-2xl font-extrabold text-ink">
-          Connect Supabase to unlock your dashboard
+          Connect Neon Postgres to unlock your dashboard
         </h1>
         <p className="mt-2 text-sm text-muted">
           Copy <code className="font-mono font-semibold text-ink">.env.example</code> to{" "}
           <code className="font-mono font-semibold text-ink">.env.local</code>, add your
-          Supabase project keys, and run{" "}
+          Neon <code className="font-mono font-semibold text-ink">DATABASE_URL</code> and{" "}
+          <code className="font-mono font-semibold text-ink">DATABASE_URL_UNPOOLED</code>,
+          then run{" "}
           <code className="font-mono font-semibold text-ink">
-            supabase/migrations/0001_initial_schema.sql
+            node --env-file=.env.local scripts/migrate.mjs
           </code>
           .
         </p>

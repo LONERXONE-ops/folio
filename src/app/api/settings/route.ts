@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
+import { getDb } from "@/lib/db";
 import { extraContactSchema, usernameSchema } from "@/lib/validation";
-import { updateProfile, updateUsername } from "@/lib/services/portfolio";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
+import {
+  deleteAccountAndAssets,
+  updateProfile,
+  updateUsername,
+} from "@/lib/services/portfolio";
 
 const settingsPatchSchema = z.object({
   username: usernameSchema.optional(),
@@ -32,8 +36,10 @@ export async function PATCH(request: Request) {
     );
   }
 
+  const db = getDb();
+
   if (parsed.data.username) {
-    const res = await updateUsername(auth.supabase, auth.user.id, parsed.data.username);
+    const res = await updateUsername(db, auth.profile.id, parsed.data.username);
     if (res.error) return NextResponse.json({ error: res.error }, { status: 409 });
   }
 
@@ -56,8 +62,8 @@ export async function PATCH(request: Request) {
 
   if (Object.keys(profilePatch).length > 0) {
     const res = await updateProfile(
-      auth.supabase,
-      auth.user.id,
+      db,
+      auth.profile.id,
       profilePatch,
       "dashboard"
     );
@@ -80,16 +86,10 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const admin = createAdminSupabaseClient();
-  if (admin) {
-    const { error } = await admin.auth.admin.deleteUser(auth.user.id);
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-  } else {
-    await auth.supabase.from("profiles").delete().eq("id", auth.user.id);
-  }
+  await deleteAccountAndAssets(getDb(), auth.profile.id, auth.user.id);
 
-  await auth.supabase.auth.signOut();
-  return NextResponse.json({ deleted: true });
+  const response = NextResponse.json({ deleted: true });
+  response.cookies.delete("better-auth.session_token");
+  response.cookies.delete("__Secure-better-auth.session_token");
+  return response;
 }
