@@ -1,0 +1,133 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import QRCode from "qrcode";
+import { Check, Copy, QrCode, Share2, X } from "lucide-react";
+
+interface ShareMenuProps {
+  url: string;
+  title: string;
+}
+
+export function ShareMenu({ url, title }: ShareMenuProps) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    QRCode.toDataURL(url, {
+      width: 220,
+      margin: 2,
+      color: { dark: "#0A0A0A", light: "#F5F5F2" },
+    })
+      .then(setQrDataUrl)
+      .catch(() => setQrDataUrl(null));
+  }, [open, url]);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Fallback ignored
+    }
+  }
+
+  const whatsappShare = `https://wa.me/?text=${encodeURIComponent(`${title} — ${url}`)}`;
+  const xShare = `https://x.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`;
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Share portfolio"
+        className="inline-flex items-center gap-1.5 rounded-xl border border-current/25 px-3 py-2 text-xs font-bold cursor-pointer hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
+      >
+        <Share2 className="h-3.5 w-3.5" />
+        <span className="hidden sm:inline">Share</span>
+      </button>
+
+      {open && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          onClick={() => setOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Share portfolio link"
+            className="folio-card w-full max-w-sm p-6 text-ink"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-heading text-lg font-extrabold text-ink">
+                Share portfolio
+              </h3>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close share dialog"
+                className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-ink bg-canvas text-ink cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-2 rounded-[14px] border-2 border-ink bg-white p-2">
+              <span className="flex-1 truncate px-2 font-mono text-xs text-ink">
+                {url}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1 rounded-xl border-2 border-ink bg-accent px-3 py-1.5 text-xs font-extrabold text-accent-ink cursor-pointer"
+              >
+                {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+
+            {qrDataUrl ? (
+              <div className="my-5 flex flex-col items-center">
+                <div className="rounded-[18px] border-2 border-ink bg-surface p-3 shadow-[4px_4px_0_#0A0A0A]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrDataUrl}
+                    alt={`QR code for ${url}`}
+                    className="h-44 w-44"
+                  />
+                </div>
+                <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-muted">
+                  <QrCode className="h-3.5 w-3.5" />
+                  Scan to open on mobile
+                </p>
+              </div>
+            ) : null}
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <a
+                href={whatsappShare}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-emerald-300 px-3 py-2.5 text-xs font-extrabold text-ink hover:opacity-90"
+              >
+                WhatsApp
+              </a>
+              <a
+                href={xShare}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-ink px-3 py-2.5 text-xs font-extrabold text-surface hover:opacity-90"
+              >
+                Share on X
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
