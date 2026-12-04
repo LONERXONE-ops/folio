@@ -9,6 +9,8 @@ import {
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { ShareWidget } from "@/components/dashboard/ShareWidget";
+import { getSiteUrl } from "@/lib/utils";
 import {
   ArrowRight,
   CheckCircle2,
@@ -191,6 +193,11 @@ export default async function DashboardOverviewPage() {
 
         {/* Quick actions & daily views mini chart */}
         <div className="space-y-6 lg:col-span-5">
+          <ShareWidget
+            username={auth.profile.username ?? ""}
+            displayName={auth.profile.display_name || "Freelancer"}
+            siteUrl={getSiteUrl()}
+          />
           <Card compact>
             <div className="flex items-center justify-between mb-3">
               <h2 className="font-heading text-base font-extrabold text-ink">
