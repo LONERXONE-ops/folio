@@ -1,49 +1,75 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
-import { getProfileById } from "@/lib/services/portfolio";
+import { getAuth } from "@/lib/auth";
+import { getDb, isDatabaseConfigured } from "@/lib/db";
+import { ensureProfileForUser } from "@/lib/services/portfolio";
 import type { Profile } from "@/types/folio";
-import type { SupabaseClient, User } from "@supabase/supabase-js";
+
+export interface SessionUser {
+  id: string;
+  name: string;
+  email: string;
+  image?: string | null;
+}
 
 export interface AuthContext {
-  supabase: SupabaseClient;
-  user: User;
-  profile: Profile | null;
+  user: SessionUser;
+  profile: Profile;
+}
+
+export async function getSession(): Promise<{ user: SessionUser } | null> {
+  const auth = getAuth();
+  if (!auth) return null;
+
+  try {
+    const session = await auth.api.getSession({
+      headers: await headers(),
+    });
+    if (!session?.user) return null;
+    return {
+      user: {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image ?? null,
+      },
+    };
+  } catch {
+    return null;
+  }
 }
 
 export async function requireAuth(options?: {
   requireOnboarding?: boolean;
 }): Promise<AuthContext | null> {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) {
+  if (!isDatabaseConfigured()) {
     return null;
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user) {
+  const session = await getSession();
+  if (!session) {
     redirect("/login");
   }
 
-  const profile = await getProfileById(supabase, user.id);
+  const db = getDb();
+  const profile = await ensureProfileForUser(db, session.user);
 
-  if (options?.requireOnboarding && (!profile || !profile.onboarding_completed)) {
+  if (options?.requireOnboarding && !profile.onboarding_completed) {
     redirect("/onboarding");
   }
 
-  return { supabase, user, profile };
+  return { user: session.user, profile };
 }
 
 export async function getApiAuth(): Promise<AuthContext | null> {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) return null;
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+  const session = await getSession();
+  if (!session) return null;
 
-  const profile = await getProfileById(supabase, user.id);
-  return { supabase, user, profile };
+  const db = getDb();
+  const profile = await ensureProfileForUser(db, session.user);
+  return { user: session.user, profile };
 }

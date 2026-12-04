@@ -1,12 +1,45 @@
-import type { NextRequest } from "next/server";
-import { updateSession } from "@/lib/supabase/middleware";
+import { NextResponse, type NextRequest } from "next/server";
 
-export async function middleware(request: NextRequest) {
-  return updateSession(request);
+const PROTECTED_PREFIXES = ["/dashboard", "/onboarding"];
+
+/**
+ * Lightweight Edge middleware protecting /dashboard/* and /onboarding
+ * via Better Auth session cookie presence. Full DB session validation
+ * runs inside Server Components and API route guards via getSession().
+ */
+export function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const isProtected = PROTECTED_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
+
+  if (!isProtected) {
+    return NextResponse.next();
+  }
+
+  const hasSessionCookie = Boolean(
+    request.cookies.get("better-auth.session_token")?.value ||
+      request.cookies.get("__Secure-better-auth.session_token")?.value
+  );
+
+  if (!hasSessionCookie) {
+    // Allow graceful setup banner when DATABASE_URL is not configured locally
+    const dbConfigured =
+      Boolean(process.env.DATABASE_URL?.trim()) &&
+      !process.env.DATABASE_URL?.includes("ep-example-pooler");
+    if (!dbConfigured) {
+      return NextResponse.next();
+    }
+
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|brand/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/dashboard/:path*", "/onboarding/:path*"],
 };

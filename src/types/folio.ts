@@ -48,11 +48,13 @@ export interface ExtraContact {
 
 export interface Profile {
   id: string;
+  user_id?: string;
   username: string | null;
   display_name: string;
   headline: string;
   bio: string;
   avatar_url: string | null;
+  avatar_public_id?: string | null;
   location: string;
   profession: ProfessionId | string;
   availability: AvailabilityStatus;
@@ -100,6 +102,9 @@ export interface ProjectMedia {
   project_id: string;
   type: MediaType;
   url: string;
+  public_id?: string | null;
+  width?: number | null;
+  height?: number | null;
   position: number;
   alt_text: string;
   caption: string;
@@ -117,6 +122,7 @@ export interface Project {
   year: string;
   tags: string[];
   cover_url: string | null;
+  cover_public_id?: string | null;
   cover_alt: string;
   outcome: string;
   external_url: string | null;

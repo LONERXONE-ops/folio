@@ -1,11 +1,17 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { sql, type Kysely } from "kysely";
+import type { Database } from "@/lib/db/types";
 import {
   DEFAULT_SECTIONS,
   PROFESSIONS,
   STUDIO_THEME,
 } from "@/lib/constants";
-import { createAdminSupabaseClient } from "@/lib/supabase/admin";
-import { hashProjectPassword } from "@/lib/security";
+import {
+  generateApiToken,
+  hashApiToken,
+  hashProjectPassword,
+  verifyProjectPassword,
+} from "@/lib/security";
+import { destroyCloudinaryAsset } from "@/lib/cloudinary";
 import { slugify } from "@/lib/validation";
 import { extractHostname } from "@/lib/utils";
 import { logActivity } from "./activity";
@@ -13,8 +19,10 @@ import type {
   ActivityLogEntry,
   ActivitySource,
   AnalyticsSummary,
+  ApiToken,
   CaseStudy,
   Experience,
+  ExtraContact,
   MediaType,
   Message,
   PortfolioBundle,
@@ -29,74 +37,321 @@ import type {
   Service,
   Skill,
   SkillLevel,
+  SocialLink,
   Testimonial,
 } from "@/types/folio";
 
-const PROJECT_SAFE_COLUMNS =
-  "id, profile_id, slug, title, description, role, client, year, tags, cover_url, cover_alt, outcome, external_url, status, featured, position, visibility, case_study, created_at, updated_at";
+function toIso(v: Date | string | null | undefined): string {
+  if (!v) return new Date().toISOString();
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+
+function toIsoOrNull(v: Date | string | null | undefined): string | null {
+  if (!v) return null;
+  return v instanceof Date ? v.toISOString() : String(v);
+}
+
+function parseJsonArray<T>(val: unknown): T[] {
+  if (Array.isArray(val)) return val as T[];
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      return Array.isArray(parsed) ? (parsed as T[]) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function parseJsonObject<T extends object>(val: unknown): T {
+  if (val && typeof val === "object" && !Array.isArray(val)) return val as T;
+  if (typeof val === "string") {
+    try {
+      const parsed = JSON.parse(val);
+      return parsed && typeof parsed === "object" ? (parsed as T) : ({} as T);
+    } catch {
+      return {} as T;
+    }
+  }
+  return {} as T;
+}
+
+function mapProfile(row: {
+  id: string;
+  user_id: string;
+  username: string | null;
+  display_name: string;
+  headline: string;
+  bio: string;
+  avatar_url: string | null;
+  avatar_public_id: string | null;
+  location: string;
+  profession: string;
+  availability: "open" | "busy";
+  contact_email: string;
+  contact_form_enabled: boolean;
+  extra_contacts: unknown;
+  show_views: boolean;
+  links: unknown;
+  theme: string;
+  accent: string;
+  font: string;
+  mode: "light" | "dark";
+  public_mcp_enabled: boolean;
+  onboarding_completed: boolean;
+  created_at: Date | string;
+  updated_at: Date | string;
+}): Profile {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    username: row.username,
+    display_name: row.display_name,
+    headline: row.headline,
+    bio: row.bio,
+    avatar_url: row.avatar_url,
+    avatar_public_id: row.avatar_public_id,
+    location: row.location,
+    profession: row.profession,
+    availability: row.availability,
+    contact_email: row.contact_email,
+    contact_form_enabled: row.contact_form_enabled,
+    extra_contacts: parseJsonArray<ExtraContact>(row.extra_contacts),
+    show_views: row.show_views,
+    links: parseJsonArray<SocialLink>(row.links),
+    theme: row.theme || "studio",
+    accent: row.accent || "#FF5A36",
+    font: row.font || "bricolage-inter",
+    mode: row.mode || "light",
+    public_mcp_enabled: row.public_mcp_enabled,
+    onboarding_completed: row.onboarding_completed,
+    created_at: toIso(row.created_at),
+    updated_at: toIso(row.updated_at),
+  };
+}
+
+function mapProject(row: {
+  id: string;
+  profile_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  role: string;
+  client: string | null;
+  year: string;
+  tags: string[];
+  cover_url: string | null;
+  cover_public_id: string | null;
+  cover_alt: string;
+  outcome: string;
+  external_url: string | null;
+  status: ProjectStatus;
+  featured: boolean;
+  position: number;
+  visibility: ProjectVisibility;
+  case_study: unknown;
+  created_at: Date | string;
+  updated_at: Date | string;
+}): Project {
+  return {
+    id: row.id,
+    profile_id: row.profile_id,
+    slug: row.slug,
+    title: row.title,
+    description: row.description,
+    role: row.role,
+    client: row.client,
+    year: row.year,
+    tags: Array.isArray(row.tags) ? row.tags : [],
+    cover_url: row.cover_url,
+    cover_public_id: row.cover_public_id,
+    cover_alt: row.cover_alt,
+    outcome: row.outcome,
+    external_url: row.external_url,
+    status: row.status,
+    featured: row.featured,
+    position: row.position,
+    visibility: row.visibility,
+    case_study: parseJsonObject<CaseStudy>(row.case_study),
+    created_at: toIso(row.created_at),
+    updated_at: toIso(row.updated_at),
+  };
+}
+
+const PROJECT_SAFE_COLS = [
+  "id",
+  "profile_id",
+  "slug",
+  "title",
+  "description",
+  "role",
+  "client",
+  "year",
+  "tags",
+  "cover_url",
+  "cover_public_id",
+  "cover_alt",
+  "outcome",
+  "external_url",
+  "status",
+  "featured",
+  "position",
+  "visibility",
+  "case_study",
+  "created_at",
+  "updated_at",
+] as const;
+
+// ---------------------------------------------------------------------------
+// PROFILES & ONBOARDING
+// ---------------------------------------------------------------------------
+export async function ensureProfileForUser(
+  db: Kysely<Database>,
+  user: { id: string; name: string; email: string; image?: string | null }
+): Promise<Profile> {
+  const existing = await db
+    .selectFrom("profiles")
+    .selectAll()
+    .where("user_id", "=", user.id)
+    .executeTakeFirst();
+
+  if (existing) {
+    return mapProfile(existing);
+  }
+
+  const inserted = await db
+    .insertInto("profiles")
+    .values({
+      user_id: user.id,
+      display_name: user.name || user.email.split("@")[0] || "Freelancer",
+      avatar_url: user.image ?? null,
+      contact_email: user.email,
+      theme: STUDIO_THEME.id,
+      accent: STUDIO_THEME.defaultAccent,
+      font: STUDIO_THEME.defaultFont,
+      mode: STUDIO_THEME.defaultMode,
+      show_views: true,
+      contact_form_enabled: true,
+      onboarding_completed: false,
+    })
+    .onConflict((oc) => oc.column("user_id").doNothing())
+    .returningAll()
+    .executeTakeFirst();
+
+  if (inserted) {
+    return mapProfile(inserted);
+  }
+
+  const fallback = await db
+    .selectFrom("profiles")
+    .selectAll()
+    .where("user_id", "=", user.id)
+    .executeTakeFirstOrThrow();
+
+  return mapProfile(fallback);
+}
 
 export async function getProfileById(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string
 ): Promise<Profile | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", profileId)
-    .single();
-  if (error || !data) return null;
-  return data as Profile;
+  const row = await db
+    .selectFrom("profiles")
+    .selectAll()
+    .where("id", "=", profileId)
+    .executeTakeFirst();
+  return row ? mapProfile(row) : null;
+}
+
+export async function getUserEmailByProfileId(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<string | null> {
+  const row = await db
+    .selectFrom("profiles")
+    .innerJoin("user", "user.id", "profiles.user_id")
+    .select(["profiles.contact_email", "user.email"])
+    .where("profiles.id", "=", profileId)
+    .executeTakeFirst();
+  if (!row) return null;
+  return row.contact_email || row.email;
 }
 
 export async function isUsernameAvailable(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   username: string,
   excludeProfileId?: string
 ): Promise<boolean> {
-  let query = supabase
-    .from("profiles")
+  let query = db
+    .selectFrom("profiles")
     .select("id")
-    .eq("username", username.toLowerCase());
+    .where("username", "=", username.toLowerCase());
   if (excludeProfileId) {
-    query = query.neq("id", excludeProfileId);
+    query = query.where("id", "!=", excludeProfileId);
   }
-  const { data } = await query.maybeSingle();
-  return !data;
+  const existing = await query.executeTakeFirst();
+  return !existing;
 }
 
 export async function ensureDefaultSections(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string
 ): Promise<Section[]> {
-  const { data: existing } = await supabase
-    .from("sections")
-    .select("*")
-    .eq("profile_id", profileId)
-    .order("position", { ascending: true });
+  const existing = await db
+    .selectFrom("sections")
+    .selectAll()
+    .where("profile_id", "=", profileId)
+    .orderBy("position", "asc")
+    .execute();
 
-  if (existing && existing.length > 0) {
-    return existing as Section[];
+  if (existing.length > 0) {
+    return existing.map((s) => ({
+      id: s.id,
+      profile_id: s.profile_id,
+      type: s.type,
+      position: s.position,
+      visible: s.visible,
+      config: parseJsonObject<SectionConfig>(s.config),
+      created_at: toIso(s.created_at),
+    }));
   }
 
-  const rows = DEFAULT_SECTIONS.map((sec, idx) => ({
-    profile_id: profileId,
-    type: sec.type,
-    position: idx,
-    visible: sec.defaultVisible,
-    config: sec.type === "work_grid" ? { layout: "grid" } : {},
+  for (let idx = 0; idx < DEFAULT_SECTIONS.length; idx++) {
+    const sec = DEFAULT_SECTIONS[idx]!;
+    await db
+      .insertInto("sections")
+      .values({
+        profile_id: profileId,
+        type: sec.type,
+        position: idx,
+        visible: sec.defaultVisible,
+        config: JSON.stringify(sec.type === "work_grid" ? { layout: "grid" } : {}),
+      })
+      .onConflict((oc) => oc.columns(["profile_id", "type"]).doNothing())
+      .execute();
+  }
+
+  const fresh = await db
+    .selectFrom("sections")
+    .selectAll()
+    .where("profile_id", "=", profileId)
+    .orderBy("position", "asc")
+    .execute();
+
+  return fresh.map((s) => ({
+    id: s.id,
+    profile_id: s.profile_id,
+    type: s.type,
+    position: s.position,
+    visible: s.visible,
+    config: parseJsonObject<SectionConfig>(s.config),
+    created_at: toIso(s.created_at),
   }));
-
-  const { data: inserted } = await supabase
-    .from("sections")
-    .upsert(rows, { onConflict: "profile_id,type" })
-    .select("*")
-    .order("position", { ascending: true });
-
-  return (inserted ?? []) as Section[];
 }
 
 export async function completeOnboarding(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: {
     username: string;
@@ -105,7 +360,8 @@ export async function completeOnboarding(
     mode?: "light" | "dark";
   }
 ): Promise<{ profile?: Profile; error?: string }> {
-  const available = await isUsernameAvailable(supabase, input.username, profileId);
+  const cleanUsername = input.username.toLowerCase().trim();
+  const available = await isUsernameAvailable(db, cleanUsername, profileId);
   if (!available) {
     return { error: "That username is already taken. Try another one." };
   }
@@ -113,106 +369,121 @@ export async function completeOnboarding(
   const profSpec =
     PROFESSIONS.find((p) => p.id === input.profession) ?? PROFESSIONS[5]!;
 
-  const { data: profile, error } = await supabase
-    .from("profiles")
-    .upsert(
-      {
-        id: profileId,
-        username: input.username.toLowerCase(),
-        display_name: input.display_name,
-        profession: input.profession,
-        headline: profSpec.defaultHeadline,
-        theme: STUDIO_THEME.id,
-        accent: STUDIO_THEME.defaultAccent,
-        font: STUDIO_THEME.defaultFont,
-        mode: input.mode ?? STUDIO_THEME.defaultMode,
-        show_views: true,
-        contact_form_enabled: true,
-        onboarding_completed: true,
-      },
-      { onConflict: "id" }
-    )
-    .select("*")
-    .single();
+  const updated = await db
+    .updateTable("profiles")
+    .set({
+      username: cleanUsername,
+      display_name: input.display_name.trim(),
+      profession: input.profession,
+      headline: profSpec.defaultHeadline,
+      theme: STUDIO_THEME.id,
+      accent: STUDIO_THEME.defaultAccent,
+      font: STUDIO_THEME.defaultFont,
+      mode: input.mode ?? STUDIO_THEME.defaultMode,
+      show_views: true,
+      contact_form_enabled: true,
+      onboarding_completed: true,
+    })
+    .where("id", "=", profileId)
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !profile) {
-    return { error: error?.message ?? "Failed to save onboarding details." };
+  if (!updated) {
+    return { error: "Profile not found." };
   }
 
-  await ensureDefaultSections(supabase, profileId);
-  await logActivity(supabase, profileId, "dashboard", "onboarding.completed", {
-    username: input.username,
-    theme: STUDIO_THEME.id,
+  await ensureDefaultSections(db, profileId);
+  await logActivity(db, profileId, "dashboard", "onboarding.completed", {
+    username: cleanUsername,
+    mode: input.mode ?? STUDIO_THEME.defaultMode,
   });
 
-  return { profile: profile as Profile };
+  return { profile: mapProfile(updated) };
 }
 
 export async function getPortfolioBundleByProfileId(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   options: { publishedOnly?: boolean } = {}
 ): Promise<PortfolioBundle | null> {
-  const profile = await getProfileById(supabase, profileId);
+  const profile = await getProfileById(db, profileId);
   if (!profile) return null;
 
-  let projectsQuery = supabase
-    .from("projects")
-    .select(PROJECT_SAFE_COLUMNS)
-    .eq("profile_id", profileId)
-    .order("position", { ascending: true })
-    .order("created_at", { ascending: false });
+  let projectsQuery = db
+    .selectFrom("projects")
+    .select(PROJECT_SAFE_COLS)
+    .where("profile_id", "=", profileId)
+    .orderBy("position", "asc")
+    .orderBy("created_at", "desc");
 
   if (options.publishedOnly) {
     projectsQuery = projectsQuery
-      .eq("status", "published")
-      .eq("visibility", "public");
+      .where("status", "=", "published")
+      .where("visibility", "=", "public");
   }
 
-  const [sectionsRes, projectsRes, skillsRes, expRes, servicesRes, testRes] =
+  const [sectionsRows, projectsRows, skillsRows, expRows, servicesRows, testRows] =
     await Promise.all([
-      supabase
-        .from("sections")
-        .select("*")
-        .eq("profile_id", profileId)
-        .order("position", { ascending: true }),
-      projectsQuery,
-      supabase
-        .from("skills")
-        .select("*")
-        .eq("profile_id", profileId)
-        .order("position", { ascending: true }),
-      supabase
-        .from("experiences")
-        .select("*")
-        .eq("profile_id", profileId)
-        .order("position", { ascending: true }),
-      supabase
-        .from("services")
-        .select("*")
-        .eq("profile_id", profileId)
-        .order("position", { ascending: true }),
-      supabase
-        .from("testimonials")
-        .select("*")
-        .eq("profile_id", profileId)
-        .order("position", { ascending: true }),
+      db
+        .selectFrom("sections")
+        .selectAll()
+        .where("profile_id", "=", profileId)
+        .orderBy("position", "asc")
+        .execute(),
+      projectsQuery.execute(),
+      db
+        .selectFrom("skills")
+        .selectAll()
+        .where("profile_id", "=", profileId)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("experiences")
+        .selectAll()
+        .where("profile_id", "=", profileId)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("services")
+        .selectAll()
+        .where("profile_id", "=", profileId)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("testimonials")
+        .selectAll()
+        .where("profile_id", "=", profileId)
+        .orderBy("position", "asc")
+        .execute(),
     ]);
 
-  const projects = (projectsRes.data ?? []) as Project[];
+  const projects = projectsRows.map(mapProject);
   if (projects.length > 0) {
     const projectIds = projects.map((p) => p.id);
-    const { data: allMedia } = await supabase
-      .from("project_media")
-      .select("*")
-      .in("project_id", projectIds)
-      .order("position", { ascending: true });
+    const allMedia = await db
+      .selectFrom("project_media")
+      .selectAll()
+      .where("project_id", "in", projectIds)
+      .orderBy("position", "asc")
+      .execute();
 
     const mediaMap = new Map<string, ProjectMedia[]>();
-    for (const item of (allMedia ?? []) as ProjectMedia[]) {
-      const list = mediaMap.get(item.project_id) ?? [];
-      list.push(item);
-      mediaMap.set(item.project_id, list);
+    for (const m of allMedia) {
+      const list = mediaMap.get(m.project_id) ?? [];
+      list.push({
+        id: m.id,
+        project_id: m.project_id,
+        type: m.type,
+        url: m.url,
+        public_id: m.public_id,
+        width: m.width,
+        height: m.height,
+        position: m.position,
+        alt_text: m.alt_text,
+        caption: m.caption,
+        created_at: toIso(m.created_at),
+      });
+      mediaMap.set(m.project_id, list);
     }
     for (const p of projects) {
       p.media = mediaMap.get(p.id) ?? [];
@@ -221,84 +492,125 @@ export async function getPortfolioBundleByProfileId(
 
   let totalViews = 0;
   if (profile.show_views !== false) {
-    const countClient = createAdminSupabaseClient() ?? supabase;
-    const { count } = await countClient
-      .from("page_views")
-      .select("*", { count: "exact", head: true })
-      .eq("profile_id", profileId);
-    totalViews = count ?? 0;
+    const viewCountRow = await db
+      .selectFrom("page_views")
+      .select(sql<number>`count(*)::int`.as("cnt"))
+      .where("profile_id", "=", profileId)
+      .executeTakeFirst();
+    totalViews = viewCountRow?.cnt ?? 0;
   }
 
   return {
     profile,
-    sections: (sectionsRes.data ?? []) as Section[],
+    sections: sectionsRows.map((s) => ({
+      id: s.id,
+      profile_id: s.profile_id,
+      type: s.type,
+      position: s.position,
+      visible: s.visible,
+      config: parseJsonObject<SectionConfig>(s.config),
+      created_at: toIso(s.created_at),
+    })),
     projects,
-    skills: (skillsRes.data ?? []) as Skill[],
-    experiences: (expRes.data ?? []) as Experience[],
-    services: (servicesRes.data ?? []) as Service[],
-    testimonials: (testRes.data ?? []) as Testimonial[],
+    skills: skillsRows.map((s) => ({ ...s, created_at: toIso(s.created_at) })),
+    experiences: expRows.map((e) => ({ ...e, created_at: toIso(e.created_at) })),
+    services: servicesRows.map((sv) => ({ ...sv, created_at: toIso(sv.created_at) })),
+    testimonials: testRows.map((t) => ({ ...t, created_at: toIso(t.created_at) })),
     totalViews,
   };
 }
 
 export async function getPortfolioBundleByUsername(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   username: string
 ): Promise<PortfolioBundle | null> {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("username", username.toLowerCase())
-    .eq("onboarding_completed", true)
-    .single();
+  const row = await db
+    .selectFrom("profiles")
+    .select("id")
+    .where("username", "=", username.toLowerCase())
+    .where("onboarding_completed", "=", true)
+    .executeTakeFirst();
 
-  if (!profile) return null;
-  return getPortfolioBundleByProfileId(supabase, (profile as Profile).id, {
-    publishedOnly: true,
-  });
+  if (!row) return null;
+  return getPortfolioBundleByProfileId(db, row.id, { publishedOnly: true });
 }
 
 export async function getPublicProjectBySlug(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   username: string,
   slug: string
 ): Promise<{ profile: Profile; project: Project } | null> {
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("username", username.toLowerCase())
-    .eq("onboarding_completed", true)
-    .single();
+  const profileRow = await db
+    .selectFrom("profiles")
+    .selectAll()
+    .where("username", "=", username.toLowerCase())
+    .where("onboarding_completed", "=", true)
+    .executeTakeFirst();
 
-  if (!profile) return null;
+  if (!profileRow) return null;
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select(PROJECT_SAFE_COLUMNS)
-    .eq("profile_id", (profile as Profile).id)
-    .eq("slug", slug.toLowerCase())
-    .eq("status", "published")
-    .single();
+  const projRow = await db
+    .selectFrom("projects")
+    .select(PROJECT_SAFE_COLS)
+    .where("profile_id", "=", profileRow.id)
+    .where("slug", "=", slug.toLowerCase())
+    .where("status", "=", "published")
+    .executeTakeFirst();
 
-  if (!project) return null;
+  if (!projRow) return null;
 
-  const { data: media } = await supabase
-    .from("project_media")
-    .select("*")
-    .eq("project_id", (project as Project).id)
-    .order("position", { ascending: true });
+  const mediaRows = await db
+    .selectFrom("project_media")
+    .selectAll()
+    .where("project_id", "=", projRow.id)
+    .orderBy("position", "asc")
+    .execute();
 
   return {
-    profile: profile as Profile,
+    profile: mapProfile(profileRow),
     project: {
-      ...(project as Project),
-      media: (media ?? []) as ProjectMedia[],
+      ...mapProject(projRow),
+      media: mediaRows.map((m) => ({
+        id: m.id,
+        project_id: m.project_id,
+        type: m.type,
+        url: m.url,
+        public_id: m.public_id,
+        width: m.width,
+        height: m.height,
+        position: m.position,
+        alt_text: m.alt_text,
+        caption: m.caption,
+        created_at: toIso(m.created_at),
+      })),
     },
   };
 }
 
+export async function verifyProjectUnlockPassword(
+  db: Kysely<Database>,
+  projectId: string,
+  password: string
+): Promise<{ ok: boolean; found: boolean }> {
+  const row = await db
+    .selectFrom("projects")
+    .select(["id", "password_hash", "status"])
+    .where("id", "=", projectId)
+    .where("status", "=", "published")
+    .executeTakeFirst();
+
+  if (!row || !row.password_hash) {
+    return { ok: false, found: false };
+  }
+
+  return {
+    ok: verifyProjectPassword(password, row.password_hash),
+    found: true,
+  };
+}
+
 export async function updateProfile(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   patch: Partial<
     Pick<
@@ -307,6 +619,7 @@ export async function updateProfile(
       | "headline"
       | "bio"
       | "avatar_url"
+      | "avatar_public_id"
       | "location"
       | "profession"
       | "availability"
@@ -324,55 +637,150 @@ export async function updateProfile(
   >,
   source: ActivitySource = "dashboard"
 ): Promise<{ profile?: Profile; error?: string }> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .update(patch)
-    .eq("id", profileId)
-    .select("*")
-    .single();
-
-  if (error || !data) {
-    return { error: error?.message ?? "Could not update profile." };
+  // If avatar is replaced or removed, destroy previous Cloudinary avatar
+  if (patch.avatar_url !== undefined || patch.avatar_public_id !== undefined) {
+    const prev = await db
+      .selectFrom("profiles")
+      .select("avatar_public_id")
+      .where("id", "=", profileId)
+      .executeTakeFirst();
+    if (
+      prev?.avatar_public_id &&
+      prev.avatar_public_id !== patch.avatar_public_id
+    ) {
+      await destroyCloudinaryAsset(prev.avatar_public_id, "image");
+    }
   }
 
-  await logActivity(supabase, profileId, source, "profile.updated", {
-    fields: Object.keys(patch),
+  const updateValues: Record<string, unknown> = {};
+  if (patch.display_name !== undefined) updateValues.display_name = patch.display_name;
+  if (patch.headline !== undefined) updateValues.headline = patch.headline;
+  if (patch.bio !== undefined) updateValues.bio = patch.bio;
+  if (patch.avatar_url !== undefined) updateValues.avatar_url = patch.avatar_url;
+  if (patch.avatar_public_id !== undefined)
+    updateValues.avatar_public_id = patch.avatar_public_id;
+  if (patch.location !== undefined) updateValues.location = patch.location;
+  if (patch.profession !== undefined) updateValues.profession = patch.profession;
+  if (patch.availability !== undefined) updateValues.availability = patch.availability;
+  if (patch.contact_email !== undefined) updateValues.contact_email = patch.contact_email;
+  if (patch.contact_form_enabled !== undefined)
+    updateValues.contact_form_enabled = patch.contact_form_enabled;
+  if (patch.extra_contacts !== undefined)
+    updateValues.extra_contacts = JSON.stringify(patch.extra_contacts);
+  if (patch.show_views !== undefined) updateValues.show_views = patch.show_views;
+  if (patch.links !== undefined) updateValues.links = JSON.stringify(patch.links);
+  if (patch.theme !== undefined) updateValues.theme = "studio";
+  if (patch.accent !== undefined) updateValues.accent = patch.accent;
+  if (patch.font !== undefined) updateValues.font = patch.font;
+  if (patch.mode !== undefined) updateValues.mode = patch.mode;
+  if (patch.public_mcp_enabled !== undefined)
+    updateValues.public_mcp_enabled = patch.public_mcp_enabled;
+
+  if (Object.keys(updateValues).length === 0) {
+    const existing = await getProfileById(db, profileId);
+    return existing ? { profile: existing } : { error: "Profile not found." };
+  }
+
+  const updated = await db
+    .updateTable("profiles")
+    .set(updateValues)
+    .where("id", "=", profileId)
+    .returningAll()
+    .executeTakeFirst();
+
+  if (!updated) {
+    return { error: "Profile not found." };
+  }
+
+  await logActivity(db, profileId, source, "profile.updated", {
+    fields: Object.keys(updateValues),
   });
 
-  return { profile: data as Profile };
+  return { profile: mapProfile(updated) };
 }
 
 export async function updateUsername(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   username: string
 ): Promise<{ profile?: Profile; error?: string }> {
   const clean = username.toLowerCase().trim();
-  const available = await isUsernameAvailable(supabase, clean, profileId);
+  const available = await isUsernameAvailable(db, clean, profileId);
   if (!available) {
     return { error: "That username is already taken." };
   }
 
-  const { data, error } = await supabase
-    .from("profiles")
-    .update({ username: clean })
-    .eq("id", profileId)
-    .select("*")
-    .single();
+  const updated = await db
+    .updateTable("profiles")
+    .set({ username: clean })
+    .where("id", "=", profileId)
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Could not update username." };
-  }
+  if (!updated) return { error: "Could not update username." };
 
-  await logActivity(supabase, profileId, "dashboard", "username.updated", {
+  await logActivity(db, profileId, "dashboard", "username.updated", {
     username: clean,
   });
 
-  return { profile: data as Profile };
+  return { profile: mapProfile(updated) };
+}
+
+export async function deleteAccountAndAssets(
+  db: Kysely<Database>,
+  profileId: string,
+  userId: string
+): Promise<{ deleted: boolean }> {
+  // Gather every Cloudinary public_id owned by this profile before cascading DB delete
+  const profileRow = await db
+    .selectFrom("profiles")
+    .select("avatar_public_id")
+    .where("id", "=", profileId)
+    .where("user_id", "=", userId)
+    .executeTakeFirst();
+
+  const projects = await db
+    .selectFrom("projects")
+    .select(["id", "cover_public_id"])
+    .where("profile_id", "=", profileId)
+    .execute();
+
+  const projectIds = projects.map((p) => p.id);
+  const media =
+    projectIds.length > 0
+      ? await db
+          .selectFrom("project_media")
+          .select(["public_id", "type"])
+          .where("project_id", "in", projectIds)
+          .execute()
+      : [];
+
+  const deletions: Array<Promise<void>> = [];
+  if (profileRow?.avatar_public_id) {
+    deletions.push(destroyCloudinaryAsset(profileRow.avatar_public_id, "image"));
+  }
+  for (const p of projects) {
+    if (p.cover_public_id) {
+      deletions.push(destroyCloudinaryAsset(p.cover_public_id, "image"));
+    }
+  }
+  for (const m of media) {
+    if (m.public_id) {
+      deletions.push(
+        destroyCloudinaryAsset(m.public_id, m.type === "pdf" ? "raw" : "image")
+      );
+    }
+  }
+
+  await Promise.allSettled(deletions);
+
+  // Deleting the Better Auth user cascades to session, account, profile, projects, etc.
+  await db.deleteFrom("user").where("id", "=", userId).execute();
+  return { deleted: true };
 }
 
 // ---------------------------------------------------------------------------
-// PROJECTS
+// PROJECTS (Strictly scoped by profileId)
 // ---------------------------------------------------------------------------
 export interface CreateProjectInput {
   title: string;
@@ -383,6 +791,7 @@ export interface CreateProjectInput {
   year?: string;
   tags?: string[];
   cover_url?: string | null;
+  cover_public_id?: string | null;
   cover_alt?: string;
   outcome?: string;
   external_url?: string | null;
@@ -394,26 +803,26 @@ export interface CreateProjectInput {
 }
 
 export async function createProject(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: CreateProjectInput,
   source: ActivitySource = "dashboard"
 ): Promise<{ project?: Project; error?: string }> {
-  const { count } = await supabase
-    .from("projects")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId);
+  const countRow = await db
+    .selectFrom("projects")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
   const baseSlug = input.slug ? slugify(input.slug) : slugify(input.title);
-
-  // Ensure slug uniqueness per profile
   let finalSlug = baseSlug;
-  const { data: existingSlug } = await supabase
-    .from("projects")
+
+  const existingSlug = await db
+    .selectFrom("projects")
     .select("id")
-    .eq("profile_id", profileId)
-    .eq("slug", baseSlug)
-    .maybeSingle();
+    .where("profile_id", "=", profileId)
+    .where("slug", "=", baseSlug)
+    .executeTakeFirst();
 
   if (existingSlug) {
     finalSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
@@ -425,15 +834,16 @@ export async function createProject(
       : null;
 
   if (input.featured) {
-    await supabase
-      .from("projects")
-      .update({ featured: false })
-      .eq("profile_id", profileId);
+    await db
+      .updateTable("projects")
+      .set({ featured: false })
+      .where("profile_id", "=", profileId)
+      .execute();
   }
 
-  const { data, error } = await supabase
-    .from("projects")
-    .insert({
+  const inserted = await db
+    .insertInto("projects")
+    .values({
       profile_id: profileId,
       slug: finalSlug,
       title: input.title,
@@ -443,39 +853,57 @@ export async function createProject(
       year: input.year ?? String(new Date().getFullYear()),
       tags: input.tags ?? [],
       cover_url: input.cover_url ?? null,
+      cover_public_id: input.cover_public_id ?? null,
       cover_alt: input.cover_alt ?? input.title,
       outcome: input.outcome ?? "",
       external_url: input.external_url ?? null,
       status: input.status ?? "draft",
       featured: Boolean(input.featured),
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
       visibility: input.visibility ?? "public",
       password_hash: passwordHash,
-      case_study: input.case_study ?? {},
+      case_study: JSON.stringify(input.case_study ?? {}),
     })
-    .select(PROJECT_SAFE_COLUMNS)
-    .single();
+    .returning(PROJECT_SAFE_COLS)
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Failed to create project." };
-  }
+  if (!inserted) return { error: "Failed to create project." };
 
-  await logActivity(supabase, profileId, source, "project.created", {
-    projectId: (data as Project).id,
+  await logActivity(db, profileId, source, "project.created", {
+    projectId: inserted.id,
     title: input.title,
     slug: finalSlug,
   });
 
-  return { project: data as Project };
+  return { project: { ...mapProject(inserted), media: [] } };
 }
 
 export async function updateProject(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   projectId: string,
   input: Partial<CreateProjectInput>,
   source: ActivitySource = "dashboard"
 ): Promise<{ project?: Project; error?: string }> {
+  const owned = await db
+    .selectFrom("projects")
+    .select(["id", "cover_public_id"])
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
+
+  if (!owned) {
+    return { error: "Project not found." };
+  }
+
+  if (
+    (input.cover_url !== undefined || input.cover_public_id !== undefined) &&
+    owned.cover_public_id &&
+    owned.cover_public_id !== input.cover_public_id
+  ) {
+    await destroyCloudinaryAsset(owned.cover_public_id, "image");
+  }
+
   const patch: Record<string, unknown> = {};
   if (input.title !== undefined) patch.title = input.title;
   if (input.slug !== undefined) patch.slug = slugify(input.slug);
@@ -485,12 +913,13 @@ export async function updateProject(
   if (input.year !== undefined) patch.year = input.year;
   if (input.tags !== undefined) patch.tags = input.tags;
   if (input.cover_url !== undefined) patch.cover_url = input.cover_url;
+  if (input.cover_public_id !== undefined) patch.cover_public_id = input.cover_public_id;
   if (input.cover_alt !== undefined) patch.cover_alt = input.cover_alt;
   if (input.outcome !== undefined) patch.outcome = input.outcome;
   if (input.external_url !== undefined) patch.external_url = input.external_url;
   if (input.status !== undefined) patch.status = input.status;
   if (input.visibility !== undefined) patch.visibility = input.visibility;
-  if (input.case_study !== undefined) patch.case_study = input.case_study;
+  if (input.case_study !== undefined) patch.case_study = JSON.stringify(input.case_study);
 
   if (input.visibility === "password" && input.password) {
     patch.password_hash = hashProjectPassword(input.password);
@@ -500,218 +929,265 @@ export async function updateProject(
 
   if (input.featured !== undefined) {
     if (input.featured) {
-      await supabase
-        .from("projects")
-        .update({ featured: false })
-        .eq("profile_id", profileId)
-        .neq("id", projectId);
+      await db
+        .updateTable("projects")
+        .set({ featured: false })
+        .where("profile_id", "=", profileId)
+        .where("id", "!=", projectId)
+        .execute();
     }
     patch.featured = input.featured;
   }
 
-  const { data, error } = await supabase
-    .from("projects")
-    .update(patch)
-    .eq("id", projectId)
-    .eq("profile_id", profileId)
-    .select(PROJECT_SAFE_COLUMNS)
-    .single();
+  const updated = await db
+    .updateTable("projects")
+    .set(patch)
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .returning(PROJECT_SAFE_COLS)
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Failed to update project." };
-  }
+  if (!updated) return { error: "Failed to update project." };
 
-  await logActivity(supabase, profileId, source, "project.updated", {
+  await logActivity(db, profileId, source, "project.updated", {
     projectId,
     fields: Object.keys(patch),
   });
 
-  return { project: data as Project };
+  return { project: mapProject(updated) };
 }
 
 export async function deleteProject(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   projectId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { data: existing } = await supabase
-    .from("projects")
-    .select("title")
-    .eq("id", projectId)
-    .eq("profile_id", profileId)
-    .single();
+  const existing = await db
+    .selectFrom("projects")
+    .select(["id", "title", "cover_public_id"])
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  const { error } = await supabase
-    .from("projects")
-    .delete()
-    .eq("id", projectId)
-    .eq("profile_id", profileId);
-
-  if (error) {
-    return { success: false, error: error.message };
+  if (!existing) {
+    return { success: false, error: "Project not found." };
   }
 
-  await logActivity(supabase, profileId, source, "project.deleted", {
+  const mediaRows = await db
+    .selectFrom("project_media")
+    .select(["public_id", "type"])
+    .where("project_id", "=", projectId)
+    .execute();
+
+  // Delete from DB scoped by profile_id
+  const deleted = await db
+    .deleteFrom("projects")
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!deleted) {
+    return { success: false, error: "Project not found." };
+  }
+
+  // Clean up Cloudinary assets
+  const cleanups: Array<Promise<void>> = [];
+  if (existing.cover_public_id) {
+    cleanups.push(destroyCloudinaryAsset(existing.cover_public_id, "image"));
+  }
+  for (const m of mediaRows) {
+    if (m.public_id) {
+      cleanups.push(
+        destroyCloudinaryAsset(m.public_id, m.type === "pdf" ? "raw" : "image")
+      );
+    }
+  }
+  await Promise.allSettled(cleanups);
+
+  await logActivity(db, profileId, source, "project.deleted", {
     projectId,
-    title: existing?.title ?? "",
+    title: existing.title,
   });
 
   return { success: true };
 }
 
 export async function reorderProjects(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   orderedIds: string[],
   source: ActivitySource = "dashboard"
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean }> {
   await Promise.all(
     orderedIds.map((id, index) =>
-      supabase
-        .from("projects")
-        .update({ position: index })
-        .eq("id", id)
-        .eq("profile_id", profileId)
+      db
+        .updateTable("projects")
+        .set({ position: index })
+        .where("id", "=", id)
+        .where("profile_id", "=", profileId)
+        .execute()
     )
   );
 
-  await logActivity(supabase, profileId, source, "projects.reordered", {
+  await logActivity(db, profileId, source, "projects.reordered", {
     count: orderedIds.length,
   });
   return { success: true };
 }
 
 export async function addProjectMedia(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   projectId: string,
-  input: { type: MediaType; url: string; alt_text?: string; caption?: string },
+  input: {
+    type: MediaType;
+    url: string;
+    public_id?: string | null;
+    width?: number | null;
+    height?: number | null;
+    alt_text?: string;
+    caption?: string;
+  },
   source: ActivitySource = "dashboard"
 ): Promise<{ media?: ProjectMedia; error?: string }> {
-  // Confirm project belongs to profile
-  const { data: ownerCheck } = await supabase
-    .from("projects")
+  const ownerCheck = await db
+    .selectFrom("projects")
     .select("id")
-    .eq("id", projectId)
-    .eq("profile_id", profileId)
-    .single();
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
   if (!ownerCheck) {
     return { error: "Project not found." };
   }
 
-  const { count } = await supabase
-    .from("project_media")
-    .select("*", { count: "exact", head: true })
-    .eq("project_id", projectId);
+  const countRow = await db
+    .selectFrom("project_media")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("project_id", "=", projectId)
+    .executeTakeFirst();
 
-  const { data, error } = await supabase
-    .from("project_media")
-    .insert({
+  const inserted = await db
+    .insertInto("project_media")
+    .values({
       project_id: projectId,
       type: input.type,
       url: input.url,
+      public_id: input.public_id ?? null,
+      width: input.width ?? null,
+      height: input.height ?? null,
       alt_text: input.alt_text ?? "",
       caption: input.caption ?? "",
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
     })
-    .select("*")
-    .single();
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Could not add media item." };
-  }
+  if (!inserted) return { error: "Could not add media item." };
 
-  await logActivity(supabase, profileId, source, "project.media_added", {
+  await logActivity(db, profileId, source, "project.media_added", {
     projectId,
     type: input.type,
   });
 
-  return { media: data as ProjectMedia };
+  return {
+    media: {
+      ...inserted,
+      created_at: toIso(inserted.created_at),
+    },
+  };
 }
 
 export async function removeProjectMedia(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   mediaId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { data: media } = await supabase
-    .from("project_media")
-    .select("id, project_id")
-    .eq("id", mediaId)
-    .single();
+  const media = await db
+    .selectFrom("project_media")
+    .innerJoin("projects", "projects.id", "project_media.project_id")
+    .select([
+      "project_media.id",
+      "project_media.public_id",
+      "project_media.type",
+      "projects.profile_id",
+    ])
+    .where("project_media.id", "=", mediaId)
+    .where("projects.profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  if (!media) return { success: false, error: "Media item not found." };
+  if (!media) {
+    return { success: false, error: "Media item not found." };
+  }
 
-  const { data: project } = await supabase
-    .from("projects")
-    .select("id")
-    .eq("id", media.project_id)
-    .eq("profile_id", profileId)
-    .single();
+  await db.deleteFrom("project_media").where("id", "=", mediaId).execute();
 
-  if (!project) return { success: false, error: "Unauthorized." };
+  if (media.public_id) {
+    await destroyCloudinaryAsset(
+      media.public_id,
+      media.type === "pdf" ? "raw" : "image"
+    );
+  }
 
-  const { error } = await supabase.from("project_media").delete().eq("id", mediaId);
-  if (error) return { success: false, error: error.message };
-
-  await logActivity(supabase, profileId, source, "project.media_removed", {
-    mediaId,
-  });
+  await logActivity(db, profileId, source, "project.media_removed", { mediaId });
   return { success: true };
 }
 
 // ---------------------------------------------------------------------------
-// SKILLS, EXPERIENCES, SERVICES, TESTIMONIALS
+// SKILLS, EXPERIENCES, SERVICES, TESTIMONIALS (Scoped + Reorderable)
 // ---------------------------------------------------------------------------
 export async function addSkill(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: { name: string; level?: SkillLevel; category?: string },
   source: ActivitySource = "dashboard"
 ): Promise<{ skill?: Skill; error?: string }> {
-  const { count } = await supabase
-    .from("skills")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId);
+  const countRow = await db
+    .selectFrom("skills")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  const { data, error } = await supabase
-    .from("skills")
-    .insert({
+  const inserted = await db
+    .insertInto("skills")
+    .values({
       profile_id: profileId,
       name: input.name.trim(),
       level: input.level ?? "proficient",
       category: input.category?.trim() || "General",
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
     })
-    .select("*")
-    .single();
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data) return { error: error?.message ?? "Could not add skill." };
-  await logActivity(supabase, profileId, source, "skill.added", { name: input.name });
-  return { skill: data as Skill };
+  if (!inserted) return { error: "Could not add skill." };
+  await logActivity(db, profileId, source, "skill.added", { name: input.name });
+  return { skill: { ...inserted, created_at: toIso(inserted.created_at) } };
 }
 
 export async function removeSkill(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   skillId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("skills")
-    .delete()
-    .eq("id", skillId)
-    .eq("profile_id", profileId);
-  if (error) return { success: false, error: error.message };
-  await logActivity(supabase, profileId, source, "skill.removed", { skillId });
+  const deleted = await db
+    .deleteFrom("skills")
+    .where("id", "=", skillId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!deleted) return { success: false, error: "Skill not found." };
+  await logActivity(db, profileId, source, "skill.removed", { skillId });
   return { success: true };
 }
 
 export async function addExperience(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: {
     role: string;
@@ -724,14 +1200,15 @@ export async function addExperience(
   },
   source: ActivitySource = "dashboard"
 ): Promise<{ experience?: Experience; error?: string }> {
-  const { count } = await supabase
-    .from("experiences")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId);
+  const countRow = await db
+    .selectFrom("experiences")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  const { data, error } = await supabase
-    .from("experiences")
-    .insert({
+  const inserted = await db
+    .insertInto("experiences")
+    .values({
       profile_id: profileId,
       role: input.role.trim(),
       company: input.company.trim(),
@@ -740,22 +1217,21 @@ export async function addExperience(
       end_date: input.current ? null : input.end_date?.trim() || null,
       current: Boolean(input.current),
       description: input.description?.trim() ?? "",
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
     })
-    .select("*")
-    .single();
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data)
-    return { error: error?.message ?? "Could not add experience." };
-  await logActivity(supabase, profileId, source, "experience.added", {
+  if (!inserted) return { error: "Could not add experience." };
+  await logActivity(db, profileId, source, "experience.added", {
     role: input.role,
     company: input.company,
   });
-  return { experience: data as Experience };
+  return { experience: { ...inserted, created_at: toIso(inserted.created_at) } };
 }
 
 export async function updateExperience(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   experienceId: string,
   input: Partial<{
@@ -769,42 +1245,39 @@ export async function updateExperience(
   }>,
   source: ActivitySource = "dashboard"
 ): Promise<{ experience?: Experience; error?: string }> {
-  const { data, error } = await supabase
-    .from("experiences")
-    .update(input)
-    .eq("id", experienceId)
-    .eq("profile_id", profileId)
-    .select("*")
-    .single();
+  const updated = await db
+    .updateTable("experiences")
+    .set(input)
+    .where("id", "=", experienceId)
+    .where("profile_id", "=", profileId)
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data)
-    return { error: error?.message ?? "Could not update experience." };
-  await logActivity(supabase, profileId, source, "experience.updated", {
-    experienceId,
-  });
-  return { experience: data as Experience };
+  if (!updated) return { error: "Experience entry not found." };
+  await logActivity(db, profileId, source, "experience.updated", { experienceId });
+  return { experience: { ...updated, created_at: toIso(updated.created_at) } };
 }
 
 export async function removeExperience(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   experienceId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("experiences")
-    .delete()
-    .eq("id", experienceId)
-    .eq("profile_id", profileId);
-  if (error) return { success: false, error: error.message };
-  await logActivity(supabase, profileId, source, "experience.removed", {
-    experienceId,
-  });
+  const deleted = await db
+    .deleteFrom("experiences")
+    .where("id", "=", experienceId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!deleted) return { success: false, error: "Experience not found." };
+  await logActivity(db, profileId, source, "experience.removed", { experienceId });
   return { success: true };
 }
 
 export async function addService(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: {
     title: string;
@@ -814,50 +1287,50 @@ export async function addService(
   },
   source: ActivitySource = "dashboard"
 ): Promise<{ service?: Service; error?: string }> {
-  const { count } = await supabase
-    .from("services")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId);
+  const countRow = await db
+    .selectFrom("services")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  const { data, error } = await supabase
-    .from("services")
-    .insert({
+  const inserted = await db
+    .insertInto("services")
+    .values({
       profile_id: profileId,
       title: input.title.trim(),
       description: input.description?.trim() ?? "",
       starting_price: input.starting_price?.trim() ?? "",
       delivery_time: input.delivery_time?.trim() ?? "",
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
     })
-    .select("*")
-    .single();
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data)
-    return { error: error?.message ?? "Could not add service." };
-  await logActivity(supabase, profileId, source, "service.added", {
-    title: input.title,
-  });
-  return { service: data as Service };
+  if (!inserted) return { error: "Could not add service." };
+  await logActivity(db, profileId, source, "service.added", { title: input.title });
+  return { service: { ...inserted, created_at: toIso(inserted.created_at) } };
 }
 
 export async function removeService(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   serviceId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("services")
-    .delete()
-    .eq("id", serviceId)
-    .eq("profile_id", profileId);
-  if (error) return { success: false, error: error.message };
-  await logActivity(supabase, profileId, source, "service.removed", { serviceId });
+  const deleted = await db
+    .deleteFrom("services")
+    .where("id", "=", serviceId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!deleted) return { success: false, error: "Service not found." };
+  await logActivity(db, profileId, source, "service.removed", { serviceId });
   return { success: true };
 }
 
 export async function addTestimonial(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   input: {
     author_name: string;
@@ -868,47 +1341,82 @@ export async function addTestimonial(
   },
   source: ActivitySource = "dashboard"
 ): Promise<{ testimonial?: Testimonial; error?: string }> {
-  const { count } = await supabase
-    .from("testimonials")
-    .select("*", { count: "exact", head: true })
-    .eq("profile_id", profileId);
+  const countRow = await db
+    .selectFrom("testimonials")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
 
-  const { data, error } = await supabase
-    .from("testimonials")
-    .insert({
+  const inserted = await db
+    .insertInto("testimonials")
+    .values({
       profile_id: profileId,
       author_name: input.author_name.trim(),
       author_role: input.author_role?.trim() ?? "",
       company: input.company?.trim() ?? "",
       quote: input.quote.trim(),
       avatar_url: input.avatar_url ?? null,
-      position: count ?? 0,
+      position: countRow?.cnt ?? 0,
     })
-    .select("*")
-    .single();
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data)
-    return { error: error?.message ?? "Could not add testimonial." };
-  await logActivity(supabase, profileId, source, "testimonial.added", {
+  if (!inserted) return { error: "Could not add testimonial." };
+  await logActivity(db, profileId, source, "testimonial.added", {
     author: input.author_name,
   });
-  return { testimonial: data as Testimonial };
+  return {
+    testimonial: { ...inserted, created_at: toIso(inserted.created_at) },
+  };
 }
 
 export async function removeTestimonial(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   testimonialId: string,
   source: ActivitySource = "dashboard"
 ): Promise<{ success: boolean; error?: string }> {
-  const { error } = await supabase
-    .from("testimonials")
-    .delete()
-    .eq("id", testimonialId)
-    .eq("profile_id", profileId);
-  if (error) return { success: false, error: error.message };
-  await logActivity(supabase, profileId, source, "testimonial.removed", {
-    testimonialId,
+  const deleted = await db
+    .deleteFrom("testimonials")
+    .where("id", "=", testimonialId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!deleted) return { success: false, error: "Testimonial not found." };
+  await logActivity(db, profileId, source, "testimonial.removed", { testimonialId });
+  return { success: true };
+}
+
+export async function reorderProfileItems(
+  db: Kysely<Database>,
+  profileId: string,
+  kind: "skill" | "experience" | "service" | "testimonial",
+  orderedIds: string[],
+  source: ActivitySource = "dashboard"
+): Promise<{ success: boolean }> {
+  const table =
+    kind === "skill"
+      ? "skills"
+      : kind === "experience"
+        ? "experiences"
+        : kind === "service"
+          ? "services"
+          : "testimonials";
+
+  await Promise.all(
+    orderedIds.map((id, idx) =>
+      db
+        .updateTable(table)
+        .set({ position: idx })
+        .where("id", "=", id)
+        .where("profile_id", "=", profileId)
+        .execute()
+    )
+  );
+
+  await logActivity(db, profileId, source, `${kind}.reordered`, {
+    count: orderedIds.length,
   });
   return { success: true };
 }
@@ -917,168 +1425,275 @@ export async function removeTestimonial(
 // SECTIONS
 // ---------------------------------------------------------------------------
 export async function setSectionVisibility(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   sectionType: SectionType,
   visible: boolean,
   source: ActivitySource = "dashboard"
 ): Promise<{ section?: Section; error?: string }> {
-  await ensureDefaultSections(supabase, profileId);
+  await ensureDefaultSections(db, profileId);
 
-  const { data, error } = await supabase
-    .from("sections")
-    .update({ visible })
-    .eq("profile_id", profileId)
-    .eq("type", sectionType)
-    .select("*")
-    .single();
+  const updated = await db
+    .updateTable("sections")
+    .set({ visible })
+    .where("profile_id", "=", profileId)
+    .where("type", "=", sectionType)
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Could not update section visibility." };
-  }
+  if (!updated) return { error: "Could not update section visibility." };
 
-  await logActivity(supabase, profileId, source, "section.visibility_updated", {
+  await logActivity(db, profileId, source, "section.visibility_updated", {
     type: sectionType,
     visible,
   });
-  return { section: data as Section };
+  return {
+    section: {
+      ...updated,
+      config: parseJsonObject<SectionConfig>(updated.config),
+      created_at: toIso(updated.created_at),
+    },
+  };
 }
 
 export async function updateSectionConfig(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   sectionType: SectionType,
   config: SectionConfig,
   source: ActivitySource = "dashboard"
 ): Promise<{ section?: Section; error?: string }> {
-  await ensureDefaultSections(supabase, profileId);
+  await ensureDefaultSections(db, profileId);
 
-  const { data, error } = await supabase
-    .from("sections")
-    .update({ config })
-    .eq("profile_id", profileId)
-    .eq("type", sectionType)
-    .select("*")
-    .single();
+  const updated = await db
+    .updateTable("sections")
+    .set({ config: JSON.stringify(config) })
+    .where("profile_id", "=", profileId)
+    .where("type", "=", sectionType)
+    .returningAll()
+    .executeTakeFirst();
 
-  if (error || !data) {
-    return { error: error?.message ?? "Could not update section config." };
-  }
+  if (!updated) return { error: "Could not update section config." };
 
-  await logActivity(supabase, profileId, source, "section.config_updated", {
+  await logActivity(db, profileId, source, "section.config_updated", {
     type: sectionType,
     config,
   });
-  return { section: data as Section };
+  return {
+    section: {
+      ...updated,
+      config: parseJsonObject<SectionConfig>(updated.config),
+      created_at: toIso(updated.created_at),
+    },
+  };
 }
 
 export async function reorderSections(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   orderedTypes: SectionType[],
   source: ActivitySource = "dashboard"
-): Promise<{ success: boolean; error?: string }> {
-  await ensureDefaultSections(supabase, profileId);
+): Promise<{ success: boolean }> {
+  await ensureDefaultSections(db, profileId);
 
   await Promise.all(
     orderedTypes.map((type, idx) =>
-      supabase
-        .from("sections")
-        .update({ position: idx })
-        .eq("profile_id", profileId)
-        .eq("type", type)
+      db
+        .updateTable("sections")
+        .set({ position: idx })
+        .where("profile_id", "=", profileId)
+        .where("type", "=", type)
+        .execute()
     )
   );
 
-  await logActivity(supabase, profileId, source, "sections.reordered", {
+  await logActivity(db, profileId, source, "sections.reordered", {
     order: orderedTypes,
   });
   return { success: true };
 }
 
 // ---------------------------------------------------------------------------
-// MESSAGES, ANALYTICS, ACTIVITY
+// MESSAGES, ANALYTICS, TOKENS, ACTIVITY (Strictly scoped by profileId)
 // ---------------------------------------------------------------------------
+export async function createContactMessage(
+  db: Kysely<Database>,
+  input: {
+    username: string;
+    sender_name: string;
+    sender_email: string;
+    body: string;
+  }
+): Promise<{
+  ok: boolean;
+  error?: string;
+  ownerEmail?: string | null;
+  freelancerName?: string;
+}> {
+  const row = await db
+    .selectFrom("profiles")
+    .innerJoin("user", "user.id", "profiles.user_id")
+    .select([
+      "profiles.id",
+      "profiles.display_name",
+      "profiles.contact_email",
+      "profiles.contact_form_enabled",
+      "user.email as account_email",
+    ])
+    .where("profiles.username", "=", input.username.toLowerCase())
+    .where("profiles.onboarding_completed", "=", true)
+    .executeTakeFirst();
+
+  if (!row) {
+    return { ok: false, error: "Portfolio not found." };
+  }
+
+  if (row.contact_form_enabled === false) {
+    return { ok: false, error: "This freelancer has disabled the contact form." };
+  }
+
+  await db
+    .insertInto("messages")
+    .values({
+      profile_id: row.id,
+      sender_name: input.sender_name,
+      sender_email: input.sender_email,
+      body: input.body,
+    })
+    .execute();
+
+  return {
+    ok: true,
+    ownerEmail: row.contact_email || row.account_email,
+    freelancerName: row.display_name || "there",
+  };
+}
+
 export async function listMessages(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string
 ): Promise<Message[]> {
-  const { data } = await supabase
-    .from("messages")
-    .select("*")
-    .eq("profile_id", profileId)
-    .order("created_at", { ascending: false });
-  return (data ?? []) as Message[];
+  const rows = await db
+    .selectFrom("messages")
+    .selectAll()
+    .where("profile_id", "=", profileId)
+    .orderBy("created_at", "desc")
+    .execute();
+  return rows.map((m) => ({ ...m, created_at: toIso(m.created_at) }));
+}
+
+export async function countUnreadMessages(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<number> {
+  const row = await db
+    .selectFrom("messages")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .where("read", "=", false)
+    .executeTakeFirst();
+  return row?.cnt ?? 0;
 }
 
 export async function markMessageRead(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   messageId: string,
   read: boolean
 ): Promise<{ success: boolean }> {
-  await supabase
-    .from("messages")
-    .update({ read })
-    .eq("id", messageId)
-    .eq("profile_id", profileId);
-  return { success: true };
+  const updated = await db
+    .updateTable("messages")
+    .set({ read })
+    .where("id", "=", messageId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+  return { success: Boolean(updated) };
 }
 
 export async function deleteMessage(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string,
   messageId: string
 ): Promise<{ success: boolean }> {
-  await supabase
-    .from("messages")
-    .delete()
-    .eq("id", messageId)
-    .eq("profile_id", profileId);
-  return { success: true };
+  const deleted = await db
+    .deleteFrom("messages")
+    .where("id", "=", messageId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+  return { success: Boolean(deleted) };
 }
 
-export async function listActivity(
-  supabase: SupabaseClient,
-  profileId: string,
-  limit = 60
-): Promise<ActivityLogEntry[]> {
-  const { data } = await supabase
-    .from("activity_log")
-    .select("*")
-    .eq("profile_id", profileId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  return (data ?? []) as ActivityLogEntry[];
+export async function recordPageView(
+  db: Kysely<Database>,
+  input: {
+    username: string;
+    project_id?: string | null;
+    visitor_hash: string;
+    referrer: string;
+    country: string;
+  }
+): Promise<{ ok: boolean }> {
+  const profile = await db
+    .selectFrom("profiles")
+    .select("id")
+    .where("username", "=", input.username.toLowerCase())
+    .where("onboarding_completed", "=", true)
+    .executeTakeFirst();
+
+  if (!profile) return { ok: false };
+
+  let validProjectId: string | null = null;
+  if (input.project_id) {
+    const proj = await db
+      .selectFrom("projects")
+      .select("id")
+      .where("id", "=", input.project_id)
+      .where("profile_id", "=", profile.id)
+      .executeTakeFirst();
+    validProjectId = proj?.id ?? null;
+  }
+
+  await db
+    .insertInto("page_views")
+    .values({
+      profile_id: profile.id,
+      project_id: validProjectId,
+      visitor_hash: input.visitor_hash,
+      referrer: input.referrer,
+      country: input.country,
+    })
+    .execute();
+
+  return { ok: true };
 }
 
 export async function getAnalyticsSummary(
-  supabase: SupabaseClient,
+  db: Kysely<Database>,
   profileId: string
 ): Promise<AnalyticsSummary> {
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400_000).toISOString();
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400_000);
   const sevenDaysAgo = Date.now() - 7 * 86400_000;
 
-  const [viewsRes, projectsRes] = await Promise.all([
-    supabase
-      .from("page_views")
-      .select("project_id, visitor_hash, referrer, country, created_at")
-      .eq("profile_id", profileId)
-      .gte("created_at", thirtyDaysAgo)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("projects")
-      .select("id, title, slug")
-      .eq("profile_id", profileId),
+  const [rows, projectRows] = await Promise.all([
+    db
+      .selectFrom("page_views")
+      .select(["project_id", "visitor_hash", "referrer", "country", "created_at"])
+      .where("profile_id", "=", profileId)
+      .where("created_at", ">=", thirtyDaysAgo)
+      .orderBy("created_at", "desc")
+      .execute(),
+    db
+      .selectFrom("projects")
+      .select(["id", "title", "slug"])
+      .where("profile_id", "=", profileId)
+      .execute(),
   ]);
 
-  const rows = viewsRes.data ?? [];
   const projectMap = new Map<string, { title: string; slug: string }>();
-  for (const p of projectsRes.data ?? []) {
-    projectMap.set(p.id as string, {
-      title: p.title as string,
-      slug: p.slug as string,
-    });
+  for (const p of projectRows) {
+    projectMap.set(p.id, { title: p.title, slug: p.slug });
   }
 
   const uniqueSet = new Set<string>();
@@ -1095,63 +1710,188 @@ export async function getAnalyticsSummary(
   const countryCounts = new Map<string, number>();
 
   for (const row of rows) {
-    if (row.visitor_hash) uniqueSet.add(row.visitor_hash as string);
-    const createdMs = new Date(row.created_at as string).getTime();
-    if (createdMs >= sevenDaysAgo) viewsLast7Days += 1;
+    if (row.visitor_hash) uniqueSet.add(row.visitor_hash);
+    const iso = toIso(row.created_at);
+    if (new Date(iso).getTime() >= sevenDaysAgo) viewsLast7Days += 1;
 
-    const dayKey = (row.created_at as string).slice(0, 10);
+    const dayKey = iso.slice(0, 10);
     if (dayCounts.has(dayKey)) {
       dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
     }
 
     if (row.project_id) {
-      const pid = row.project_id as string;
-      projectCounts.set(pid, (projectCounts.get(pid) ?? 0) + 1);
+      projectCounts.set(
+        row.project_id,
+        (projectCounts.get(row.project_id) ?? 0) + 1
+      );
     }
 
-    const ref = extractHostname((row.referrer as string) || "direct");
+    const ref = extractHostname(row.referrer || "direct");
     referrerCounts.set(ref, (referrerCounts.get(ref) ?? 0) + 1);
 
-    const country = (row.country as string) || "Unknown";
+    const country = row.country || "Unknown";
     countryCounts.set(country, (countryCounts.get(country) ?? 0) + 1);
   }
-
-  const dailySeries = Array.from(dayCounts.entries()).map(([date, views]) => ({
-    date,
-    views,
-  }));
-
-  const topProjects = Array.from(projectCounts.entries())
-    .map(([projectId, views]) => {
-      const info = projectMap.get(projectId);
-      return {
-        projectId,
-        title: info?.title ?? "Untitled project",
-        slug: info?.slug ?? "",
-        views,
-      };
-    })
-    .sort((a, b) => b.views - a.views)
-    .slice(0, 6);
-
-  const topReferrers = Array.from(referrerCounts.entries())
-    .map(([referrer, views]) => ({ referrer, views }))
-    .sort((a, b) => b.views - a.views)
-    .slice(0, 6);
-
-  const topCountries = Array.from(countryCounts.entries())
-    .map(([country, views]) => ({ country, views }))
-    .sort((a, b) => b.views - a.views)
-    .slice(0, 6);
 
   return {
     totalViews: rows.length,
     uniqueVisitors: uniqueSet.size,
     viewsLast7Days,
     viewsLast30Days: rows.length,
-    dailySeries,
-    topProjects,
-    topReferrers,
-    topCountries,
+    dailySeries: Array.from(dayCounts.entries()).map(([date, views]) => ({
+      date,
+      views,
+    })),
+    topProjects: Array.from(projectCounts.entries())
+      .map(([projectId, views]) => {
+        const info = projectMap.get(projectId);
+        return {
+          projectId,
+          title: info?.title ?? "Untitled project",
+          slug: info?.slug ?? "",
+          views,
+        };
+      })
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 6),
+    topReferrers: Array.from(referrerCounts.entries())
+      .map(([referrer, views]) => ({ referrer, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 6),
+    topCountries: Array.from(countryCounts.entries())
+      .map(([country, views]) => ({ country, views }))
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 6),
   };
+}
+
+export async function listApiTokens(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<ApiToken[]> {
+  const rows = await db
+    .selectFrom("api_tokens")
+    .select([
+      "id",
+      "profile_id",
+      "name",
+      "token_prefix",
+      "last_used_at",
+      "revoked",
+      "created_at",
+    ])
+    .where("profile_id", "=", profileId)
+    .orderBy("created_at", "desc")
+    .execute();
+
+  return rows.map((t) => ({
+    ...t,
+    last_used_at: toIsoOrNull(t.last_used_at),
+    created_at: toIso(t.created_at),
+  }));
+}
+
+export async function createApiToken(
+  db: Kysely<Database>,
+  profileId: string,
+  name: string
+): Promise<{ token?: ApiToken; rawToken?: string; error?: string }> {
+  const { rawToken, prefix, hash } = generateApiToken();
+
+  const inserted = await db
+    .insertInto("api_tokens")
+    .values({
+      profile_id: profileId,
+      name: name.trim(),
+      token_prefix: prefix,
+      token_hash: hash,
+      last_used_at: null,
+    })
+    .returning([
+      "id",
+      "profile_id",
+      "name",
+      "token_prefix",
+      "last_used_at",
+      "revoked",
+      "created_at",
+    ])
+    .executeTakeFirst();
+
+  if (!inserted) return { error: "Could not create API token." };
+
+  await logActivity(db, profileId, "dashboard", "mcp.token_created", {
+    name: name.trim(),
+    prefix,
+  });
+
+  return {
+    token: {
+      ...inserted,
+      last_used_at: toIsoOrNull(inserted.last_used_at),
+      created_at: toIso(inserted.created_at),
+    },
+    rawToken,
+  };
+}
+
+export async function revokeApiToken(
+  db: Kysely<Database>,
+  profileId: string,
+  tokenId: string
+): Promise<{ success: boolean }> {
+  const updated = await db
+    .updateTable("api_tokens")
+    .set({ revoked: true })
+    .where("id", "=", tokenId)
+    .where("profile_id", "=", profileId)
+    .returning("id")
+    .executeTakeFirst();
+
+  if (!updated) return { success: false };
+
+  await logActivity(db, profileId, "dashboard", "mcp.token_revoked", { tokenId });
+  return { success: true };
+}
+
+export async function resolveApiToken(
+  db: Kysely<Database>,
+  rawToken: string
+): Promise<{ tokenId: string; profileId: string } | null> {
+  const tokenHash = hashApiToken(rawToken);
+  const row = await db
+    .selectFrom("api_tokens")
+    .select(["id", "profile_id", "revoked"])
+    .where("token_hash", "=", tokenHash)
+    .executeTakeFirst();
+
+  if (!row || row.revoked) return null;
+
+  await db
+    .updateTable("api_tokens")
+    .set({ last_used_at: new Date() })
+    .where("id", "=", row.id)
+    .execute();
+
+  return { tokenId: row.id, profileId: row.profile_id };
+}
+
+export async function listActivity(
+  db: Kysely<Database>,
+  profileId: string,
+  limit = 60
+): Promise<ActivityLogEntry[]> {
+  const rows = await db
+    .selectFrom("activity_log")
+    .selectAll()
+    .where("profile_id", "=", profileId)
+    .orderBy("created_at", "desc")
+    .limit(limit)
+    .execute();
+
+  return rows.map((entry) => ({
+    ...entry,
+    meta: parseJsonObject<Record<string, unknown>>(entry.meta),
+    created_at: toIso(entry.created_at),
+  }));
 }

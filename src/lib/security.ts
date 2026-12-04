@@ -1,7 +1,11 @@
 import crypto from "crypto";
 
 function getTokenSalt(): string {
-  return process.env.MCP_TOKEN_SALT || "folio-dev-fallback-salt-change-in-prod";
+  return (
+    process.env.MCP_TOKEN_SALT?.trim() ||
+    process.env.BETTER_AUTH_SECRET?.trim() ||
+    "folio-dev-fallback-salt-change-in-prod"
+  );
 }
 
 export function generateApiToken(): { rawToken: string; prefix: string; hash: string } {

@@ -14,7 +14,7 @@ export async function sendNewInquiryEmail(input: {
   }
 
   const from =
-    process.env.RESEND_FROM_EMAIL?.trim() || "Folio <onboarding@resend.dev>";
+    process.env.MAIL_FROM?.trim() || "Folio <onboarding@resend.dev>";
   const inboxUrl = `${getSiteUrl()}/dashboard/inbox`;
 
   try {
