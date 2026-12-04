@@ -1,27 +1,77 @@
-const ALLOWED_IMAGE_TYPES = new Set([
+import {
+  detectKindFromFile,
+  formatBytes,
+  KIND_SIZE_LIMITS,
+  MAX_GLOBAL_UPLOAD_BYTES,
+} from "@/lib/media/kinds";
+import type { MediaKind } from "@/types/folio";
+
+const COMPRESSIBLE_IMAGE_TYPES = new Set([
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/avif",
 ]);
 
-const ALLOWED_ALL_TYPES = new Set([...ALLOWED_IMAGE_TYPES, "application/pdf"]);
-
-const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
-
 export interface UploadedMediaResult {
   url: string;
   public_id: string;
   width: number | null;
   height: number | null;
+  duration_seconds: number | null;
+  size_bytes: number;
+  mime_type: string;
+  kind: MediaKind;
 }
 
 /**
- * Compresses large raster images in-browser via Canvas before signed Cloudinary upload
- * so portfolio pages stay fast and within upload limits.
+ * Validates SVG text client-side to immediately block SVGs containing scripts or
+ * active event handlers before uploading.
+ */
+async function assertSafeSvgFile(file: File): Promise<void> {
+  const text = await file.text();
+  const unsafe = [
+    /<script[\s>]/i,
+    /<foreignObject[\s>]/i,
+    /<iframe[\s>]/i,
+    /<object[\s>]/i,
+    /<embed[\s>]/i,
+    /\bon[a-z]+\s*=/i,
+    /javascript\s*:/i,
+    /vbscript\s*:/i,
+  ];
+  if (unsafe.some((rx) => rx.test(text))) {
+    throw new Error(
+      "This SVG contains scripts or active event handlers and cannot be uploaded."
+    );
+  }
+}
+
+/**
+ * Validates Lottie JSON structure so arbitrary broken JSON isn't uploaded as Lottie.
+ */
+async function validateLottieFile(file: File): Promise<void> {
+  const text = await file.text();
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.layers)) {
+      throw new Error("Invalid Lottie JSON: missing animation layers.");
+    }
+  } catch (err) {
+    throw new Error(
+      err instanceof Error && err.message.includes("Lottie")
+        ? err.message
+        : "Invalid JSON file. Upload a valid Lottie .json animation."
+    );
+  }
+}
+
+/**
+ * Compresses large static raster images in-browser via Canvas before signed
+ * Cloudinary upload. Skips animated GIFs, SVGs, videos, audio, and raw files.
  */
 async function compressImageIfNeeded(file: File, maxWidth = 1600): Promise<File> {
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  if (!COMPRESSIBLE_IMAGE_TYPES.has(file.type)) {
     return file;
   }
   if (typeof window === "undefined") return file;
@@ -65,35 +115,103 @@ async function compressImageIfNeeded(file: File, maxWidth = 1600): Promise<File>
   });
 }
 
+function uploadWithProgress(
+  url: string,
+  formData: FormData,
+  onProgress?: (percent: number) => void
+): Promise<{
+  secure_url?: string;
+  public_id?: string;
+  width?: number;
+  height?: number;
+  duration?: number;
+  bytes?: number;
+  error?: { message?: string };
+}> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable && onProgress) {
+        onProgress(Math.min(99, Math.round((event.loaded / event.total) * 100)));
+      }
+    };
+    xhr.onload = () => {
+      try {
+        const parsed = JSON.parse(xhr.responseText || "{}") as {
+          secure_url?: string;
+          public_id?: string;
+          width?: number;
+          height?: number;
+          duration?: number;
+          bytes?: number;
+          error?: { message?: string };
+        };
+        if (xhr.status >= 200 && xhr.status < 300) {
+          onProgress?.(100);
+          resolve(parsed);
+        } else {
+          reject(
+            new Error(parsed.error?.message ?? `Upload failed (HTTP ${xhr.status}).`)
+          );
+        }
+      } catch {
+        reject(new Error(`Upload failed (HTTP ${xhr.status}).`));
+      }
+    };
+    xhr.onerror = () => reject(new Error("Network error while uploading file."));
+    xhr.onabort = () => reject(new Error("Upload cancelled."));
+    xhr.send(formData);
+  });
+}
+
 /**
- * Performs a signed direct-to-Cloudinary upload:
- * 1. Requests a short-lived SHA-1 signature from /api/media/signature (per-user folder)
- * 2. Uploads directly to Cloudinary with api_key + signature (API secret never touches browser)
- * 3. Returns secure_url, public_id, width, and height
+ * Unified signed direct-to-Cloudinary upload supporting all freelancer media kinds
+ * up to 50 MB, with real XHR upload progress and client pre-checks.
  */
-export async function uploadCompressedImage(
+export async function uploadProjectMediaFile(
   file: File,
-  folder: "avatar" | "covers" | "gallery" | "cv" = "gallery"
+  options: {
+    folder?: "avatar" | "covers" | "gallery" | "cv" | "posters";
+    kind?: "image" | "video" | "audio" | "pdf" | "model3d" | "lottie" | "file";
+    onProgress?: (percent: number) => void;
+  } = {}
 ): Promise<UploadedMediaResult> {
-  if (!ALLOWED_ALL_TYPES.has(file.type)) {
-    throw new Error("Unsupported file type. Upload JPG, PNG, WebP, AVIF, or PDF.");
+  const folder = options.folder ?? "gallery";
+  const resolvedKind =
+    options.kind ?? detectKindFromFile(file.name, file.type);
+
+  const limit = Math.min(KIND_SIZE_LIMITS[resolvedKind], MAX_GLOBAL_UPLOAD_BYTES);
+  if (file.size > limit) {
+    throw new Error(
+      `File is too large (${formatBytes(file.size)}). Max for ${resolvedKind} is ${formatBytes(limit)}.`
+    );
   }
 
-  if (file.size > MAX_FILE_BYTES) {
-    throw new Error("File is too large. Maximum size is 5 MB.");
+  if (
+    resolvedKind === "image" &&
+    (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg"))
+  ) {
+    await assertSafeSvgFile(file);
+  }
+
+  if (resolvedKind === "lottie") {
+    await validateLottieFile(file);
   }
 
   const prepared =
-    file.type === "application/pdf"
-      ? file
-      : await compressImageIfNeeded(file, folder === "avatar" ? 512 : 1600);
+    resolvedKind === "image"
+      ? await compressImageIfNeeded(file, folder === "avatar" ? 512 : 1600)
+      : file;
 
   const sigRes = await fetch("/api/media/signature", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       folder,
-      mimeType: prepared.type,
+      kind: resolvedKind,
+      fileName: prepared.name,
+      mimeType: prepared.type || "application/octet-stream",
       fileSize: prepared.size,
     }),
   });
@@ -104,6 +222,7 @@ export async function uploadCompressedImage(
     timestamp?: number;
     folder?: string;
     signature?: string;
+    kind?: MediaKind;
     error?: string;
   };
 
@@ -125,21 +244,14 @@ export async function uploadCompressedImage(
   formData.append("folder", sigData.folder);
   formData.append("signature", sigData.signature);
 
-  const uploadRes = await fetch(sigData.uploadUrl, {
-    method: "POST",
-    body: formData,
-  });
+  const uploaded = await uploadWithProgress(
+    sigData.uploadUrl,
+    formData,
+    options.onProgress
+  );
 
-  const uploaded = (await uploadRes.json()) as {
-    secure_url?: string;
-    public_id?: string;
-    width?: number;
-    height?: number;
-    error?: { message?: string };
-  };
-
-  if (!uploadRes.ok || !uploaded.secure_url || !uploaded.public_id) {
-    throw new Error(uploaded.error?.message ?? "Cloudinary upload failed.");
+  if (!uploaded.secure_url || !uploaded.public_id) {
+    throw new Error(uploaded.error?.message ?? "Upload failed.");
   }
 
   return {
@@ -147,5 +259,20 @@ export async function uploadCompressedImage(
     public_id: uploaded.public_id,
     width: typeof uploaded.width === "number" ? uploaded.width : null,
     height: typeof uploaded.height === "number" ? uploaded.height : null,
+    duration_seconds:
+      typeof uploaded.duration === "number" ? Math.round(uploaded.duration) : null,
+    size_bytes: typeof uploaded.bytes === "number" ? uploaded.bytes : prepared.size,
+    mime_type: prepared.type || "application/octet-stream",
+    kind: sigData.kind ?? resolvedKind,
   };
+}
+
+/**
+ * Backwards-compatible wrapper used by Avatar, Cover, and CV upload controls.
+ */
+export async function uploadCompressedImage(
+  file: File,
+  folder: "avatar" | "covers" | "gallery" | "cv" | "posters" = "gallery"
+): Promise<UploadedMediaResult> {
+  return uploadProjectMediaFile(file, { folder });
 }

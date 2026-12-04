@@ -126,6 +126,119 @@ export const contactMessageSchema = z.object({
   website: z.string().max(200).optional(), // Honeypot field — must stay empty
 });
 
+export const mediaKindSchema = z.enum([
+  "image",
+  "video",
+  "audio",
+  "pdf",
+  "model3d",
+  "lottie",
+  "embed",
+  "code",
+  "link",
+  "file",
+]);
+
+export const mediaProviderSchema = z.enum([
+  "youtube",
+  "vimeo",
+  "loom",
+  "spotify",
+  "soundcloud",
+  "figma",
+  "codepen",
+  "behance",
+  "googleslides",
+  "cloudinary",
+  "other",
+]);
+
+export const projectMediaInputSchema = z
+  .object({
+    kind: mediaKindSchema.optional(),
+    type: mediaKindSchema.optional(),
+    provider: mediaProviderSchema.optional(),
+    url: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(
+        (val) =>
+          val === "" ||
+          val.startsWith("https://") ||
+          val.startsWith("http://") ||
+          val.startsWith("/"),
+        "Media URL must start with https://, http://, or /"
+      )
+      .refine((val) => !val.includes("<") && !val.includes(">"), "Raw HTML is not allowed in media URLs"),
+    public_id: z.string().trim().max(300).nullable().optional(),
+    embed_id: z.string().trim().max(240).nullable().optional(),
+    poster_url: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine(
+        (val) => val.startsWith("https://") || val.startsWith("/"),
+        "Poster URL must start with https:// or /"
+      )
+      .nullable()
+      .optional()
+      .or(z.literal("")),
+    poster_public_id: z.string().trim().max(300).nullable().optional(),
+    duration_seconds: z.number().int().min(0).max(86400).nullable().optional(),
+    width: z.number().int().positive().max(20000).nullable().optional(),
+    height: z.number().int().positive().max(20000).nullable().optional(),
+    size_bytes: z
+      .number()
+      .int()
+      .min(0)
+      .max(50 * 1024 * 1024, "File exceeds 50 MB upload limit")
+      .nullable()
+      .optional(),
+    mime_type: z.string().trim().max(120).nullable().optional(),
+    alt_text: z.string().trim().max(300).optional(),
+    caption: z.string().trim().max(500).optional(),
+    transcript: z.string().trim().max(8000).optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .refine(
+    (data) => {
+      const kind = data.kind ?? data.type ?? "image";
+      if (kind === "code") return true;
+      return data.url.length > 0;
+    },
+    { message: "Media URL is required", path: ["url"] }
+  )
+  .refine(
+    (data) => {
+      const kind = data.kind ?? data.type ?? "image";
+      if (kind === "image") {
+        return Boolean(data.alt_text && data.alt_text.trim().length > 0);
+      }
+      return true;
+    },
+    { message: "Alt text is required for images", path: ["alt_text"] }
+  );
+
+export const projectMediaUpdateSchema = z.object({
+  alt_text: z.string().trim().max(300).optional(),
+  caption: z.string().trim().max(500).optional(),
+  transcript: z.string().trim().max(8000).optional(),
+  poster_url: z
+    .string()
+    .trim()
+    .max(2000)
+    .refine(
+      (val) => val.startsWith("https://") || val.startsWith("/"),
+      "Poster URL must start with https:// or /"
+    )
+    .nullable()
+    .optional()
+    .or(z.literal("")),
+  poster_public_id: z.string().trim().max(300).nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
 export function slugify(input: string): string {
   const base = input
     .toLowerCase()

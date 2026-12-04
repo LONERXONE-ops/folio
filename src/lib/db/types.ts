@@ -4,7 +4,10 @@ import type {
   AvailabilityStatus,
   CaseStudy,
   ExtraContact,
+  MediaKind,
+  MediaProvider,
   MediaType,
+  ProjectMediaMetadata,
   ProjectStatus,
   ProjectVisibility,
   SectionConfig,
@@ -130,14 +133,28 @@ export interface ProjectsTable {
 export interface ProjectMediaTable {
   id: Generated<string>;
   project_id: string;
+  kind: Generated<MediaKind>;
   type: MediaType;
+  provider: Generated<MediaProvider>;
   url: string;
   public_id: string | null;
+  embed_id: string | null;
+  poster_url: string | null;
+  poster_public_id: string | null;
+  duration_seconds: number | null;
   width: number | null;
   height: number | null;
+  size_bytes: number | null;
+  mime_type: string | null;
   position: Generated<number>;
   alt_text: Generated<string>;
   caption: Generated<string>;
+  transcript: Generated<string>;
+  metadata: ColumnType<
+    ProjectMediaMetadata,
+    string | ProjectMediaMetadata | undefined,
+    string | ProjectMediaMetadata
+  >;
   created_at: Timestamp;
 }
 

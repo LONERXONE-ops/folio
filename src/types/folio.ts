@@ -2,7 +2,32 @@ export type AvailabilityStatus = "open" | "busy";
 export type ThemeMode = "light" | "dark";
 export type ProjectStatus = "draft" | "published";
 export type ProjectVisibility = "public" | "unlisted" | "password";
-export type MediaType = "image" | "video" | "pdf" | "link";
+export type MediaKind =
+  | "image"
+  | "video"
+  | "audio"
+  | "pdf"
+  | "model3d"
+  | "lottie"
+  | "embed"
+  | "code"
+  | "link"
+  | "file";
+
+export type MediaType = MediaKind;
+
+export type MediaProvider =
+  | "youtube"
+  | "vimeo"
+  | "loom"
+  | "spotify"
+  | "soundcloud"
+  | "figma"
+  | "codepen"
+  | "behance"
+  | "googleslides"
+  | "cloudinary"
+  | "other";
 export type SkillLevel = "beginner" | "intermediate" | "proficient" | "expert";
 export type ActivitySource = "dashboard" | "mcp";
 
@@ -100,17 +125,64 @@ export interface CaseStudy {
   result?: string;
 }
 
+export interface ProjectMediaMetadata {
+  // Before / After image comparison slider
+  compare_url?: string;
+  compare_alt?: string;
+  before_label?: string;
+  after_label?: string;
+  // Video options
+  muted_loop?: boolean;
+  // Audio options
+  waveform?: number[];
+  artist?: string;
+  // PDF options
+  page_count?: number;
+  thumbnail_url?: string;
+  // Code snippet / GitHub card
+  language?: string;
+  code?: string;
+  filename?: string;
+  github_repo?: {
+    owner: string;
+    name: string;
+    description?: string;
+    stars?: number;
+    language?: string;
+    url: string;
+  };
+  // Link preview card
+  og_title?: string;
+  og_description?: string;
+  og_image?: string;
+  domain?: string;
+  // File download card
+  extension?: string;
+  // Additional safe JSON values
+  [key: string]: unknown;
+}
+
 export interface ProjectMedia {
   id: string;
   project_id: string;
+  kind: MediaKind;
   type: MediaType;
+  provider?: MediaProvider;
   url: string;
   public_id?: string | null;
+  embed_id?: string | null;
+  poster_url?: string | null;
+  poster_public_id?: string | null;
+  duration_seconds?: number | null;
   width?: number | null;
   height?: number | null;
+  size_bytes?: number | null;
+  mime_type?: string | null;
   position: number;
   alt_text: string;
   caption: string;
+  transcript?: string;
+  metadata?: ProjectMediaMetadata;
   created_at: string;
 }
 

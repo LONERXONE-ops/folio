@@ -81,6 +81,7 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
         {
           id: "demo-media-1",
           project_id: "demo-proj-1",
+          kind: "image",
           type: "image",
           url: "/demo/kora-checkout-flow.svg",
           position: 0,
@@ -91,6 +92,7 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
         {
           id: "demo-media-2",
           project_id: "demo-proj-1",
+          kind: "pdf",
           type: "pdf",
           url: "/demo/kora-case-deck.pdf",
           position: 1,

@@ -12,6 +12,11 @@ import {
   verifyProjectPassword,
 } from "@/lib/security";
 import { destroyCloudinaryAsset } from "@/lib/cloudinary";
+import {
+  getCloudinaryResourceType,
+  parseEmbedUrl,
+  sanitizeMediaText,
+} from "@/lib/media/kinds";
 import { slugify } from "@/lib/validation";
 import { extractHostname } from "@/lib/utils";
 import { logActivity } from "./activity";
@@ -23,12 +28,15 @@ import type {
   CaseStudy,
   Experience,
   ExtraContact,
+  MediaKind,
+  MediaProvider,
   MediaType,
   Message,
   PortfolioBundle,
   Profile,
   Project,
   ProjectMedia,
+  ProjectMediaMetadata,
   ProjectStatus,
   ProjectVisibility,
   Section,
@@ -182,6 +190,55 @@ function mapProject(row: {
     case_study: parseJsonObject<CaseStudy>(row.case_study),
     created_at: toIso(row.created_at),
     updated_at: toIso(row.updated_at),
+  };
+}
+
+function mapProjectMedia(m: {
+  id: string;
+  project_id: string;
+  kind?: MediaKind | null;
+  type: MediaType;
+  provider?: MediaProvider | null;
+  url: string;
+  public_id: string | null;
+  embed_id?: string | null;
+  poster_url?: string | null;
+  poster_public_id?: string | null;
+  duration_seconds?: number | null;
+  width: number | null;
+  height: number | null;
+  size_bytes?: number | string | null;
+  mime_type?: string | null;
+  position: number;
+  alt_text: string;
+  caption: string;
+  transcript?: string | null;
+  metadata?: unknown;
+  created_at: Date | string;
+}): ProjectMedia {
+  const kind: MediaKind = (m.kind || m.type || "image") as MediaKind;
+  return {
+    id: m.id,
+    project_id: m.project_id,
+    kind,
+    type: kind,
+    provider: (m.provider || (m.url.includes("res.cloudinary.com") ? "cloudinary" : "other")) as MediaProvider,
+    url: m.url,
+    public_id: m.public_id,
+    embed_id: m.embed_id ?? null,
+    poster_url: m.poster_url ?? null,
+    poster_public_id: m.poster_public_id ?? null,
+    duration_seconds: m.duration_seconds ?? null,
+    width: m.width,
+    height: m.height,
+    size_bytes: m.size_bytes !== null && m.size_bytes !== undefined ? Number(m.size_bytes) : null,
+    mime_type: m.mime_type ?? null,
+    position: m.position,
+    alt_text: m.alt_text,
+    caption: m.caption,
+    transcript: m.transcript ?? "",
+    metadata: parseJsonObject<ProjectMediaMetadata>(m.metadata),
+    created_at: toIso(m.created_at),
   };
 }
 
@@ -476,19 +533,7 @@ export async function getPortfolioBundleByProfileId(
     const mediaMap = new Map<string, ProjectMedia[]>();
     for (const m of allMedia) {
       const list = mediaMap.get(m.project_id) ?? [];
-      list.push({
-        id: m.id,
-        project_id: m.project_id,
-        type: m.type,
-        url: m.url,
-        public_id: m.public_id,
-        width: m.width,
-        height: m.height,
-        position: m.position,
-        alt_text: m.alt_text,
-        caption: m.caption,
-        created_at: toIso(m.created_at),
-      });
+      list.push(mapProjectMedia(m));
       mediaMap.set(m.project_id, list);
     }
     for (const p of projects) {
@@ -597,19 +642,7 @@ export async function getPublicProjectBySlug(
     profile: mapProfile(profileRow),
     project: {
       ...mapProject(projRow),
-      media: mediaRows.map((m) => ({
-        id: m.id,
-        project_id: m.project_id,
-        type: m.type,
-        url: m.url,
-        public_id: m.public_id,
-        width: m.width,
-        height: m.height,
-        position: m.position,
-        alt_text: m.alt_text,
-        caption: m.caption,
-        created_at: toIso(m.created_at),
-      })),
+      media: mediaRows.map(mapProjectMedia),
     },
     prevProject: prevRow
       ? { slug: prevRow.slug, title: prevRow.title, year: prevRow.year }
@@ -802,7 +835,7 @@ export async function deleteAccountAndAssets(
     projectIds.length > 0
       ? await db
           .selectFrom("project_media")
-          .select(["public_id", "type"])
+          .select(["public_id", "poster_public_id", "kind", "type"])
           .where("project_id", "in", projectIds)
           .execute()
       : [];
@@ -821,9 +854,13 @@ export async function deleteAccountAndAssets(
   }
   for (const m of media) {
     if (m.public_id) {
+      const k = (m.kind || m.type || "image") as MediaKind;
       deletions.push(
-        destroyCloudinaryAsset(m.public_id, m.type === "pdf" ? "raw" : "image")
+        destroyCloudinaryAsset(m.public_id, getCloudinaryResourceType(k))
       );
+    }
+    if (m.poster_public_id) {
+      deletions.push(destroyCloudinaryAsset(m.poster_public_id, "image"));
     }
   }
 
@@ -1007,26 +1044,34 @@ export async function duplicateProject(
 
   const clonedMedia: ProjectMedia[] = [];
   for (const m of originalMedia) {
+    const k = (m.kind || m.type || "image") as MediaKind;
     const mediaRow = await db
       .insertInto("project_media")
       .values({
         project_id: inserted.id,
-        type: m.type,
+        kind: k,
+        type: k,
+        provider: (m.provider || "other") as MediaProvider,
         url: m.url,
         public_id: null, // Keep shared URL without double-destroying original asset on copy delete
+        embed_id: m.embed_id ?? null,
+        poster_url: m.poster_url ?? null,
+        poster_public_id: null,
+        duration_seconds: m.duration_seconds ?? null,
         width: m.width,
         height: m.height,
+        size_bytes: m.size_bytes ?? null,
+        mime_type: m.mime_type ?? null,
         position: m.position,
         alt_text: m.alt_text,
         caption: m.caption,
+        transcript: m.transcript ?? "",
+        metadata: JSON.stringify(parseJsonObject<ProjectMediaMetadata>(m.metadata)),
       })
       .returningAll()
       .executeTakeFirst();
     if (mediaRow) {
-      clonedMedia.push({
-        ...mediaRow,
-        created_at: toIso(mediaRow.created_at),
-      });
+      clonedMedia.push(mapProjectMedia(mediaRow));
     }
   }
 
@@ -1137,7 +1182,7 @@ export async function deleteProject(
 
   const mediaRows = await db
     .selectFrom("project_media")
-    .select(["public_id", "type"])
+    .select(["public_id", "poster_public_id", "kind", "type"])
     .where("project_id", "=", projectId)
     .execute();
 
@@ -1160,9 +1205,13 @@ export async function deleteProject(
   }
   for (const m of mediaRows) {
     if (m.public_id) {
+      const k = (m.kind || m.type || "image") as MediaKind;
       cleanups.push(
-        destroyCloudinaryAsset(m.public_id, m.type === "pdf" ? "raw" : "image")
+        destroyCloudinaryAsset(m.public_id, getCloudinaryResourceType(k))
       );
+    }
+    if (m.poster_public_id) {
+      cleanups.push(destroyCloudinaryAsset(m.poster_public_id, "image"));
     }
   }
   await Promise.allSettled(cleanups);
@@ -1198,19 +1247,31 @@ export async function reorderProjects(
   return { success: true };
 }
 
+export interface AddProjectMediaInput {
+  kind?: MediaKind;
+  type?: MediaType;
+  provider?: MediaProvider;
+  url: string;
+  public_id?: string | null;
+  embed_id?: string | null;
+  poster_url?: string | null;
+  poster_public_id?: string | null;
+  duration_seconds?: number | null;
+  width?: number | null;
+  height?: number | null;
+  size_bytes?: number | null;
+  mime_type?: string | null;
+  alt_text?: string;
+  caption?: string;
+  transcript?: string;
+  metadata?: ProjectMediaMetadata;
+}
+
 export async function addProjectMedia(
   db: Kysely<Database>,
   profileId: string,
   projectId: string,
-  input: {
-    type: MediaType;
-    url: string;
-    public_id?: string | null;
-    width?: number | null;
-    height?: number | null;
-    alt_text?: string;
-    caption?: string;
-  },
+  input: AddProjectMediaInput,
   source: ActivitySource = "dashboard"
 ): Promise<{ media?: ProjectMedia; error?: string }> {
   const ownerCheck = await db
@@ -1224,23 +1285,62 @@ export async function addProjectMedia(
     return { error: "Project not found." };
   }
 
+  let kind: MediaKind = (input.kind ?? input.type ?? "image") as MediaKind;
+  let provider: MediaProvider =
+    input.provider ??
+    (input.url.includes("res.cloudinary.com") ? "cloudinary" : "other");
+  let embedId: string | null = input.embed_id ?? null;
+  let posterUrl: string | null = input.poster_url?.trim() || null;
+
+  // Enforce strict embed provider allowlist (never trust raw iframe/HTML)
+  if (kind === "embed" || (kind === "video" && !input.public_id && !input.url.includes("res.cloudinary.com"))) {
+    const parsedEmbed = parseEmbedUrl(input.url);
+    if (parsedEmbed) {
+      kind = "embed";
+      provider = parsedEmbed.provider;
+      embedId = parsedEmbed.embedId;
+      if (!posterUrl && parsedEmbed.posterUrl) {
+        posterUrl = parsedEmbed.posterUrl;
+      }
+    } else if (kind === "embed") {
+      return {
+        error:
+          "Unsupported embed URL. Supported providers: YouTube, Vimeo, Loom, Spotify, SoundCloud, Figma, CodePen, Behance, and Google Slides.",
+      };
+    }
+  }
+
   const countRow = await db
     .selectFrom("project_media")
     .select(sql<number>`count(*)::int`.as("cnt"))
     .where("project_id", "=", projectId)
     .executeTakeFirst();
 
+  const cleanAlt = sanitizeMediaText(input.alt_text, 300);
+  const cleanCaption = sanitizeMediaText(input.caption, 500);
+  const cleanTranscript = sanitizeMediaText(input.transcript, 8000);
+
   const inserted = await db
     .insertInto("project_media")
     .values({
       project_id: projectId,
-      type: input.type,
+      kind,
+      type: kind,
+      provider,
       url: input.url,
       public_id: input.public_id ?? null,
+      embed_id: embedId,
+      poster_url: posterUrl,
+      poster_public_id: input.poster_public_id ?? null,
+      duration_seconds: input.duration_seconds ?? null,
       width: input.width ?? null,
       height: input.height ?? null,
-      alt_text: input.alt_text ?? "",
-      caption: input.caption ?? "",
+      size_bytes: input.size_bytes ?? null,
+      mime_type: input.mime_type ?? null,
+      alt_text: cleanAlt,
+      caption: cleanCaption,
+      transcript: cleanTranscript,
+      metadata: JSON.stringify(input.metadata ?? {}),
       position: countRow?.cnt ?? 0,
     })
     .returningAll()
@@ -1250,15 +1350,134 @@ export async function addProjectMedia(
 
   await logActivity(db, profileId, source, "project.media_added", {
     projectId,
-    type: input.type,
+    kind,
+    provider,
   });
 
   return {
-    media: {
-      ...inserted,
-      created_at: toIso(inserted.created_at),
-    },
+    media: mapProjectMedia(inserted),
   };
+}
+
+export async function updateProjectMedia(
+  db: Kysely<Database>,
+  profileId: string,
+  mediaId: string,
+  patch: {
+    alt_text?: string;
+    caption?: string;
+    transcript?: string;
+    poster_url?: string | null;
+    poster_public_id?: string | null;
+    metadata?: ProjectMediaMetadata;
+  },
+  source: ActivitySource = "dashboard"
+): Promise<{ media?: ProjectMedia; error?: string }> {
+  const existing = await db
+    .selectFrom("project_media")
+    .innerJoin("projects", "projects.id", "project_media.project_id")
+    .select([
+      "project_media.id",
+      "project_media.poster_public_id",
+      "projects.profile_id",
+    ])
+    .where("project_media.id", "=", mediaId)
+    .where("projects.profile_id", "=", profileId)
+    .executeTakeFirst();
+
+  if (!existing) {
+    return { error: "Media item not found." };
+  }
+
+  if (
+    (patch.poster_url !== undefined || patch.poster_public_id !== undefined) &&
+    existing.poster_public_id &&
+    existing.poster_public_id !== patch.poster_public_id
+  ) {
+    await destroyCloudinaryAsset(existing.poster_public_id, "image");
+  }
+
+  const updateValues: Record<string, unknown> = {};
+  if (patch.alt_text !== undefined) {
+    updateValues.alt_text = sanitizeMediaText(patch.alt_text, 300);
+  }
+  if (patch.caption !== undefined) {
+    updateValues.caption = sanitizeMediaText(patch.caption, 500);
+  }
+  if (patch.transcript !== undefined) {
+    updateValues.transcript = sanitizeMediaText(patch.transcript, 8000);
+  }
+  if (patch.poster_url !== undefined) {
+    updateValues.poster_url = patch.poster_url?.trim() || null;
+  }
+  if (patch.poster_public_id !== undefined) {
+    updateValues.poster_public_id = patch.poster_public_id ?? null;
+  }
+  if (patch.metadata !== undefined) {
+    updateValues.metadata = JSON.stringify(patch.metadata);
+  }
+
+  if (Object.keys(updateValues).length === 0) {
+    const current = await db
+      .selectFrom("project_media")
+      .selectAll()
+      .where("id", "=", mediaId)
+      .executeTakeFirst();
+    return current ? { media: mapProjectMedia(current) } : { error: "Media item not found." };
+  }
+
+  const updated = await db
+    .updateTable("project_media")
+    .set(updateValues)
+    .where("id", "=", mediaId)
+    .returningAll()
+    .executeTakeFirst();
+
+  if (!updated) return { error: "Could not update media item." };
+
+  await logActivity(db, profileId, source, "project.media_updated", {
+    mediaId,
+    fields: Object.keys(updateValues),
+  });
+
+  return { media: mapProjectMedia(updated) };
+}
+
+export async function reorderProjectMedia(
+  db: Kysely<Database>,
+  profileId: string,
+  projectId: string,
+  orderedIds: string[],
+  source: ActivitySource = "dashboard"
+): Promise<{ success: boolean; error?: string }> {
+  const ownerCheck = await db
+    .selectFrom("projects")
+    .select("id")
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
+
+  if (!ownerCheck) {
+    return { success: false, error: "Project not found." };
+  }
+
+  await Promise.all(
+    orderedIds.map((id, index) =>
+      db
+        .updateTable("project_media")
+        .set({ position: index })
+        .where("id", "=", id)
+        .where("project_id", "=", projectId)
+        .execute()
+    )
+  );
+
+  await logActivity(db, profileId, source, "project.media_reordered", {
+    projectId,
+    count: orderedIds.length,
+  });
+
+  return { success: true };
 }
 
 export async function removeProjectMedia(
@@ -1273,6 +1492,8 @@ export async function removeProjectMedia(
     .select([
       "project_media.id",
       "project_media.public_id",
+      "project_media.poster_public_id",
+      "project_media.kind",
       "project_media.type",
       "projects.profile_id",
     ])
@@ -1286,12 +1507,17 @@ export async function removeProjectMedia(
 
   await db.deleteFrom("project_media").where("id", "=", mediaId).execute();
 
+  const cleanups: Array<Promise<void>> = [];
   if (media.public_id) {
-    await destroyCloudinaryAsset(
-      media.public_id,
-      media.type === "pdf" ? "raw" : "image"
+    const k = (media.kind || media.type || "image") as MediaKind;
+    cleanups.push(
+      destroyCloudinaryAsset(media.public_id, getCloudinaryResourceType(k))
     );
   }
+  if (media.poster_public_id) {
+    cleanups.push(destroyCloudinaryAsset(media.poster_public_id, "image"));
+  }
+  await Promise.allSettled(cleanups);
 
   await logActivity(db, profileId, source, "project.media_removed", { mediaId });
   return { success: true };

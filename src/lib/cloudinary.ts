@@ -43,8 +43,8 @@ export function signCloudinaryParams(
 
 export function buildSignedUploadPayload(input: {
   profileId: string;
-  folder: "avatar" | "covers" | "gallery" | "cv";
-  resourceType: "image" | "raw";
+  folder: "avatar" | "covers" | "gallery" | "cv" | "posters";
+  resourceType: "image" | "video" | "raw";
 }) {
   const cfg = getCloudinaryConfig();
   if (!cfg.configured) {
@@ -72,7 +72,7 @@ export function buildSignedUploadPayload(input: {
 
 export async function destroyCloudinaryAsset(
   publicId: string | null | undefined,
-  resourceType: "image" | "raw" = "image"
+  resourceType: "image" | "video" | "raw" = "image"
 ): Promise<void> {
   if (!publicId) return;
   const cfg = getCloudinaryConfig();
@@ -107,14 +107,17 @@ export async function destroyCloudinaryAsset(
 
 export async function uploadBufferToCloudinary(input: {
   profileId: string;
-  folder: "avatar" | "covers" | "gallery" | "mcp";
-  buffer: ArrayBuffer;
+  folder: "avatar" | "covers" | "gallery" | "mcp" | "posters";
+  buffer: ArrayBuffer | Uint8Array;
   contentType: string;
+  resourceType?: "image" | "video" | "raw";
 }): Promise<{
   url: string;
   public_id: string;
   width: number | null;
   height: number | null;
+  duration?: number | null;
+  bytes?: number | null;
 }> {
   const cfg = getCloudinaryConfig();
   if (!cfg.configured) {
@@ -123,13 +126,22 @@ export async function uploadBufferToCloudinary(input: {
     );
   }
 
-  const resourceType: "image" | "raw" =
-    input.contentType === "application/pdf" ? "raw" : "image";
+  const resourceType: "image" | "video" | "raw" =
+    input.resourceType ??
+    (input.contentType.startsWith("image/")
+      ? "image"
+      : input.contentType.startsWith("video/") || input.contentType.startsWith("audio/")
+        ? "video"
+        : "raw");
   const timestamp = Math.floor(Date.now() / 1000);
   const folder = `folio/${input.profileId}/${input.folder}`;
   const signature = signCloudinaryParams({ folder, timestamp }, cfg.apiSecret);
 
-  const base64 = Buffer.from(input.buffer).toString("base64");
+  const rawBuffer =
+    input.buffer instanceof Uint8Array
+      ? Buffer.from(input.buffer.buffer, input.buffer.byteOffset, input.buffer.byteLength)
+      : Buffer.from(input.buffer);
+  const base64 = rawBuffer.toString("base64");
   const dataUri = `data:${input.contentType};base64,${base64}`;
 
   const formData = new FormData();
@@ -152,6 +164,8 @@ export async function uploadBufferToCloudinary(input: {
     public_id?: string;
     width?: number;
     height?: number;
+    duration?: number;
+    bytes?: number;
     error?: { message?: string };
   };
 
@@ -164,5 +178,7 @@ export async function uploadBufferToCloudinary(input: {
     public_id: json.public_id,
     width: typeof json.width === "number" ? json.width : null,
     height: typeof json.height === "number" ? json.height : null,
+    duration: typeof json.duration === "number" ? Math.round(json.duration) : null,
+    bytes: typeof json.bytes === "number" ? json.bytes : null,
   };
 }
