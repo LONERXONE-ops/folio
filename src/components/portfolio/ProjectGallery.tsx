@@ -1,48 +1,32 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { getCloudinaryUrl } from "@/lib/media-url";
-import { getEmbedVideoUrl } from "@/lib/utils";
-import type { ProjectMedia } from "@/types/folio";
-import {
-  ArrowUpRight,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Eye,
-  EyeOff,
-  FileText,
-  Maximize2,
-  X,
-} from "lucide-react";
-
-interface Palette {
-  bg: string;
-  surface: string;
-  surfaceAlt: string;
-  ink: string;
-  muted: string;
-  border: string;
-}
-
-interface LightboxSlide {
-  src: string;
-  alt: string;
-  caption?: string;
-}
+import { KIND_LABELS, PROVIDER_LABELS } from "@/lib/media/kinds";
+import { MediaKindBadge, MediaViewer } from "@/components/media/MediaRegistry";
+import type { MediaPalette } from "@/components/media/types";
+import type { MediaKind, ProjectMedia } from "@/types/folio";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 
 interface ProjectGalleryProps {
   projectTitle: string;
   coverUrl: string | null;
   coverAlt: string;
   media: ProjectMedia[];
-  palette: Palette;
+  palette: MediaPalette;
   accent: string;
   accentInk: string;
   cardStyle: React.CSSProperties;
 }
 
+/**
+ * Unified Gallery & All-Kinds Lightbox:
+ * - Renders cover image + every media kind through MEDIA_VIEWER_REGISTRY
+ * - Displays compact mixed-media thumbnail strip with kind badges
+ * - Lightbox handles EVERY kind with keyboard arrows, Escape, focus trap,
+ *   mobile touch swipe, and caption display.
+ */
 export function ProjectGallery({
   projectTitle,
   coverUrl,
@@ -54,386 +38,350 @@ export function ProjectGallery({
   cardStyle,
 }: ProjectGalleryProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [expandedPdfs, setExpandedPdfs] = useState<Record<string, boolean>>({});
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const lastTriggerRef = useRef<HTMLElement | null>(null);
+  const touchStartX = useRef<number | null>(null);
 
-  // Build unified list of zoomable images (cover + image gallery items)
-  const slides = useMemo<LightboxSlide[]>(() => {
-    const list: LightboxSlide[] = [];
+  // Unified ordered items for the all-kinds Lightbox (cover + all media)
+  const lightboxItems = useMemo<ProjectMedia[]>(() => {
+    const items: ProjectMedia[] = [];
     if (coverUrl) {
-      list.push({
-        src: getCloudinaryUrl(coverUrl, "gallery") ?? coverUrl,
-        alt: coverAlt || projectTitle,
+      items.push({
+        id: "__cover__",
+        project_id: media[0]?.project_id ?? "cover",
+        kind: "image",
+        type: "image",
+        provider: coverUrl.includes("res.cloudinary.com") ? "cloudinary" : "other",
+        url: coverUrl,
+        position: -1,
+        alt_text: coverAlt || projectTitle,
+        caption: "",
+        created_at: "",
       });
     }
-    for (const item of media) {
-      if (item.type === "image") {
-        list.push({
-          src: getCloudinaryUrl(item.url, "gallery") ?? item.url,
-          alt: item.alt_text || projectTitle,
-          caption: item.caption || undefined,
-        });
-      }
+    for (const m of media) {
+      items.push({
+        ...m,
+        kind: (m.kind || m.type || "image") as MediaKind,
+      });
     }
-    return list;
+    return items;
   }, [coverUrl, coverAlt, projectTitle, media]);
 
-  const slideIndexForMedia = (mediaUrl: string): number => {
-    const resolved = getCloudinaryUrl(mediaUrl, "gallery") ?? mediaUrl;
-    const idx = slides.findIndex((s, i) => !(coverUrl && i === 0) && s.src === resolved);
-    return idx >= 0 ? idx : 0;
-  };
+  const openLightboxAt = useCallback((idx: number) => {
+    if (typeof document !== "undefined") {
+      lastTriggerRef.current = document.activeElement as HTMLElement | null;
+    }
+    setLightboxIndex(idx);
+  }, []);
 
+  const closeLightbox = useCallback(() => {
+    setLightboxIndex(null);
+    setTimeout(() => {
+      lastTriggerRef.current?.focus();
+    }, 0);
+  }, []);
+
+  const goPrev = useCallback(() => {
+    setLightboxIndex((prev) =>
+      prev === null ? null : (prev - 1 + lightboxItems.length) % lightboxItems.length
+    );
+  }, [lightboxItems.length]);
+
+  const goNext = useCallback(() => {
+    setLightboxIndex((prev) =>
+      prev === null ? null : (prev + 1) % lightboxItems.length
+    );
+  }, [lightboxItems.length]);
+
+  // Keyboard nav (Escape, ArrowLeft, ArrowRight) + Focus Trap inside Lightbox
   useEffect(() => {
     if (lightboxIndex === null) return;
+
+    // Move focus into dialog on open
+    const focusTimer = setTimeout(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const closeBtn = dialog.querySelector<HTMLElement>("[data-lightbox-close]");
+      closeBtn?.focus();
+    }, 10);
+
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        setLightboxIndex(null);
-      } else if (e.key === "ArrowRight") {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev + 1) % slides.length
-        );
-      } else if (e.key === "ArrowLeft") {
-        setLightboxIndex((prev) =>
-          prev === null ? null : (prev - 1 + slides.length) % slides.length
-        );
+        e.preventDefault();
+        closeLightbox();
+        return;
+      }
+      if (e.key === "ArrowRight" && lightboxItems.length > 1) {
+        // Don't hijack arrow keys when operating sliders or inputs inside viewers
+        const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+        const role = document.activeElement?.getAttribute("role");
+        if (tag === "input" || tag === "textarea" || role === "slider") return;
+        e.preventDefault();
+        goNext();
+        return;
+      }
+      if (e.key === "ArrowLeft" && lightboxItems.length > 1) {
+        const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+        const role = document.activeElement?.getAttribute("role");
+        if (tag === "input" || tag === "textarea" || role === "slider") return;
+        e.preventDefault();
+        goPrev();
+        return;
+      }
+      if (e.key === "Tab" && dialogRef.current) {
+        const focusables = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(
+            'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+          )
+        ).filter((el) => el.offsetParent !== null);
+        if (focusables.length === 0) return;
+        const first = focusables[0]!;
+        const last = focusables[focusables.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [lightboxIndex, slides.length]);
 
-  const activeSlide = lightboxIndex !== null ? slides[lightboxIndex] ?? null : null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      clearTimeout(focusTimer);
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [lightboxIndex, lightboxItems.length, closeLightbox, goNext, goPrev]);
+
+  const activeItem =
+    lightboxIndex !== null ? lightboxItems[lightboxIndex] ?? null : null;
+  const coverOffset = coverUrl ? 1 : 0;
 
   return (
     <>
-      {/* Zoomable Cover Image */}
+      {/* Cover image (click to open unified lightbox at index 0) */}
       {coverUrl && (
-        <div className="group relative overflow-hidden" style={cardStyle}>
-          <button
-            type="button"
-            onClick={() => setLightboxIndex(0)}
-            aria-label={`Zoom cover image: ${coverAlt || projectTitle}`}
-            className="relative block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={getCloudinaryUrl(coverUrl, "gallery") ?? coverUrl}
-              alt={coverAlt || projectTitle}
-              className="w-full max-h-[560px] object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-            />
-            <span
-              className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold opacity-90 transition-opacity group-hover:opacity-100"
-              style={{
-                backgroundColor: palette.surface,
-                color: palette.ink,
-                borderColor: palette.border,
-                boxShadow: `2px 2px 0 ${palette.border}`,
-              }}
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-              Zoom
-            </span>
-          </button>
-        </div>
+        <MediaViewer
+          item={lightboxItems[0]!}
+          projectTitle={projectTitle}
+          palette={palette}
+          accent={accent}
+          accentInk={accentInk}
+          cardStyle={cardStyle}
+          onOpenLightbox={() => openLightboxAt(0)}
+        />
       )}
 
-      {/* Media Gallery */}
+      {/* Mixed-Media Gallery */}
       {media.length > 0 && (
         <div className="space-y-6">
-          <h2
-            className="text-xs font-extrabold uppercase tracking-widest"
-            style={{ color: palette.muted }}
-          >
-            Project Gallery
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              className="text-xs font-extrabold uppercase tracking-widest"
+              style={{ color: palette.muted }}
+            >
+              Project Media ({media.length})
+            </h2>
+          </div>
 
-          {media.map((item) => {
-            if (item.type === "image") {
-              const resolved = getCloudinaryUrl(item.url, "gallery") ?? item.url;
-              return (
-                <figure
-                  key={item.id}
-                  className="group relative overflow-hidden"
-                  style={cardStyle}
-                >
+          {/* Mixed-media quick-jump thumbnail strip with kind badges */}
+          {media.length >= 2 && (
+            <div
+              aria-label="Gallery quick thumbnails"
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"
+            >
+              {media.map((item, idx) => {
+                const kind = (item.kind || item.type || "image") as MediaKind;
+                const thumbSrc =
+                  kind === "image"
+                    ? getCloudinaryUrl(item.url, "thumb") ?? item.url
+                    : item.poster_url ||
+                      (typeof item.metadata?.og_image === "string"
+                        ? item.metadata.og_image
+                        : null);
+                const badgeLabel =
+                  kind === "embed" && item.provider && item.provider !== "other"
+                    ? PROVIDER_LABELS[item.provider]
+                    : KIND_LABELS[kind];
+                return (
                   <button
+                    key={`thumb-${item.id}`}
                     type="button"
-                    onClick={() => setLightboxIndex(slideIndexForMedia(item.url))}
-                    aria-label={`Open image in lightbox: ${item.alt_text || projectTitle}`}
-                    className="relative block w-full cursor-zoom-in text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+                    onClick={() => openLightboxAt(coverOffset + idx)}
+                    aria-label={`Open ${badgeLabel}: ${item.alt_text || projectTitle}`}
+                    className="group folio-card-hover relative aspect-[16/10] overflow-hidden text-left cursor-pointer"
+                    style={{
+                      backgroundColor: palette.surfaceAlt,
+                      border: `2px solid ${palette.border}`,
+                      borderRadius: "14px",
+                      boxShadow: `3px 3px 0 ${palette.border}`,
+                    }}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={resolved}
-                      alt={item.alt_text || projectTitle}
-                      loading="lazy"
-                      className="w-full object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-                    />
-                    <span
-                      className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold opacity-90 transition-opacity group-hover:opacity-100"
-                      style={{
-                        backgroundColor: palette.surface,
-                        color: palette.ink,
-                        borderColor: palette.border,
-                        boxShadow: `2px 2px 0 ${palette.border}`,
-                      }}
-                    >
-                      <Maximize2 className="h-3.5 w-3.5" />
-                      Expand
-                    </span>
-                  </button>
-                  {item.caption && (
-                    <figcaption
-                      className="border-t-2 px-5 py-3 text-xs font-medium"
-                      style={{
-                        color: palette.muted,
-                        borderColor: `${palette.border}22`,
-                      }}
-                    >
-                      {item.caption}
-                    </figcaption>
-                  )}
-                </figure>
-              );
-            }
-
-            if (item.type === "video") {
-              const embed = getEmbedVideoUrl(item.url);
-              return (
-                <div key={item.id} className="overflow-hidden" style={cardStyle}>
-                  {embed ? (
-                    <div className="aspect-video w-full">
-                      <iframe
-                        src={embed}
-                        title={item.alt_text || "Embedded project video"}
-                        className="h-full w-full"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                        allowFullScreen
+                    {thumbSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={thumbSrc}
+                        alt={item.alt_text || badgeLabel}
+                        loading="lazy"
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.04]"
                       />
-                    </div>
-                  ) : (
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between p-5 text-sm font-bold"
-                    >
-                      <span>{item.alt_text || "Watch video"}</span>
-                      <ArrowUpRight className="h-4 w-4" />
-                    </a>
-                  )}
-                  {item.caption && (
-                    <p
-                      className="px-5 py-3 text-xs font-medium"
-                      style={{ color: palette.muted }}
-                    >
-                      {item.caption}
-                    </p>
-                  )}
-                </div>
-              );
-            }
-
-            if (item.type === "pdf") {
-              const isExpanded = Boolean(expandedPdfs[item.id]);
-              return (
-                <div key={item.id} className="overflow-hidden" style={cardStyle}>
-                  <div className="flex flex-wrap items-center justify-between gap-3 p-5">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span
-                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          borderColor: palette.border,
-                          color: palette.ink,
-                        }}
-                      >
-                        <FileText className="h-5 w-5" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-extrabold">
-                          {item.alt_text || "Project PDF Document"}
+                    ) : (
+                      <div className="flex h-full w-full flex-col justify-end p-2.5">
+                        <p
+                          className="truncate text-xs font-extrabold"
+                          style={{ color: palette.ink }}
+                        >
+                          {item.alt_text || badgeLabel}
                         </p>
-                        {item.caption && (
-                          <p
-                            className="text-xs truncate"
-                            style={{ color: palette.muted }}
-                          >
-                            {item.caption}
-                          </p>
-                        )}
                       </div>
+                    )}
+                    <div className="absolute left-2 top-2">
+                      <MediaKindBadge kind={kind} labelOverride={badgeLabel} />
                     </div>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
-                    <div className="flex flex-wrap items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setExpandedPdfs((prev) => ({
-                            ...prev,
-                            [item.id]: !prev[item.id],
-                          }))
-                        }
-                        aria-expanded={isExpanded}
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold cursor-pointer"
-                        style={{
-                          backgroundColor: accent,
-                          color: accentInk,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        {isExpanded ? (
-                          <>
-                            <EyeOff className="h-3.5 w-3.5" />
-                            Hide PDF
-                          </>
-                        ) : (
-                          <>
-                            <Eye className="h-3.5 w-3.5" />
-                            View PDF inline
-                          </>
-                        )}
-                      </button>
-
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Open PDF
-                      </a>
-                    </div>
-                  </div>
-
-                  {isExpanded && (
-                    <div
-                      className="border-t-2"
-                      style={{ borderColor: palette.border }}
-                    >
-                      <iframe
-                        src={`${item.url}#view=FitH`}
-                        title={item.alt_text || "Inline PDF preview"}
-                        className="h-[540px] w-full bg-white"
-                      />
-                    </div>
-                  )}
-                </div>
-              );
-            }
-
-            return (
-              <a
+          {/* Full inline Studio Block viewers for every item */}
+          <div className="space-y-6">
+            {media.map((item, idx) => (
+              <MediaViewer
                 key={item.id}
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="folio-card-hover flex items-center justify-between gap-3 p-5"
-                style={cardStyle}
-              >
-                <div>
-                  <p className="text-sm font-extrabold">
-                    {item.alt_text || item.url}
-                  </p>
-                  {item.caption && (
-                    <p className="text-xs" style={{ color: palette.muted }}>
-                      {item.caption}
-                    </p>
-                  )}
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0" />
-              </a>
-            );
-          })}
+                item={item}
+                projectTitle={projectTitle}
+                palette={palette}
+                accent={accent}
+                accentInk={accentInk}
+                cardStyle={cardStyle}
+                onOpenLightbox={() => openLightboxAt(coverOffset + idx)}
+              />
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Portal-mounted Keyboard-Accessible Gallery Lightbox */}
-      {activeSlide &&
+      {/* Portal-mounted Universal All-Kinds Lightbox with Focus Trap & Swipe */}
+      {activeItem &&
         typeof document !== "undefined" &&
         createPortal(
           <div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
-            aria-label={`Image preview: ${activeSlide.alt}`}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 p-4 sm:p-8"
-            onClick={() => setLightboxIndex(null)}
+            aria-label={`Media lightbox: ${activeItem.alt_text || projectTitle}`}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-between bg-black/92 p-3 sm:p-6"
+            onClick={closeLightbox}
+            onTouchStart={(e) => {
+              touchStartX.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              if (touchStartX.current === null || lightboxItems.length <= 1) return;
+              const endX = e.changedTouches[0]?.clientX ?? touchStartX.current;
+              const delta = endX - touchStartX.current;
+              touchStartX.current = null;
+              if (Math.abs(delta) >= 50) {
+                if (delta < 0) goNext();
+                else goPrev();
+              }
+            }}
           >
+            {/* Top Lightbox Header */}
             <div
               className="flex w-full max-w-5xl items-center justify-between gap-3 pb-3 text-surface"
               onClick={(e) => e.stopPropagation()}
             >
-              <span className="font-mono text-xs font-bold text-surface/85 tabular-nums">
-                {(lightboxIndex ?? 0) + 1} / {slides.length} · {activeSlide.alt}
-              </span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <MediaKindBadge
+                  kind={(activeItem.kind || activeItem.type || "image") as MediaKind}
+                  labelOverride={
+                    activeItem.kind === "embed" &&
+                    activeItem.provider &&
+                    activeItem.provider !== "other"
+                      ? PROVIDER_LABELS[activeItem.provider]
+                      : undefined
+                  }
+                />
+                <span className="truncate font-mono text-xs font-bold text-surface/90 tabular-nums">
+                  {(lightboxIndex ?? 0) + 1} / {lightboxItems.length} ·{" "}
+                  {activeItem.alt_text || projectTitle}
+                </span>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setLightboxIndex(null)}
+                data-lightbox-close
+                onClick={closeLightbox}
                 aria-label="Close lightbox"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-surface bg-ink text-surface hover:bg-surface hover:text-ink transition-colors cursor-pointer"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-surface bg-ink text-surface hover:bg-surface hover:text-ink transition-colors cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
+            {/* Center Stage */}
             <div
               className="relative flex w-full max-w-5xl flex-1 items-center justify-center min-h-0"
               onClick={(e) => e.stopPropagation()}
             >
-              {slides.length > 1 && (
+              {lightboxItems.length > 1 && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIndex((prev) =>
-                      prev === null
-                        ? 0
-                        : (prev - 1 + slides.length) % slides.length
-                    )
-                  }
-                  aria-label="Previous image"
-                  className="absolute left-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-surface text-ink shadow-[3px_3px_0_#0A0A0A] hover:bg-accent hover:text-accent-ink cursor-pointer"
+                  onClick={goPrev}
+                  aria-label="Previous media item"
+                  className="absolute left-1 sm:left-2 z-20 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-surface text-ink shadow-[3px_3px_0_#0A0A0A] hover:bg-accent hover:text-accent-ink cursor-pointer"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
               )}
 
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={activeSlide.src}
-                alt={activeSlide.alt}
-                className="max-h-[78vh] max-w-full rounded-[18px] border-2 border-surface object-contain bg-surface"
-              />
+              <div className="w-full max-w-4xl max-h-[78vh] overflow-y-auto px-1 sm:px-14">
+                <MediaViewer
+                  key={`lb-${activeItem.id}`}
+                  item={activeItem}
+                  projectTitle={projectTitle}
+                  palette={palette}
+                  accent={accent}
+                  accentInk={accentInk}
+                  cardStyle={cardStyle}
+                  inLightbox
+                />
+              </div>
 
-              {slides.length > 1 && (
+              {lightboxItems.length > 1 && (
                 <button
                   type="button"
-                  onClick={() =>
-                    setLightboxIndex((prev) =>
-                      prev === null ? 0 : (prev + 1) % slides.length
-                    )
-                  }
-                  aria-label="Next image"
-                  className="absolute right-2 z-10 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-surface text-ink shadow-[3px_3px_0_#0A0A0A] hover:bg-accent hover:text-accent-ink cursor-pointer"
+                  onClick={goNext}
+                  aria-label="Next media item"
+                  className="absolute right-1 sm:right-2 z-20 flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-surface text-ink shadow-[3px_3px_0_#0A0A0A] hover:bg-accent hover:text-accent-ink cursor-pointer"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
               )}
             </div>
 
-            {activeSlide.caption && (
-              <p
-                className="mt-3 max-w-2xl text-center text-xs font-semibold text-surface/85"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {activeSlide.caption}
-              </p>
-            )}
+            {/* Bottom Caption */}
+            <div
+              className="w-full max-w-3xl pt-3 text-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {activeItem.caption ? (
+                <p className="text-xs sm:text-sm font-semibold text-surface/90">
+                  {activeItem.caption}
+                </p>
+              ) : (
+                <p className="font-mono text-[11px] text-surface/60">
+                  Use arrow keys or swipe to browse · Esc to close
+                </p>
+              )}
+            </div>
           </div>,
           document.body
         )}

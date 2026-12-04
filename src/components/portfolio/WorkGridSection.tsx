@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { getCloudinaryUrl } from "@/lib/media-url";
 import { SmileMotif } from "@/components/brand/SmileMotif";
-import type { Project, WorkGridLayout } from "@/types/folio";
+import { MediaKindBadge } from "@/components/media/MediaRegistry";
+import type { MediaKind, Project, WorkGridLayout } from "@/types/folio";
 import { ArrowUpRight, Lock } from "lucide-react";
 
 interface Palette {
@@ -258,6 +259,19 @@ export function WorkGridSection({
                     </p>
                   </div>
                 )}
+                {p.media && p.media.length > 0 && (() => {
+                  const special = p.media.find(
+                    (m) => (m.kind || m.type) !== "image"
+                  );
+                  if (!special) return null;
+                  return (
+                    <div className="absolute left-3 top-3">
+                      <MediaKindBadge
+                        kind={(special.kind || special.type) as MediaKind}
+                      />
+                    </div>
+                  );
+                })()}
               </div>
               <div className="p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-2">

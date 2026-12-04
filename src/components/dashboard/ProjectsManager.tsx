@@ -9,11 +9,11 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { ProjectMediaManager } from "./ProjectMediaManager";
 import { uploadCompressedImage } from "@/lib/client-upload";
 import { getCloudinaryUrl } from "@/lib/media-url";
 import { slugify } from "@/lib/validation";
 import type {
-  MediaType,
   Project,
   ProjectMedia,
   ProjectStatus,
@@ -27,11 +27,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  FileText,
-  Film,
   GripVertical,
-  ImageIcon,
-  Link2,
   Lock,
   Plus,
   Star,
@@ -145,12 +141,6 @@ export function ProjectsManager({
   const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-
-  // Gallery add inputs
-  const [mediaType, setMediaType] = useState<MediaType>("image");
-  const [mediaUrl, setMediaUrl] = useState("");
-  const [mediaAlt, setMediaAlt] = useState("");
-  const [mediaCaption, setMediaCaption] = useState("");
 
   const isEditorDirty = useMemo(() => {
     if (!editor) return false;
@@ -294,102 +284,6 @@ export function ProjectsManager({
     } finally {
       setUploading(false);
     }
-  }
-
-  async function handleGalleryFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file || !editor?.id) return;
-    const altText = mediaAlt.trim();
-    if (!altText) {
-      flash("err", "Add descriptive alt text / label before uploading media.");
-      e.target.value = "";
-      return;
-    }
-    setUploading(true);
-    try {
-      const uploaded = await uploadCompressedImage(file, "gallery");
-      const kind: MediaType = file.type === "application/pdf" ? "pdf" : "image";
-      const res = await fetch(`/api/projects/${editor.id}/media`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: kind,
-          url: uploaded.url,
-          public_id: uploaded.public_id,
-          width: uploaded.width,
-          height: uploaded.height,
-          alt_text: altText,
-          caption: mediaCaption.trim(),
-        }),
-      });
-      const data = (await res.json()) as { media?: ProjectMedia; error?: string };
-      if (!res.ok || !data.media) {
-        flash("err", data.error ?? "Failed to attach media.");
-        return;
-      }
-      const nextMedia = [...editor.media, data.media];
-      const nextEditor = { ...editor, media: nextMedia };
-      setEditor(nextEditor);
-      setEditorBaseline(JSON.stringify(nextEditor));
-      setProjects((prev) =>
-        prev.map((p) => (p.id === editor.id ? { ...p, media: nextMedia } : p))
-      );
-      setMediaAlt("");
-      setMediaCaption("");
-      flash("ok", "Media attached.");
-    } catch (err) {
-      flash("err", err instanceof Error ? err.message : "Upload failed.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  async function handleAddGalleryUrl() {
-    if (!editor?.id || !mediaUrl.trim()) return;
-    if (!mediaAlt.trim()) {
-      flash("err", "Please add alt text / label for accessibility before adding media.");
-      return;
-    }
-    const res = await fetch(`/api/projects/${editor.id}/media`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        type: mediaType,
-        url: mediaUrl.trim(),
-        alt_text: mediaAlt.trim(),
-        caption: mediaCaption.trim(),
-      }),
-    });
-    const data = (await res.json()) as { media?: ProjectMedia; error?: string };
-    if (!res.ok || !data.media) {
-      flash("err", data.error ?? "Could not add media URL.");
-      return;
-    }
-    const nextMedia = [...editor.media, data.media];
-    const nextEditor = { ...editor, media: nextMedia };
-    setEditor(nextEditor);
-    setEditorBaseline(JSON.stringify(nextEditor));
-    setProjects((prev) =>
-      prev.map((p) => (p.id === editor.id ? { ...p, media: nextMedia } : p))
-    );
-    setMediaUrl("");
-    setMediaAlt("");
-    setMediaCaption("");
-    flash("ok", "Gallery item added.");
-  }
-
-  async function handleRemoveMedia(mediaId: string) {
-    if (!editor?.id) return;
-    const res = await fetch(
-      `/api/projects/${editor.id}/media?mediaId=${encodeURIComponent(mediaId)}`,
-      { method: "DELETE" }
-    );
-    if (!res.ok) return flash("err", "Could not remove media.");
-    const nextMedia = editor.media.filter((m) => m.id !== mediaId);
-    setEditor({ ...editor, media: nextMedia });
-    setProjects((prev) =>
-      prev.map((p) => (p.id === editor.id ? { ...p, media: nextMedia } : p))
-    );
   }
 
   async function handleSaveEditor(e: React.FormEvent) {
@@ -798,114 +692,32 @@ export function ProjectsManager({
             </div>
           </form>
 
-          {/* Gallery manager (available once project exists) */}
+          {/* Unified Multi-Format Media Manager (available once project exists) */}
           {editor.id && (
-            <div className="mt-8 border-t-2 border-ink/20 pt-6 space-y-4">
-              <h3 className="font-heading text-lg font-extrabold">
-                Gallery media ({editor.media.length})
-              </h3>
-              <p className="text-xs text-muted">
-                Upload images or PDFs, or paste YouTube, Vimeo, Loom, or external links.
-              </p>
-
-              <div className="grid gap-3 rounded-[16px] border-2 border-ink bg-surface-alt p-4 sm:grid-cols-12">
-                <div className="sm:col-span-3">
-                  <Label htmlFor="gm-type">Type</Label>
-                  <Select
-                    id="gm-type"
-                    value={mediaType}
-                    onChange={(e) => setMediaType(e.target.value as MediaType)}
-                  >
-                    <option value="image">Image URL</option>
-                    <option value="video">Video embed (YouTube/Vimeo/Loom)</option>
-                    <option value="pdf">PDF URL</option>
-                    <option value="link">External link</option>
-                  </Select>
-                </div>
-                <div className="sm:col-span-5">
-                  <Label htmlFor="gm-url">URL</Label>
-                  <Input
-                    id="gm-url"
-                    value={mediaUrl}
-                    onChange={(e) => setMediaUrl(e.target.value)}
-                    placeholder="https://..."
-                  />
-                </div>
-                <div className="sm:col-span-4">
-                  <Label htmlFor="gm-alt">Alt text / label (required)</Label>
-                  <Input
-                    id="gm-alt"
-                    value={mediaAlt}
-                    onChange={(e) => setMediaAlt(e.target.value)}
-                    placeholder="Describe this image, video, or PDF"
-                  />
-                </div>
-                <div className="sm:col-span-8">
-                  <Input
-                    value={mediaCaption}
-                    onChange={(e) => setMediaCaption(e.target.value)}
-                    placeholder="Optional caption shown below media"
-                  />
-                </div>
-                <div className="sm:col-span-4 flex gap-2">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    size="sm"
-                    className="flex-1"
-                    onClick={handleAddGalleryUrl}
-                  >
-                    Add URL
-                  </Button>
-                  <label className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-ink px-3 py-2 text-xs font-bold text-surface">
-                    <Upload className="h-3.5 w-3.5" />
-                    {uploading ? "..." : "Upload"}
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/avif,application/pdf"
-                      className="sr-only"
-                      onChange={handleGalleryFileUpload}
-                      disabled={uploading}
-                    />
-                  </label>
-                </div>
-              </div>
-
-              {editor.media.length > 0 && (
-                <ul className="grid gap-3 sm:grid-cols-2">
-                  {editor.media.map((m) => (
-                    <li
-                      key={m.id}
-                      className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-ink bg-white p-3"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        {m.type === "image" && <ImageIcon className="h-4 w-4 shrink-0" />}
-                        {m.type === "video" && <Film className="h-4 w-4 shrink-0" />}
-                        {m.type === "pdf" && <FileText className="h-4 w-4 shrink-0" />}
-                        {m.type === "link" && <Link2 className="h-4 w-4 shrink-0" />}
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-bold text-ink">
-                            {m.alt_text || m.type.toUpperCase()}
-                          </p>
-                          <p className="truncate font-mono text-[11px] text-muted">
-                            {m.url}
-                          </p>
-                        </div>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label="Remove media"
-                        onClick={() => handleRemoveMedia(m.id)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
+            <ProjectMediaManager
+              projectId={editor.id}
+              projectTitle={editor.title || "Project"}
+              media={editor.media}
+              onChange={(nextMedia) => {
+                const nextEditor = { ...editor, media: nextMedia };
+                setEditor(nextEditor);
+                setEditorBaseline(JSON.stringify(nextEditor));
+                setProjects((prev) =>
+                  prev.map((p) =>
+                    p.id === editor.id ? { ...p, media: nextMedia } : p
+                  )
+                );
+              }}
+              onSetAsCover={(url, publicId, altText) => {
+                setEditor({
+                  ...editor,
+                  cover_url: url,
+                  cover_public_id: publicId,
+                  cover_alt: altText || editor.cover_alt || editor.title,
+                });
+                flash("ok", "Set as project cover! Click Save changes to publish.");
+              }}
+            />
           )}
         </Card>
       )}
