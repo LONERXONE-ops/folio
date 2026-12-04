@@ -43,7 +43,7 @@ export function signCloudinaryParams(
 
 export function buildSignedUploadPayload(input: {
   profileId: string;
-  folder: "avatar" | "covers" | "gallery";
+  folder: "avatar" | "covers" | "gallery" | "cv";
   resourceType: "image" | "raw";
 }) {
   const cfg = getCloudinaryConfig();

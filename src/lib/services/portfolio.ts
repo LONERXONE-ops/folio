@@ -86,6 +86,9 @@ function mapProfile(row: {
   bio: string;
   avatar_url: string | null;
   avatar_public_id: string | null;
+  cv_url?: string | null;
+  cv_public_id?: string | null;
+  cv_filename?: string;
   location: string;
   profession: string;
   availability: "open" | "busy";
@@ -112,6 +115,9 @@ function mapProfile(row: {
     bio: row.bio,
     avatar_url: row.avatar_url,
     avatar_public_id: row.avatar_public_id,
+    cv_url: row.cv_url ?? null,
+    cv_public_id: row.cv_public_id ?? null,
+    cv_filename: row.cv_filename ?? "",
     location: row.location,
     profession: row.profession,
     availability: row.availability,
@@ -539,7 +545,12 @@ export async function getPublicProjectBySlug(
   db: Kysely<Database>,
   username: string,
   slug: string
-): Promise<{ profile: Profile; project: Project } | null> {
+): Promise<{
+  profile: Profile;
+  project: Project;
+  prevProject: { slug: string; title: string; year: string } | null;
+  nextProject: { slug: string; title: string; year: string } | null;
+} | null> {
   const profileRow = await db
     .selectFrom("profiles")
     .selectAll()
@@ -559,12 +570,28 @@ export async function getPublicProjectBySlug(
 
   if (!projRow) return null;
 
-  const mediaRows = await db
-    .selectFrom("project_media")
-    .selectAll()
-    .where("project_id", "=", projRow.id)
-    .orderBy("position", "asc")
-    .execute();
+  const [mediaRows, siblingRows] = await Promise.all([
+    db
+      .selectFrom("project_media")
+      .selectAll()
+      .where("project_id", "=", projRow.id)
+      .orderBy("position", "asc")
+      .execute(),
+    db
+      .selectFrom("projects")
+      .select(["id", "slug", "title", "year"])
+      .where("profile_id", "=", profileRow.id)
+      .where("status", "=", "published")
+      .where("visibility", "=", "public")
+      .orderBy("position", "asc")
+      .orderBy("created_at", "desc")
+      .execute(),
+  ]);
+
+  const idx = siblingRows.findIndex((p) => p.id === projRow.id);
+  const prevRow = idx > 0 ? siblingRows[idx - 1] : null;
+  const nextRow =
+    idx >= 0 && idx < siblingRows.length - 1 ? siblingRows[idx + 1] : null;
 
   return {
     profile: mapProfile(profileRow),
@@ -584,6 +611,12 @@ export async function getPublicProjectBySlug(
         created_at: toIso(m.created_at),
       })),
     },
+    prevProject: prevRow
+      ? { slug: prevRow.slug, title: prevRow.title, year: prevRow.year }
+      : null,
+    nextProject: nextRow
+      ? { slug: nextRow.slug, title: nextRow.title, year: nextRow.year }
+      : null,
   };
 }
 
@@ -620,6 +653,9 @@ export async function updateProfile(
       | "bio"
       | "avatar_url"
       | "avatar_public_id"
+      | "cv_url"
+      | "cv_public_id"
+      | "cv_filename"
       | "location"
       | "profession"
       | "availability"
@@ -637,18 +673,31 @@ export async function updateProfile(
   >,
   source: ActivitySource = "dashboard"
 ): Promise<{ profile?: Profile; error?: string }> {
-  // If avatar is replaced or removed, destroy previous Cloudinary avatar
-  if (patch.avatar_url !== undefined || patch.avatar_public_id !== undefined) {
+  // If avatar or CV is replaced or removed, destroy previous Cloudinary asset
+  if (
+    patch.avatar_url !== undefined ||
+    patch.avatar_public_id !== undefined ||
+    patch.cv_url !== undefined ||
+    patch.cv_public_id !== undefined
+  ) {
     const prev = await db
       .selectFrom("profiles")
-      .select("avatar_public_id")
+      .select(["avatar_public_id", "cv_public_id"])
       .where("id", "=", profileId)
       .executeTakeFirst();
     if (
+      (patch.avatar_url !== undefined || patch.avatar_public_id !== undefined) &&
       prev?.avatar_public_id &&
       prev.avatar_public_id !== patch.avatar_public_id
     ) {
       await destroyCloudinaryAsset(prev.avatar_public_id, "image");
+    }
+    if (
+      (patch.cv_url !== undefined || patch.cv_public_id !== undefined) &&
+      prev?.cv_public_id &&
+      prev.cv_public_id !== patch.cv_public_id
+    ) {
+      await destroyCloudinaryAsset(prev.cv_public_id, "raw");
     }
   }
 
@@ -659,6 +708,9 @@ export async function updateProfile(
   if (patch.avatar_url !== undefined) updateValues.avatar_url = patch.avatar_url;
   if (patch.avatar_public_id !== undefined)
     updateValues.avatar_public_id = patch.avatar_public_id;
+  if (patch.cv_url !== undefined) updateValues.cv_url = patch.cv_url;
+  if (patch.cv_public_id !== undefined) updateValues.cv_public_id = patch.cv_public_id;
+  if (patch.cv_filename !== undefined) updateValues.cv_filename = patch.cv_filename;
   if (patch.location !== undefined) updateValues.location = patch.location;
   if (patch.profession !== undefined) updateValues.profession = patch.profession;
   if (patch.availability !== undefined) updateValues.availability = patch.availability;
@@ -734,7 +786,7 @@ export async function deleteAccountAndAssets(
   // Gather every Cloudinary public_id owned by this profile before cascading DB delete
   const profileRow = await db
     .selectFrom("profiles")
-    .select("avatar_public_id")
+    .select(["avatar_public_id", "cv_public_id"])
     .where("id", "=", profileId)
     .where("user_id", "=", userId)
     .executeTakeFirst();
@@ -758,6 +810,9 @@ export async function deleteAccountAndAssets(
   const deletions: Array<Promise<void>> = [];
   if (profileRow?.avatar_public_id) {
     deletions.push(destroyCloudinaryAsset(profileRow.avatar_public_id, "image"));
+  }
+  if (profileRow?.cv_public_id) {
+    deletions.push(destroyCloudinaryAsset(profileRow.cv_public_id, "raw"));
   }
   for (const p of projects) {
     if (p.cover_public_id) {
@@ -876,6 +931,112 @@ export async function createProject(
   });
 
   return { project: { ...mapProject(inserted), media: [] } };
+}
+
+export async function duplicateProject(
+  db: Kysely<Database>,
+  profileId: string,
+  projectId: string,
+  source: ActivitySource = "dashboard"
+): Promise<{ project?: Project; error?: string }> {
+  const original = await db
+    .selectFrom("projects")
+    .select(PROJECT_SAFE_COLS)
+    .where("id", "=", projectId)
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
+
+  if (!original) {
+    return { error: "Project not found." };
+  }
+
+  const countRow = await db
+    .selectFrom("projects")
+    .select(sql<number>`count(*)::int`.as("cnt"))
+    .where("profile_id", "=", profileId)
+    .executeTakeFirst();
+
+  const copyBaseSlug = slugify(`${original.slug}-copy`);
+  let finalSlug = copyBaseSlug;
+  const slugTaken = await db
+    .selectFrom("projects")
+    .select("id")
+    .where("profile_id", "=", profileId)
+    .where("slug", "=", copyBaseSlug)
+    .executeTakeFirst();
+  if (slugTaken) {
+    finalSlug = `${copyBaseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+  }
+
+  const inserted = await db
+    .insertInto("projects")
+    .values({
+      profile_id: profileId,
+      slug: finalSlug,
+      title: `${original.title} (Copy)`.slice(0, 120),
+      description: original.description,
+      role: original.role,
+      client: original.client,
+      year: original.year,
+      tags: Array.isArray(original.tags) ? original.tags : [],
+      cover_url: original.cover_url,
+      cover_public_id: null, // Do not share public_id so deleting copy never destroys original Cloudinary asset
+      cover_alt: original.cover_alt,
+      outcome: original.outcome,
+      external_url: original.external_url,
+      status: "draft",
+      featured: false,
+      position: countRow?.cnt ?? 0,
+      visibility: original.visibility === "password" ? "unlisted" : original.visibility,
+      password_hash: null,
+      case_study: JSON.stringify(parseJsonObject<CaseStudy>(original.case_study)),
+    })
+    .returning(PROJECT_SAFE_COLS)
+    .executeTakeFirst();
+
+  if (!inserted) {
+    return { error: "Could not duplicate project." };
+  }
+
+  const originalMedia = await db
+    .selectFrom("project_media")
+    .selectAll()
+    .where("project_id", "=", original.id)
+    .orderBy("position", "asc")
+    .execute();
+
+  const clonedMedia: ProjectMedia[] = [];
+  for (const m of originalMedia) {
+    const mediaRow = await db
+      .insertInto("project_media")
+      .values({
+        project_id: inserted.id,
+        type: m.type,
+        url: m.url,
+        public_id: null, // Keep shared URL without double-destroying original asset on copy delete
+        width: m.width,
+        height: m.height,
+        position: m.position,
+        alt_text: m.alt_text,
+        caption: m.caption,
+      })
+      .returningAll()
+      .executeTakeFirst();
+    if (mediaRow) {
+      clonedMedia.push({
+        ...mediaRow,
+        created_at: toIso(mediaRow.created_at),
+      });
+    }
+  }
+
+  await logActivity(db, profileId, source, "project.duplicated", {
+    sourceProjectId: original.id,
+    projectId: inserted.id,
+    title: inserted.title,
+  });
+
+  return { project: { ...mapProject(inserted), media: clonedMedia } };
 }
 
 export async function updateProject(

@@ -5,7 +5,7 @@ import { buildSignedUploadPayload } from "@/lib/cloudinary";
 import { checkRateLimit } from "@/lib/security";
 
 const signatureRequestSchema = z.object({
-  folder: z.enum(["avatar", "covers", "gallery"]).default("gallery"),
+  folder: z.enum(["avatar", "covers", "gallery", "cv"]).default("gallery"),
   mimeType: z.enum([
     "image/jpeg",
     "image/png",
@@ -46,7 +46,18 @@ export async function POST(request: Request) {
     );
   }
 
-  if (parsed.data.folder !== "gallery" && parsed.data.mimeType === "application/pdf") {
+  if (parsed.data.folder === "cv" && parsed.data.mimeType !== "application/pdf") {
+    return NextResponse.json(
+      { error: "CV uploads must be a PDF document." },
+      { status: 400 }
+    );
+  }
+
+  if (
+    parsed.data.folder !== "gallery" &&
+    parsed.data.folder !== "cv" &&
+    parsed.data.mimeType === "application/pdf"
+  ) {
     return NextResponse.json(
       { error: "Avatar and cover uploads must be images (JPG, PNG, WebP, or AVIF)." },
       { status: 400 }

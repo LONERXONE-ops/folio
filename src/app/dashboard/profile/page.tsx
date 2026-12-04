@@ -8,12 +8,35 @@ export const metadata: Metadata = {
   title: "Profile",
 };
 
-export default async function DashboardProfilePage() {
+const VALID_TABS = new Set([
+  "basics",
+  "skills",
+  "experience",
+  "services",
+  "testimonials",
+]);
+
+export default async function DashboardProfilePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const auth = await requireAuth({ requireOnboarding: true });
   if (!auth) return null;
 
   const bundle = await getPortfolioBundleByProfileId(getDb(), auth.profile.id);
   if (!bundle) return null;
 
-  return <ProfileEditor bundle={bundle} />;
+  const params = await searchParams;
+  const initialTab =
+    params.tab && VALID_TABS.has(params.tab)
+      ? (params.tab as
+          | "basics"
+          | "skills"
+          | "experience"
+          | "services"
+          | "testimonials")
+      : "basics";
+
+  return <ProfileEditor bundle={bundle} initialTab={initialTab} />;
 }

@@ -71,6 +71,9 @@ export interface ProfilesTable {
   bio: Generated<string>;
   avatar_url: string | null;
   avatar_public_id: string | null;
+  cv_url: string | null;
+  cv_public_id: string | null;
+  cv_filename: Generated<string>;
   location: Generated<string>;
   profession: Generated<string>;
   availability: Generated<AvailabilityStatus>;

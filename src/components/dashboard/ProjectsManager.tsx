@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useToast } from "@/components/ui/ToastProvider";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { uploadCompressedImage } from "@/lib/client-upload";
 import { getCloudinaryUrl } from "@/lib/media-url";
 import { slugify } from "@/lib/validation";
@@ -18,10 +20,9 @@ import type {
   ProjectVisibility,
 } from "@/types/folio";
 import {
-  AlertCircle,
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
+  Copy,
   Edit3,
   ExternalLink,
   Eye,
@@ -42,6 +43,7 @@ import {
 interface ProjectsManagerProps {
   username: string;
   initialProjects: Project[];
+  startNew?: boolean;
 }
 
 interface EditorState {
@@ -128,16 +130,21 @@ function projectToEditor(p: Project): EditorState {
 export function ProjectsManager({
   username,
   initialProjects,
+  startNew = false,
 }: ProjectsManagerProps) {
   const router = useRouter();
+  const toast = useToast();
   const [projects, setProjects] = useState<Project[]>(initialProjects);
-  const [editor, setEditor] = useState<EditorState | null>(null);
+  const [editor, setEditor] = useState<EditorState | null>(() =>
+    startNew ? emptyEditor() : null
+  );
+  const [editorBaseline, setEditorBaseline] = useState<string>(() =>
+    startNew ? JSON.stringify(emptyEditor()) : ""
+  );
   const [saving, setSaving] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
-  const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
-    null
-  );
 
   // Gallery add inputs
   const [mediaType, setMediaType] = useState<MediaType>("image");
@@ -145,9 +152,53 @@ export function ProjectsManager({
   const [mediaAlt, setMediaAlt] = useState("");
   const [mediaCaption, setMediaCaption] = useState("");
 
+  const isEditorDirty = useMemo(() => {
+    if (!editor) return false;
+    return JSON.stringify(editor) !== editorBaseline;
+  }, [editor, editorBaseline]);
+
+  useUnsavedChanges(isEditorDirty);
+
+  function openEditor(next: EditorState) {
+    setEditor(next);
+    setEditorBaseline(JSON.stringify(next));
+  }
+
+  function closeEditor() {
+    if (
+      isEditorDirty &&
+      !window.confirm("You have unsaved project changes. Discard them?")
+    ) {
+      return;
+    }
+    setEditor(null);
+    setEditorBaseline("");
+  }
+
   function flash(type: "ok" | "err", text: string) {
-    setMsg({ type, text });
-    if (type === "ok") setTimeout(() => setMsg(null), 3000);
+    if (type === "ok") toast.success(text);
+    else toast.error(text);
+  }
+
+  async function handleDuplicate(p: Project) {
+    setDuplicatingId(p.id);
+    try {
+      const res = await fetch(`/api/projects/${p.id}/duplicate`, {
+        method: "POST",
+      });
+      const data = (await res.json()) as { project?: Project; error?: string };
+      if (!res.ok || !data.project) {
+        flash("err", data.error ?? "Could not duplicate project.");
+        return;
+      }
+      setProjects((prev) => [...prev, data.project!]);
+      flash("ok", `Duplicated "${p.title}" as a draft.`);
+      router.refresh();
+    } catch {
+      flash("err", "Network error duplicating project.");
+    } finally {
+      setDuplicatingId(null);
+    }
   }
 
   async function saveOrder(nextList: Project[]) {
@@ -248,6 +299,12 @@ export function ProjectsManager({
   async function handleGalleryFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file || !editor?.id) return;
+    const altText = mediaAlt.trim();
+    if (!altText) {
+      flash("err", "Add descriptive alt text / label before uploading media.");
+      e.target.value = "";
+      return;
+    }
     setUploading(true);
     try {
       const uploaded = await uploadCompressedImage(file, "gallery");
@@ -261,8 +318,8 @@ export function ProjectsManager({
           public_id: uploaded.public_id,
           width: uploaded.width,
           height: uploaded.height,
-          alt_text: mediaAlt || file.name,
-          caption: mediaCaption,
+          alt_text: altText,
+          caption: mediaCaption.trim(),
         }),
       });
       const data = (await res.json()) as { media?: ProjectMedia; error?: string };
@@ -271,7 +328,9 @@ export function ProjectsManager({
         return;
       }
       const nextMedia = [...editor.media, data.media];
-      setEditor({ ...editor, media: nextMedia });
+      const nextEditor = { ...editor, media: nextMedia };
+      setEditor(nextEditor);
+      setEditorBaseline(JSON.stringify(nextEditor));
       setProjects((prev) =>
         prev.map((p) => (p.id === editor.id ? { ...p, media: nextMedia } : p))
       );
@@ -287,6 +346,10 @@ export function ProjectsManager({
 
   async function handleAddGalleryUrl() {
     if (!editor?.id || !mediaUrl.trim()) return;
+    if (!mediaAlt.trim()) {
+      flash("err", "Please add alt text / label for accessibility before adding media.");
+      return;
+    }
     const res = await fetch(`/api/projects/${editor.id}/media`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -303,7 +366,9 @@ export function ProjectsManager({
       return;
     }
     const nextMedia = [...editor.media, data.media];
-    setEditor({ ...editor, media: nextMedia });
+    const nextEditor = { ...editor, media: nextMedia };
+    setEditor(nextEditor);
+    setEditorBaseline(JSON.stringify(nextEditor));
     setProjects((prev) =>
       prev.map((p) => (p.id === editor.id ? { ...p, media: nextMedia } : p))
     );
@@ -330,8 +395,11 @@ export function ProjectsManager({
   async function handleSaveEditor(e: React.FormEvent) {
     e.preventDefault();
     if (!editor) return;
+    if (editor.cover_url.trim() && !editor.cover_alt.trim()) {
+      flash("err", "Please add alt text describing your cover image.");
+      return;
+    }
     setSaving(true);
-    setMsg(null);
 
     const tags = editor.tagsText
       .split(",")
@@ -394,15 +462,16 @@ export function ProjectsManager({
                 : p
           )
         );
-        flash("ok", "Project updated.");
+        setEditorBaseline(JSON.stringify(editor));
+        flash("ok", "Project updated!");
       } else {
         const created = { ...data.project, media: [] };
         setProjects((prev) => [
           ...prev.map((p) => (payload.featured ? { ...p, featured: false } : p)),
           created,
         ]);
-        setEditor(projectToEditor(created));
-        flash("ok", "Project created! You can now attach gallery media below.");
+        openEditor(projectToEditor(created));
+        flash("ok", "Project created! Attach gallery media below anytime.");
       }
       router.refresh();
     } catch {
@@ -420,42 +489,27 @@ export function ProjectsManager({
             Drag to reorder projects or open one to edit its case study and gallery.
           </p>
         </div>
-        <Button variant="accent" onClick={() => setEditor(emptyEditor())}>
+        <Button variant="accent" onClick={() => openEditor(emptyEditor())}>
           <Plus className="h-4 w-4" />
           Add project
         </Button>
       </div>
 
-      {msg && (
-        <div
-          role={msg.type === "err" ? "alert" : "status"}
-          className={`flex items-center gap-2 rounded-[14px] border-2 border-ink px-4 py-3 text-sm font-bold ${
-            msg.type === "ok"
-              ? "bg-emerald-200 text-ink"
-              : "bg-red-100 text-red-950"
-          }`}
-        >
-          {msg.type === "ok" ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" />
-          ) : (
-            <AlertCircle className="h-4 w-4 shrink-0 text-red-700" />
-          )}
-          <span>{msg.text}</span>
-        </div>
-      )}
-
       {/* Editor panel */}
       {editor && (
         <Card>
           <div className="mb-5 flex items-center justify-between gap-3 border-b-2 border-ink/15 pb-4">
-            <h2 className="font-heading text-xl font-extrabold">
-              {editor.id ? `Edit: ${editor.title}` : "New project"}
-            </h2>
+            <div className="flex items-center gap-2.5 min-w-0">
+              <h2 className="font-heading text-xl font-extrabold truncate">
+                {editor.id ? `Edit: ${editor.title}` : "New project"}
+              </h2>
+              {isEditorDirty && <Badge tone="accent">Unsaved</Badge>}
+            </div>
             <Button
               variant="ghost"
               size="sm"
               aria-label="Close project editor"
-              onClick={() => setEditor(null)}
+              onClick={closeEditor}
             >
               <X className="h-4 w-4" />
               Close
@@ -589,12 +643,15 @@ export function ProjectsManager({
                 </div>
               </div>
               <div>
-                <Label htmlFor="pr-alt">Cover alt text (accessibility)</Label>
+                <Label htmlFor="pr-alt">
+                  Cover alt text {editor.cover_url.trim() ? "(required)" : "(accessibility)"}
+                </Label>
                 <Input
                   id="pr-alt"
                   value={editor.cover_alt}
                   onChange={(e) => setEditor({ ...editor, cover_alt: e.target.value })}
-                  placeholder="Describe the cover visual"
+                  placeholder="Describe the cover visual for screen readers"
+                  required={Boolean(editor.cover_url.trim())}
                 />
               </div>
             </div>
@@ -732,7 +789,7 @@ export function ProjectsManager({
             )}
 
             <div className="flex items-center justify-end gap-3 pt-2">
-              <Button variant="ghost" onClick={() => setEditor(null)}>
+              <Button variant="ghost" onClick={closeEditor}>
                 Cancel
               </Button>
               <Button type="submit" variant="accent" size="lg" disabled={saving}>
@@ -775,12 +832,12 @@ export function ProjectsManager({
                   />
                 </div>
                 <div className="sm:col-span-4">
-                  <Label htmlFor="gm-alt">Alt text / label</Label>
+                  <Label htmlFor="gm-alt">Alt text / label (required)</Label>
                   <Input
                     id="gm-alt"
                     value={mediaAlt}
                     onChange={(e) => setMediaAlt(e.target.value)}
-                    placeholder="Homepage prototype"
+                    placeholder="Describe this image, video, or PDF"
                   />
                 </div>
                 <div className="sm:col-span-8">
@@ -859,7 +916,7 @@ export function ProjectsManager({
           title="Your portfolio is waiting for its first project"
           description="Add a case study, design drop, repo, or video reel. You can keep it as a draft until it's ready."
           action={
-            <Button variant="accent" onClick={() => setEditor(emptyEditor())}>
+            <Button variant="accent" onClick={() => openEditor(emptyEditor())}>
               <Plus className="h-4 w-4" />
               Create first project
             </Button>
@@ -961,9 +1018,19 @@ export function ProjectsManager({
                   )}
                 </Button>
                 <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Duplicate ${p.title}`}
+                  title="Duplicate project as draft"
+                  disabled={duplicatingId === p.id}
+                  onClick={() => handleDuplicate(p)}
+                >
+                  <Copy className="h-4 w-4" />
+                </Button>
+                <Button
                   variant="secondary"
                   size="sm"
-                  onClick={() => setEditor(projectToEditor(p))}
+                  onClick={() => openEditor(projectToEditor(p))}
                 >
                   <Edit3 className="h-3.5 w-3.5" />
                   Edit

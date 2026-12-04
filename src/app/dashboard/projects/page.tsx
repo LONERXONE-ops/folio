@@ -8,15 +8,21 @@ export const metadata: Metadata = {
   title: "Projects",
 };
 
-export default async function DashboardProjectsPage() {
+export default async function DashboardProjectsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ new?: string }>;
+}) {
   const auth = await requireAuth({ requireOnboarding: true });
   if (!auth) return null;
 
   const bundle = await getPortfolioBundleByProfileId(getDb(), auth.profile.id);
+  const params = await searchParams;
   return (
     <ProjectsManager
       username={auth.profile.username ?? ""}
       initialProjects={bundle?.projects ?? []}
+      startNew={params.new === "1"}
     />
   );
 }

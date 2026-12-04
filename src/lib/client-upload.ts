@@ -73,7 +73,7 @@ async function compressImageIfNeeded(file: File, maxWidth = 1600): Promise<File>
  */
 export async function uploadCompressedImage(
   file: File,
-  folder: "avatar" | "covers" | "gallery" = "gallery"
+  folder: "avatar" | "covers" | "gallery" | "cv" = "gallery"
 ): Promise<UploadedMediaResult> {
   if (!ALLOWED_ALL_TYPES.has(file.type)) {
     throw new Error("Unsupported file type. Upload JPG, PNG, WebP, AVIF, or PDF.");

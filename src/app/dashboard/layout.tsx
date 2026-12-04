@@ -20,6 +20,8 @@ export default async function DashboardLayout({
     <DashboardShell
       username={auth.profile.username ?? ""}
       displayName={auth.profile.display_name || "Freelancer"}
+      email={auth.user.email}
+      emailVerified={auth.user.emailVerified}
       unreadMessages={unreadCount}
     >
       {children}

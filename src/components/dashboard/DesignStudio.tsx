@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ACCENT_SWATCHES,
@@ -13,6 +13,8 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
+import { useToast } from "@/components/ui/ToastProvider";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import type {
   FontPairingId,
   PortfolioBundle,
@@ -21,11 +23,9 @@ import type {
   WorkGridLayout,
 } from "@/types/folio";
 import {
-  AlertCircle,
   ArrowDown,
   ArrowUp,
   Check,
-  CheckCircle2,
   Eye,
   EyeOff,
   GripVertical,
@@ -43,6 +43,7 @@ interface DesignStudioProps {
 
 export function DesignStudio({ bundle }: DesignStudioProps) {
   const router = useRouter();
+  const toast = useToast();
   const [accent, setAccent] = useState(bundle.profile.accent || "#FF5A36");
   const [font, setFont] = useState<FontPairingId>(
     (bundle.profile.font in FONT_PAIRINGS
@@ -74,9 +75,44 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
     bundle.projects.length === 0
   );
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
-    null
+
+  const serializeDesign = (
+    a: string,
+    f: FontPairingId,
+    m: ThemeMode,
+    sv: boolean,
+    secs: Section[]
+  ) =>
+    JSON.stringify({
+      accent: a,
+      font: f,
+      mode: m,
+      showViews: sv,
+      sections: secs.map((s) => ({
+        type: s.type,
+        visible: s.visible,
+        config: s.config,
+      })),
+    });
+
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    serializeDesign(
+      bundle.profile.accent || "#FF5A36",
+      (bundle.profile.font in FONT_PAIRINGS
+        ? bundle.profile.font
+        : "bricolage-inter") as FontPairingId,
+      bundle.profile.mode,
+      bundle.profile.show_views !== false,
+      initialSections
+    )
   );
+
+  const isDirty = useMemo(
+    () => serializeDesign(accent, font, mode, showViews, sections) !== savedSnapshot,
+    [accent, font, mode, showViews, sections, savedSnapshot]
+  );
+
+  useUnsavedChanges(isDirty);
 
   function moveSection(index: number, delta: -1 | 1) {
     const target = index + delta;
@@ -119,7 +155,6 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
 
   async function handleSave() {
     setSaving(true);
-    setMsg(null);
     try {
       const res = await fetch("/api/design", {
         method: "POST",
@@ -138,14 +173,14 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        setMsg({ type: "err", text: data.error ?? "Failed to save design." });
+        toast.error(data.error ?? "Failed to save design.");
         return;
       }
-      setMsg({ type: "ok", text: "Portfolio layout saved and live!" });
-      setTimeout(() => setMsg(null), 3000);
+      setSavedSnapshot(serializeDesign(accent, font, mode, showViews, sections));
+      toast.success("Portfolio layout saved and live!");
       router.refresh();
     } catch {
-      setMsg({ type: "err", text: "Network error saving design." });
+      toast.error("Network error saving design.");
     } finally {
       setSaving(false);
     }
@@ -177,33 +212,18 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-muted">
-          Arrange sections, switch light or dark Studio Block, and preview desktop and
-          mobile live.
-        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <p className="text-sm text-muted">
+            Arrange sections, switch light or dark Studio Block, and preview desktop and
+            mobile live.
+          </p>
+          {isDirty && <Badge tone="accent">Unsaved changes</Badge>}
+        </div>
         <Button variant="accent" size="lg" onClick={handleSave} disabled={saving}>
           <Save className="h-4 w-4" />
           {saving ? "Saving..." : "Publish changes"}
         </Button>
       </div>
-
-      {msg && (
-        <div
-          role={msg.type === "err" ? "alert" : "status"}
-          className={`flex items-center gap-2 rounded-[14px] border-2 border-ink px-4 py-3 text-sm font-bold ${
-            msg.type === "ok"
-              ? "bg-emerald-200 text-ink"
-              : "bg-red-100 text-red-950"
-          }`}
-        >
-          {msg.type === "ok" ? (
-            <CheckCircle2 className="h-4 w-4" />
-          ) : (
-            <AlertCircle className="h-4 w-4 text-red-700" />
-          )}
-          <span>{msg.text}</span>
-        </div>
-      )}
 
       <div className="grid gap-6 xl:grid-cols-12 items-start">
         <div className="space-y-5 xl:col-span-5">

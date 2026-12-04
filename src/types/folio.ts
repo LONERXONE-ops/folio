@@ -55,6 +55,9 @@ export interface Profile {
   bio: string;
   avatar_url: string | null;
   avatar_public_id?: string | null;
+  cv_url?: string | null;
+  cv_public_id?: string | null;
+  cv_filename?: string;
   location: string;
   profession: ProfessionId | string;
   availability: AvailabilityStatus;

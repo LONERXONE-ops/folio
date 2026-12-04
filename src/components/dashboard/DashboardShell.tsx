@@ -1,26 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { authClient } from "@/lib/auth-client";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { Button } from "@/components/ui/Button";
+import { useToast } from "@/components/ui/ToastProvider";
 import { cn } from "@/lib/utils";
 import {
   Activity,
   BarChart3,
+  Briefcase,
   Check,
   Copy,
   ExternalLink,
+  Eye,
   FolderKanban,
   Inbox,
   LayoutDashboard,
+  MailWarning,
   MoreHorizontal,
   Palette,
   PanelLeftClose,
   PanelLeftOpen,
   Plug,
+  Plus,
+  Send,
   Settings,
+  Sparkles,
   User,
   X,
 } from "lucide-react";
@@ -28,6 +36,8 @@ import {
 interface DashboardShellProps {
   username: string;
   displayName: string;
+  email: string;
+  emailVerified: boolean;
   unreadMessages: number;
   children: React.ReactNode;
 }
@@ -43,13 +53,38 @@ interface NavItem {
 export function DashboardShell({
   username,
   displayName,
+  email,
+  emailVerified,
   unreadMessages,
   children,
 }: DashboardShellProps) {
   const pathname = usePathname();
+  const toast = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
+  const [resendingVerify, setResendingVerify] = useState(false);
+  const quickAddRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!quickAddOpen) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setQuickAddOpen(false);
+    }
+    function onClick(e: MouseEvent) {
+      if (quickAddRef.current && !quickAddRef.current.contains(e.target as Node)) {
+        setQuickAddOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+    };
+  }, [quickAddOpen]);
 
   const navItems: NavItem[] = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "core" },
@@ -72,22 +107,73 @@ export function DashboardShell({
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === "/dashboard" : pathname.startsWith(href);
 
-  const activeItem = navItems.find((item) => isActive(item.href)) ?? navItems[0]!;
+  const activeItem =
+    pathname.startsWith("/dashboard/preview")
+      ? { label: "Visitor Preview" }
+      : navItems.find((item) => isActive(item.href)) ?? navItems[0]!;
 
   async function handleCopyLink() {
     const url = `${window.location.origin}/${username}`;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      toast.success("Portfolio link copied to clipboard!");
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard fallback ignored
+      toast.error("Could not copy link.");
     }
   }
 
+  async function handleResendVerify() {
+    setResendingVerify(true);
+    try {
+      const { error } = await authClient.sendVerificationEmail({
+        email,
+        callbackURL: `${window.location.origin}/dashboard`,
+      });
+      if (error) {
+        toast.error(error.message ?? "Could not send verification email.");
+        return;
+      }
+      toast.success("Verification email sent! Check your inbox.");
+      setVerifyBannerDismissed(true);
+    } catch {
+      toast.error("Network error sending verification email.");
+    } finally {
+      setResendingVerify(false);
+    }
+  }
+
+  const quickActions = [
+    {
+      label: "New project",
+      description: "Publish a case study or piece of work",
+      href: "/dashboard/projects?new=1",
+      icon: FolderKanban,
+    },
+    {
+      label: "Add skill",
+      description: "List a tool or core specialty",
+      href: "/dashboard/profile?tab=skills",
+      icon: Sparkles,
+    },
+    {
+      label: "Add service",
+      description: "Offer a package with a starting price",
+      href: "/dashboard/profile?tab=services",
+      icon: Briefcase,
+    },
+    {
+      label: "New MCP token",
+      description: "Connect Claude or Cursor to your Folio",
+      href: "/dashboard/integrations",
+      icon: Plug,
+    },
+  ];
+
   return (
     <div className="min-h-screen flex flex-col lg:flex-row bg-canvas text-ink">
-      {/* Desktop Collapsible Sidebar (VIXEN Navigation Standard: persistent labels, tooltips + preserved badges when collapsed, 2-channel active cue) */}
+      {/* Desktop Collapsible Sidebar */}
       <aside
         className={cn(
           "hidden lg:flex lg:flex-col lg:sticky lg:top-0 lg:h-screen border-r-2 border-ink bg-surface transition-[width] duration-200 shrink-0",
@@ -165,7 +251,6 @@ export function DashboardShell({
                             </span>
                           )}
                         </Link>
-                        {/* Collapsed hover/focus tooltip */}
                         {collapsed && (
                           <span
                             role="tooltip"
@@ -228,10 +313,10 @@ export function DashboardShell({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top bar (matches active nav label via system.links) */}
+        {/* Calmer top bar with Quick-add, Visitor Preview, and View Live Portfolio */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-ink bg-surface/95 px-4 py-3 backdrop-blur-sm sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <Link href="/dashboard" className="lg:hidden">
+            <Link href="/dashboard" className="lg:hidden" aria-label="Dashboard home">
               <FolioLogo size={32} showWordmark={false} />
             </Link>
             <h1 className="font-heading text-lg sm:text-xl font-extrabold truncate text-ink">
@@ -240,30 +325,112 @@ export function DashboardShell({
           </div>
 
           <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={handleCopyLink}
-              className="hidden sm:inline-flex"
-            >
-              {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Link copied" : `/${username}`}
-            </Button>
+            {/* Quick-add menu */}
+            <div ref={quickAddRef} className="relative">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-expanded={quickAddOpen}
+                aria-haspopup="menu"
+                onClick={() => setQuickAddOpen((o) => !o)}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Quick add</span>
+              </Button>
+
+              {quickAddOpen && (
+                <div
+                  role="menu"
+                  aria-label="Quick add actions"
+                  className="absolute right-0 mt-2 w-64 rounded-[18px] border-2 border-ink bg-surface p-2 shadow-[5px_5px_0_#0A0A0A] z-40"
+                >
+                  {quickActions.map((act) => {
+                    const Icon = act.icon;
+                    return (
+                      <Link
+                        key={act.label}
+                        href={act.href}
+                        role="menuitem"
+                        onClick={() => setQuickAddOpen(false)}
+                        className="flex items-start gap-2.5 rounded-[12px] px-3 py-2.5 text-left transition-colors hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-ink"
+                      >
+                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-2 border-ink bg-accent text-accent-ink">
+                          <Icon className="h-3.5 w-3.5" />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block text-xs font-extrabold text-ink">
+                            {act.label}
+                          </span>
+                          <span className="block text-[11px] text-muted leading-snug">
+                            {act.description}
+                          </span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            <Link href="/dashboard/preview" className="hidden md:inline-block">
+              <Button variant="ghost" size="sm">
+                <Eye className="h-3.5 w-3.5" />
+                Preview
+              </Button>
+            </Link>
+
             <Link href={`/${username}`} target="_blank">
               <Button variant="accent" size="sm">
-                View Folio
+                <span className="hidden sm:inline">View live portfolio</span>
+                <span className="sm:hidden">Live</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Button>
             </Link>
           </div>
         </header>
 
+        {/* Non-blocking Email Verification Banner */}
+        {!emailVerified && !verifyBannerDismissed && (
+          <div className="border-b-2 border-ink bg-amber-100 px-4 py-2.5 sm:px-6">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 text-xs font-bold text-ink">
+              <div className="flex items-center gap-2">
+                <MailWarning className="h-4 w-4 shrink-0" />
+                <span>
+                  Verify <span className="underline">{email}</span> to keep account
+                  recovery and inquiry alerts active.
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  disabled={resendingVerify}
+                  onClick={handleResendVerify}
+                >
+                  <Send className="h-3 w-3" />
+                  {resendingVerify ? "Sending..." : "Resend email"}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setVerifyBannerDismissed(true)}
+                  aria-label="Dismiss verification notice"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-ink/30 hover:bg-amber-200 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <main className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
 
-      {/* Mobile Bottom Tab Bar — spatially stable 5 slots + persistent labels + safe-area clearance (VIXEN 069) */}
+      {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Mobile dashboard navigation"
         className="fixed bottom-0 left-0 right-0 z-30 border-t-2 border-ink bg-surface px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
@@ -343,6 +510,7 @@ export function DashboardShell({
             <div className="grid grid-cols-2 gap-2.5">
               {[
                 { href: "/dashboard/profile", label: "Profile", icon: User },
+                { href: "/dashboard/preview", label: "Preview", icon: Eye },
                 { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
                 { href: "/dashboard/integrations", label: "MCP & AI", icon: Plug },
                 { href: "/dashboard/activity", label: "Activity", icon: Activity },
