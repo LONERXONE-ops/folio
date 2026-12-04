@@ -162,7 +162,7 @@ export default async function DashboardOverviewPage() {
                       <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-700" />
                     ) : (
                       <Circle
-                        className={`h-5 w-5 shrink-0 ${isNext ? "text-accent" : "text-muted"}`}
+                        className={`h-5 w-5 shrink-0 ${isNext ? "text-ink fill-accent" : "text-muted"}`}
                       />
                     )}
                     <span

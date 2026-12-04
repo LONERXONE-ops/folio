@@ -301,7 +301,7 @@ export function ProjectDetailView({
                           style={cardStyle}
                         >
                           <div className="flex items-center gap-3">
-                            <FileText className="h-5 w-5" style={{ color: accent }} />
+                            <FileText className="h-5 w-5" style={{ color: palette.ink }} />
                             <div>
                               <p className="text-sm font-extrabold">
                                 {item.alt_text || "View PDF document"}

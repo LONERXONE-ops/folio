@@ -335,7 +335,7 @@ export function PortfolioView({
                     className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest"
                     style={{ color: palette.muted }}
                   >
-                    <Sparkles className="h-3.5 w-3.5" style={{ color: accent }} />
+                    <Sparkles className="h-3.5 w-3.5" style={{ color: palette.ink }} />
                     Featured Project
                   </h2>
                 </div>
@@ -797,7 +797,7 @@ export function PortfolioView({
                       <div>
                         <Quote
                           className="h-5 w-5 mb-3"
-                          style={{ color: accent }}
+                          style={{ color: palette.ink }}
                           aria-hidden="true"
                         />
                         <p className="text-sm leading-relaxed">

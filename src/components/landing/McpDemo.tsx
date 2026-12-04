@@ -1,0 +1,124 @@
+"use client";
+
+import { useState } from "react";
+import { cn } from "@/lib/utils";
+import { Bot, CheckCircle2, Terminal } from "lucide-react";
+
+interface DemoAction {
+  id: string;
+  label: string;
+  prompt: string;
+  tool: string;
+  args: Record<string, unknown>;
+  result: string;
+  liveOutcome: string;
+}
+
+const MCP_DEMO_ACTIONS: DemoAction[] = [
+  {
+    id: "publish",
+    label: "Publish & feature project",
+    prompt: "Publish my Kora Mobile Checkout draft and feature it at the top.",
+    tool: "publish_project",
+    args: { project_id: "proj_kora_2026", featured: true },
+    result: '{ "status": "published", "featured": true, "logged": "activity_log (mcp)" }',
+    liveOutcome: "Kora Mobile Checkout is now live & pinned as Featured.",
+  },
+  {
+    id: "availability",
+    label: "Update availability",
+    prompt: "I just wrapped a client retainer — set my status to Open to work.",
+    tool: "update_profile",
+    args: { availability: "open", headline: "Available for Q2 product design sprints" },
+    result: '{ "availability": "open", "updated_at": "just now" }',
+    liveOutcome: "Availability badge flipped to Open to work.",
+  },
+  {
+    id: "analytics",
+    label: "Check weekly stats",
+    prompt: "How many people viewed my portfolio this week and where from?",
+    tool: "get_analytics",
+    args: {},
+    result: '{ "viewsLast7Days": 412, "uniqueVisitors": 289, "topReferrer": "x.com" }',
+    liveOutcome: "412 views · 289 unique visitors · #1 referrer x.com",
+  },
+];
+
+export function McpDemo() {
+  const [selectedId, setSelectedId] = useState<string>(MCP_DEMO_ACTIONS[0]!.id);
+  const current =
+    MCP_DEMO_ACTIONS.find((a) => a.id === selectedId) ?? MCP_DEMO_ACTIONS[0]!;
+
+  return (
+    <div className="folio-anchor p-6 sm:p-8 space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-2 rounded-full border border-surface/25 bg-white/10 px-3 py-1 text-xs font-extrabold text-surface">
+          <Bot className="h-3.5 w-3.5 text-accent" />
+          Streamable HTTP · /api/mcp
+        </div>
+        <span className="font-mono text-xs text-surface/80">
+          19 scoped read/write tools
+        </span>
+      </div>
+
+      {/* Prompt selector buttons */}
+      <div className="flex flex-wrap gap-2">
+        {MCP_DEMO_ACTIONS.map((action) => {
+          const active = action.id === current.id;
+          return (
+            <button
+              key={action.id}
+              type="button"
+              onClick={() => setSelectedId(action.id)}
+              className={cn(
+                "rounded-[12px] border-2 px-3.5 py-2 text-xs font-extrabold cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                active
+                  ? "border-accent bg-accent text-accent-ink"
+                  : "border-surface/30 bg-white/5 text-surface hover:bg-white/15"
+              )}
+            >
+              {action.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Simulated MCP exchange */}
+      <div className="grid gap-4 lg:grid-cols-12">
+        <div className="rounded-[16px] border border-surface/20 bg-white/5 p-4 lg:col-span-5">
+          <p className="text-[11px] font-extrabold uppercase tracking-wider text-surface/75">
+            You tell Claude / Cursor
+          </p>
+          <p className="mt-2 text-sm font-semibold text-surface leading-relaxed">
+            &ldquo;{current.prompt}&rdquo;
+          </p>
+          <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-300 px-3 py-2 text-xs font-extrabold text-ink">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            <span>{current.liveOutcome}</span>
+          </div>
+        </div>
+
+        <div className="rounded-[16px] border border-surface/20 bg-black/60 p-4 font-mono text-xs text-surface lg:col-span-7 overflow-x-auto">
+          <div className="mb-2 flex items-center gap-1.5 text-accent font-bold">
+            <Terminal className="h-3.5 w-3.5" />
+            <span>POST /api/mcp → tools/call</span>
+          </div>
+          <pre className="leading-relaxed text-surface/95">
+{JSON.stringify(
+  {
+    jsonrpc: "2.0",
+    method: "tools/call",
+    params: { name: current.tool, arguments: current.args },
+  },
+  null,
+  2
+)}
+          </pre>
+          <div className="mt-3 border-t border-surface/20 pt-2.5 text-emerald-300">
+            → {current.result}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

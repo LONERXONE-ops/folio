@@ -83,7 +83,12 @@ export function ContactForm({
           borderRadius: radius,
         }}
       >
-        <CheckCircle2 className="mx-auto h-8 w-8 mb-2" style={{ color: accent }} />
+        <span
+          className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl"
+          style={{ backgroundColor: accent, color: accentInk }}
+        >
+          <CheckCircle2 className="h-6 w-6" />
+        </span>
         <h3 className="font-heading text-lg font-extrabold" style={{ color: ink }}>
           Message sent!
         </h3>
