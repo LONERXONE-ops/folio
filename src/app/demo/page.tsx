@@ -8,7 +8,20 @@ import type { ThemeMode } from "@/types/folio";
 export const metadata: Metadata = {
   title: "Maya Lin — Live Folio Demo",
   description:
-    "Explore a live interactive Folio Studio Block portfolio with case studies, public views counter, and email contact.",
+    "Explore a live interactive Folio Studio Block portfolio with case studies, tag filters, downloadable CV, public views counter, and email contact.",
+  openGraph: {
+    title: "Maya Lin — Product & Brand Designer | Folio Demo",
+    description:
+      "Interactive Studio Block freelance portfolio demo with case studies, lightbox gallery, and direct email contact.",
+    images: [{ url: "/api/og/demo", width: 1200, height: 630, alt: "Maya Lin — Folio Demo" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Maya Lin — Live Folio Demo",
+    description:
+      "Interactive Studio Block freelance portfolio demo with case studies and email-first buyer contact.",
+    images: ["/api/og/demo"],
+  },
 };
 
 export default async function DemoPortfolioPage({

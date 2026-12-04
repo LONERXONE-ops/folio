@@ -2,9 +2,9 @@
 
 /* ==========================================================================
    FOLIO DESIGN TOKENS (Section 4 + VIXEN Verified Contrast Architecture)
-   - Ink #0A0A0A on Surface #F5F5F2 => 18.2:1 (AAA)
-   - Muted #474742 on Surface #F5F5F2 => 8.4:1 (AAA) / on Canvas #DADADA => 6.4:1 (AA+)
-   - Ink #0A0A0A on Accent #FF5A36 => 5.55:1 (AA PASS; avoids white-on-orange 3.5:1 CF1!)
+   - Ink #0A0A0A on Surface #F5F5F2 => 18.13:1 (AAA)
+   - Muted #474742 on Surface #F5F5F2 => 8.55:1 (AAA) / on Canvas #DADADA => 6.68:1 (AA+)
+   - Ink #0A0A0A on Accent #FF5A36 => 6.38:1 (AA+ PASS; avoids white-on-orange 3.57:1)
    ========================================================================== */
 :root {
   --folio-ink: #0a0a0a;
@@ -61,6 +61,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Crisp universal keyboard focus state */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--folio-ink);
+  outline-offset: 2px;
+}
+
 h1,
 h2,
 h3,
@@ -89,6 +99,21 @@ h4,
   box-shadow: 4px 4px 0 var(--folio-shadow);
 }
 
+/* Tactile hover lift for interactive cards */
+.folio-card-hover {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.folio-card-hover:hover {
+  transform: translate(-2px, -2px);
+}
+
+.folio-card-hover:active {
+  transform: translate(2px, 2px);
+}
+
 /* Subtle tactile stationery dot grid for hero & studio showcase frames */
 .folio-dot-grid {
   background-image: radial-gradient(rgba(10, 10, 10, 0.12) 1px, transparent 1px);
@@ -104,8 +129,10 @@ h4,
   box-shadow: 6px 6px 0 var(--folio-accent);
 }
 
+/* Pressable tactile button sinking into its hard offset shadow */
 .folio-press {
-  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+  transition:
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1),
     background-color 160ms ease;
 }
@@ -120,14 +147,57 @@ h4,
   box-shadow: 1px 1px 0 var(--folio-shadow);
 }
 
+/* Spring toggle switch helper */
+.folio-switch-thumb {
+  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Subtle staggered section entrances */
+@keyframes folioFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.folio-fade-up {
+  animation: folioFadeUp 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.folio-delay-1 {
+  animation-delay: 70ms;
+}
+
+.folio-delay-2 {
+  animation-delay: 140ms;
+}
+
+.folio-delay-3 {
+  animation-delay: 210ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
   .folio-press,
   .folio-press:hover:not(:disabled),
-  .folio-press:active:not(:disabled) {
+  .folio-press:active:not(:disabled),
+  .folio-card-hover,
+  .folio-card-hover:hover,
+  .folio-card-hover:active,
+  .folio-switch-thumb {
     transition: none;
     transform: none;
+  }
+  .folio-fade-up,
+  .folio-delay-1,
+  .folio-delay-2,
+  .folio-delay-3 {
+    animation: none;
   }
 }

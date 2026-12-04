@@ -5,6 +5,7 @@ import { isGoogleAuthEnabled } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Log in",
+  description: "Sign in to your Folio dashboard to manage projects, buyer messages, and MCP tokens.",
 };
 
 export default async function LoginPage({

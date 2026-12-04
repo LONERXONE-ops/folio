@@ -5,6 +5,7 @@ import { isGoogleAuthEnabled } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Sign up",
+  description: "Create your free Folio portfolio and claim your personal freelance link in minutes.",
 };
 
 export default function SignupPage() {

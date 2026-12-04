@@ -13,8 +13,31 @@ import {
   Eye,
   LayoutGrid,
   Mail,
+  Send,
   Sparkles,
+  Upload,
 } from "lucide-react";
+
+const HOW_IT_WORKS = [
+  {
+    step: "01",
+    title: "Upload your best work",
+    body: "Claim your username, drop in projects with covers, galleries, video embeds, PDFs, or a downloadable CV. No template tinkering required.",
+    icon: Upload,
+  },
+  {
+    step: "02",
+    title: "Share one confident link",
+    body: "Send buyers your crisp Studio Block link, QR code, or X card. They browse on phone or desktop and email you directly — zero logins.",
+    icon: Send,
+  },
+  {
+    step: "03",
+    title: "Let your AI keep it fresh",
+    body: "Connect Claude or Cursor with a scoped MCP token to publish new drops, flip your availability, or check weekly views in one sentence.",
+    icon: Bot,
+  },
+];
 
 export default function HomePage() {
   return (
@@ -30,8 +53,11 @@ export default function HomePage() {
             aria-label="Primary navigation"
             className="hidden md:flex items-center gap-6 text-sm font-bold text-ink"
           >
+            <a href="#how-it-works" className="hover:underline underline-offset-4">
+              How it works
+            </a>
             <a href="#showcase" className="hover:underline underline-offset-4">
-              Showcase
+              Live preview
             </a>
             <a href="#features" className="hover:underline underline-offset-4">
               Features
@@ -60,32 +86,32 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-16 space-y-20">
-        {/* HERO — clear offer, ONE dominant CTA, polarity-inverted proof anchor */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-16 space-y-24">
+        {/* HERO — clear 3-part value pitch, ONE dominant CTA, polarity-inverted proof anchor */}
         <section
           aria-label="Hero"
-          className="folio-dot-grid rounded-[28px] border-2 border-ink/15 p-5 sm:p-8 lg:p-10 grid gap-8 lg:grid-cols-12 lg:items-center"
+          className="folio-dot-grid folio-fade-up rounded-[28px] border-2 border-ink/15 p-5 sm:p-8 lg:p-11 grid gap-8 lg:grid-cols-12 lg:items-center"
         >
           <div className="lg:col-span-7 space-y-6">
             <Badge tone="default">
               <Sparkles className="h-3.5 w-3.5 text-ink" />
-              Portfolio platform for freelancers · Built-in MCP
+              Hosted portfolio · One buyer link · Built-in AI MCP
             </Badge>
 
-            <h1 className="font-heading text-4xl sm:text-6xl font-extrabold leading-[1.02] tracking-tight text-ink">
-              The best place to show your freelance work.
+            <h1 className="font-heading text-4xl sm:text-6xl font-extrabold leading-[1.01] tracking-tight text-ink">
+              Show your freelance work. Send one link. Let AI keep it fresh.
             </h1>
 
             <p className="max-w-xl text-base sm:text-lg leading-relaxed text-muted">
-              Publish your projects in Folio&apos;s signature Studio Block layout, send one
-              clean link to buyers, and receive inquiries straight by email — with an
-              optional public views counter and an MCP server for your AI assistant.
+              Folio gives independent designers, developers, writers, and editors a
+              tactile Studio Block portfolio, direct email buyer contact, a toggleable
+              public views strip, and an MCP server your AI assistant can edit for you.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link href="/signup">
                 <Button variant="accent" size="lg">
-                  Build your Folio free
+                  Claim your Folio free
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -107,16 +133,16 @@ export default function HomePage() {
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                Toggleable public views counter
+                19-tool MCP included
               </span>
             </div>
           </div>
 
           {/* Polarity-inverted focal proof card */}
-          <div className="lg:col-span-5">
+          <div className="lg:col-span-5 folio-fade-up folio-delay-1">
             <div className="folio-anchor p-6 space-y-5">
               <div className="flex items-center justify-between text-xs font-bold text-surface/85">
-                <span>What buyers see when they open your link</span>
+                <span>What buyers see when they tap your link</span>
                 <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-accent-ink">
                   Auto OG card
                 </span>
@@ -168,8 +194,55 @@ export default function HomePage() {
           </div>
         </section>
 
+        {/* HOW IT WORKS — 3 crisp Studio Block steps */}
+        <section
+          id="how-it-works"
+          aria-labelledby="how-heading"
+          className="space-y-6 folio-fade-up folio-delay-1"
+        >
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+              How Folio works
+            </p>
+            <h2
+              id="how-heading"
+              className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+            >
+              From blank page to booked out, in three blocks.
+            </h2>
+          </div>
+
+          <div className="grid gap-5 md:grid-cols-3">
+            {HOW_IT_WORKS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <Card key={item.step} className="folio-card-hover flex flex-col justify-between gap-4">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span className="font-mono text-sm font-extrabold text-muted tabular-nums">
+                        STEP {item.step}
+                      </span>
+                    </div>
+                    <h3 className="font-heading text-xl font-extrabold text-ink">
+                      {item.title}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-muted">{item.body}</p>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+
         {/* SIGNATURE STUDIO BLOCK SHOWCASE */}
-        <section id="showcase" aria-labelledby="showcase-heading" className="space-y-6">
+        <section
+          id="showcase"
+          aria-labelledby="showcase-heading"
+          className="space-y-6 folio-fade-up folio-delay-2"
+        >
           <div className="max-w-2xl">
             <h2
               id="showcase-heading"
@@ -179,14 +252,14 @@ export default function HomePage() {
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted">
               Every Folio portfolio uses our crisp Studio Block system so your work is
-              the hero on phones and desktops alike. Switch Light or Dark mode, reorder
-              sections, and toggle your public views counter anytime.
+              the hero on phones and desktops alike. Switch Light or Dark mode, filter
+              projects by tag, and toggle your public views counter anytime.
             </p>
           </div>
           <PortfolioShowcase />
         </section>
 
-        {/* 2x2 DISCIPLINED FEATURE BENTO (VIXEN 112) */}
+        {/* 2x2 DISCIPLINED FEATURE BENTO */}
         <section id="features" aria-labelledby="features-heading" className="space-y-6">
           <h2
             id="features-heading"
@@ -198,28 +271,32 @@ export default function HomePage() {
             {[
               {
                 icon: LayoutGrid,
-                title: "Clean section-based work showcase",
-                body: "Drag to reorder Hero, About, Featured Project, Work Grid (grid, masonry, or list), Skills, Experience, Services, Testimonials, and Contact.",
+                title: "Built to showcase real work",
+                body: "Publish case studies, zoomable image galleries, video embeds, inline PDF decks, and an optional downloadable CV — arranged in grid, masonry, or list view.",
               },
               {
                 icon: Mail,
                 title: "Email-first contact, extensible in Settings",
-                body: "Buyers contact you by email straight from your page without making an account. Want to add a booking link or another channel? Add it anytime in Settings.",
+                body: "Buyers reach you by email straight from your page with zero account friction. Add a booking calendar, LinkedIn, or X DM anytime in Settings.",
               },
               {
                 icon: Eye,
-                title: "Optional public views section",
-                body: "Display a live, cookie-free view count right on your portfolio to build buyer confidence — or switch it off in one click whenever you want.",
+                title: "Optional public views counter",
+                body: "Show a live, cookie-free visit count right on your portfolio to build instant buyer trust — or toggle it off in one click whenever you like.",
               },
               {
                 icon: Bot,
                 title: "Owner MCP + public llms.txt ready",
-                body: "Generate a hashed API token to manage projects from Claude or Cursor, and serve /[username]/llms.txt so buyer AI agents cite your real work.",
+                body: "Generate a hashed API token to edit projects from Claude or Cursor, and serve /[username]/llms.txt so buyer AI agents cite your real work.",
               },
             ].map((feat) => {
               const Icon = feat.icon;
               return (
-                <Card key={feat.title} compact className="flex items-start gap-4">
+                <Card
+                  key={feat.title}
+                  compact
+                  className="folio-card-hover flex items-start gap-4"
+                >
                   <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink">
                     <Icon className="h-5 w-5" />
                   </div>
@@ -237,7 +314,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* INTERACTIVE MCP DEMO */}
+        {/* INTERACTIVE MCP CONVERSATION + LIVE PROTOCOL DEMO */}
         <section id="mcp" aria-labelledby="mcp-heading" className="space-y-6">
           <div className="max-w-2xl">
             <h2
@@ -247,9 +324,9 @@ export default function HomePage() {
               An MCP server that actually edits your portfolio.
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted">
-              Just shipped a project? Tell your AI assistant to publish it, upload its
-              cover, update your bio, or read your buyer inbox. Every MCP action is
-              scoped, rate-limited, and logged.
+              Just shipped a project? Tell your AI assistant to publish it, update your
+              headline, or check your weekly views. Every action is scoped to your
+              account, rate-limited, and logged.
             </p>
           </div>
           <McpDemo />
@@ -258,13 +335,13 @@ export default function HomePage() {
         {/* FINAL CTA */}
         <section aria-label="Get started">
           <Card className="flex flex-col items-center text-center py-12 px-6">
-            <SmileMotif size={72} className="mb-4" />
+            <SmileMotif size={76} className="mb-4" />
             <h2 className="font-heading text-3xl sm:text-4xl font-extrabold text-ink max-w-xl">
               Your work deserves a sharper home.
             </h2>
             <p className="mt-2 max-w-md text-sm sm:text-base text-muted">
-              Claim your username now and go from signup to a live, buyer-ready portfolio
-              in under 5 minutes.
+              Claim your username now and go from signup to a live, phone-ready
+              portfolio in under 5 minutes.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link href="/signup">
@@ -289,9 +366,15 @@ export default function HomePage() {
             <FolioLogo size={26} />
             <span>Built by LONERXONE</span>
           </div>
-          <div className="flex items-center gap-5">
+          <div className="flex flex-wrap items-center gap-5">
             <Link href="/demo" className="text-ink hover:underline">
               Demo
+            </Link>
+            <Link href="/terms" className="text-ink hover:underline">
+              Terms
+            </Link>
+            <Link href="/privacy" className="text-ink hover:underline">
+              Privacy
             </Link>
             <Link href="/login" className="text-ink hover:underline">
               Log in
