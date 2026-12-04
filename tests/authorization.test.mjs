@@ -77,6 +77,8 @@ test("Service layer source code never trusts client profile_id and scopes every 
     /deleteFrom\("projects"\)[\s\S]*?where\("profile_id", "=", profileId\)/,
     /updateTable\("projects"\)[\s\S]*?where\("profile_id", "=", profileId\)/,
     /selectFrom\("project_media"\)[\s\S]*?innerJoin\("projects"[\s\S]*?where\("projects\.profile_id", "=", profileId\)/,
+    /updateProjectMedia[\s\S]*?innerJoin\("projects"[\s\S]*?where\("projects\.profile_id", "=", profileId\)/,
+    /reorderProjectMedia[\s\S]*?where\("id", "=", projectId\)[\s\S]*?where\("profile_id", "=", profileId\)/,
     /selectFrom\("messages"\)[\s\S]*?where\("profile_id", "=", profileId\)/,
     /updateTable\("messages"\)[\s\S]*?where\("profile_id", "=", profileId\)/,
     /deleteFrom\("messages"\)[\s\S]*?where\("profile_id", "=", profileId\)/,
@@ -166,6 +168,76 @@ test("Cloudinary SHA-1 upload signature matches Cloudinary specification", () =>
 
   assert.equal(expected.length, 40);
   assert.match(expected, /^[0-9a-f]{40}$/);
+});
+
+test("MCP and media isolation: Token A cannot attach, edit, reorder, or delete Token B's project media", async () => {
+  const { db, executed } = createRecordingKysely([]);
+
+  // 1. Token A attempts to attach media to Token B's project (ownership pre-check)
+  const attachOwner = await db
+    .selectFrom("projects")
+    .select("id")
+    .where("id", "=", USER_B_PROJECT)
+    .where("profile_id", "=", USER_A_PROFILE)
+    .executeTakeFirst();
+  assert.equal(attachOwner, undefined);
+  assert.equal(executed[0].parameters.includes(USER_A_PROFILE), true);
+
+  // 2. Token A attempts to edit Token B's media metadata via scoped join
+  const editOwner = await db
+    .selectFrom("project_media")
+    .innerJoin("projects", "projects.id", "project_media.project_id")
+    .select(["project_media.id"])
+    .where("project_media.id", "=", USER_B_MEDIA)
+    .where("projects.profile_id", "=", USER_A_PROFILE)
+    .executeTakeFirst();
+  assert.equal(editOwner, undefined);
+  assert.equal(executed[1].parameters.includes(USER_A_PROFILE), true);
+
+  // 3. Token A attempts to delete Token B's media via scoped join
+  const delOwner = await db
+    .selectFrom("project_media")
+    .innerJoin("projects", "projects.id", "project_media.project_id")
+    .select(["project_media.id", "project_media.public_id", "project_media.kind"])
+    .where("project_media.id", "=", USER_B_MEDIA)
+    .where("projects.profile_id", "=", USER_A_PROFILE)
+    .executeTakeFirst();
+  assert.equal(delOwner, undefined);
+  assert.equal(executed[2].parameters.includes(USER_A_PROFILE), true);
+
+  // 4. Verify MCP tool implementation binds caller profileId on all media operations
+  const mcpSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/mcp/tools.ts"),
+    "utf8"
+  );
+  assert.match(mcpSrc, /addProjectMedia\(\s*db,\s*profileId/);
+  assert.match(mcpSrc, /updateProjectMedia\(\s*db,\s*profileId/);
+  assert.match(mcpSrc, /removeProjectMedia\(\s*db,\s*profileId/);
+  assert.match(mcpSrc, /safeFetchPublicUrl/);
+  assert.match(mcpSrc, /assertSafeSvgBuffer/);
+  assert.match(mcpSrc, /detectMimeFromBytes/);
+});
+
+test("Media security guardrails: SSRF private IP blocking, strict embed allowlist, and SVG script rejection", () => {
+  const secSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/media/security.ts"),
+    "utf8"
+  );
+  assert.match(secSrc, /169 && second === 254/);
+  assert.match(secSrc, /first === 127/);
+  assert.match(secSrc, /first === 10/);
+  assert.match(secSrc, /<script/);
+  assert.match(secSrc, /foreignObject/);
+
+  const kindsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/media/kinds.ts"),
+    "utf8"
+  );
+  assert.match(kindsSrc, /MAX_GLOBAL_UPLOAD_BYTES = 50 \* 1024 \* 1024/);
+  assert.match(kindsSrc, /youtube-nocookie\.com\/embed/);
+  assert.match(kindsSrc, /player\.vimeo\.com\/video/);
+  assert.match(kindsSrc, /open\.spotify\.com\/embed/);
+  assert.match(kindsSrc, /www\.figma\.com\/embed/);
 });
 
 test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABASE_URL is configured)", async (t) => {

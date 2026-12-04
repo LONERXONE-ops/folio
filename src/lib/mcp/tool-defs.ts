@@ -31,12 +31,43 @@ export const MCP_TOOLS: McpToolDef[] = [
         status: { type: "string", enum: ["draft", "published"] },
         featured: { type: "boolean" },
         visibility: { type: "string", enum: ["public", "unlisted", "password"] },
+        media: {
+          type: "array",
+          description:
+            "Optional array of media items (image, video, audio, pdf, model3d, lottie, embed, code, link, file) to attach to the new project.",
+          items: {
+            type: "object",
+            properties: {
+              kind: {
+                type: "string",
+                enum: [
+                  "image",
+                  "video",
+                  "audio",
+                  "pdf",
+                  "model3d",
+                  "lottie",
+                  "embed",
+                  "code",
+                  "link",
+                  "file",
+                ],
+              },
+              url: { type: "string" },
+              alt_text: { type: "string" },
+              caption: { type: "string" },
+              poster_url: { type: "string" },
+              transcript: { type: "string" },
+              metadata: { type: "object" },
+            },
+          },
+        },
       },
     },
   },
   {
     name: "update_project",
-    description: "Update fields on an existing project owned by the freelancer.",
+    description: "Update fields on an existing project owned by the freelancer, and optionally attach new media items.",
     inputSchema: {
       type: "object",
       required: ["project_id"],
@@ -53,6 +84,36 @@ export const MCP_TOOLS: McpToolDef[] = [
         external_url: { type: "string" },
         featured: { type: "boolean" },
         visibility: { type: "string", enum: ["public", "unlisted", "password"] },
+        media: {
+          type: "array",
+          description: "Optional new media items to append to this project.",
+          items: {
+            type: "object",
+            properties: {
+              kind: {
+                type: "string",
+                enum: [
+                  "image",
+                  "video",
+                  "audio",
+                  "pdf",
+                  "model3d",
+                  "lottie",
+                  "embed",
+                  "code",
+                  "link",
+                  "file",
+                ],
+              },
+              url: { type: "string" },
+              alt_text: { type: "string" },
+              caption: { type: "string" },
+              poster_url: { type: "string" },
+              transcript: { type: "string" },
+              metadata: { type: "object" },
+            },
+          },
+        },
       },
     },
   },
@@ -105,16 +166,63 @@ export const MCP_TOOLS: McpToolDef[] = [
   {
     name: "upload_media_from_url",
     description:
-      "Fetch an image or PDF from a public HTTPS URL server-side (max 5 MB), upload it to Cloudinary under the user's folder, and optionally attach it to a project.",
+      "Fetch media (image, GIF, SVG, video, audio, PDF, GLB, Lottie, ZIP/files up to 50 MB) from a public HTTPS URL with SSRF & MIME validation and upload to Cloudinary, OR attach an allowlisted embed URL (YouTube, Vimeo, Loom, Spotify, SoundCloud, Figma, CodePen, Behance, Google Slides) directly to a project.",
     inputSchema: {
       type: "object",
       required: ["url"],
       properties: {
         url: { type: "string" },
+        kind: {
+          type: "string",
+          enum: [
+            "image",
+            "video",
+            "audio",
+            "pdf",
+            "model3d",
+            "lottie",
+            "embed",
+            "code",
+            "link",
+            "file",
+          ],
+        },
         project_id: { type: "string" },
         as_cover: { type: "boolean" },
         alt_text: { type: "string" },
         caption: { type: "string" },
+        poster_url: { type: "string" },
+        transcript: { type: "string" },
+        metadata: { type: "object" },
+      },
+    },
+  },
+  {
+    name: "update_project_media",
+    description:
+      "Update caption, alt_text, poster_url, transcript, or metadata on an existing project media item owned by the freelancer.",
+    inputSchema: {
+      type: "object",
+      required: ["media_id"],
+      properties: {
+        media_id: { type: "string" },
+        alt_text: { type: "string" },
+        caption: { type: "string" },
+        poster_url: { type: "string" },
+        transcript: { type: "string" },
+        metadata: { type: "object" },
+      },
+    },
+  },
+  {
+    name: "remove_project_media",
+    description:
+      "Remove a media item from a project owned by the freelancer and delete its Cloudinary asset.",
+    inputSchema: {
+      type: "object",
+      required: ["media_id"],
+      properties: {
+        media_id: { type: "string" },
       },
     },
   },

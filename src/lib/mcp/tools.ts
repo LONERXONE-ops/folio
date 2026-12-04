@@ -10,6 +10,7 @@ import {
   getAnalyticsSummary,
   getPortfolioBundleByProfileId,
   listMessages,
+  removeProjectMedia,
   removeSkill,
   reorderProjects,
   reorderSections,
@@ -17,13 +18,31 @@ import {
   updateExperience,
   updateProfile,
   updateProject,
+  updateProjectMedia,
 } from "@/lib/services/portfolio";
 import { logActivity } from "@/lib/services/activity";
 import { uploadBufferToCloudinary } from "@/lib/cloudinary";
+import {
+  detectKindFromFile,
+  getCloudinaryResourceType,
+  KIND_SIZE_LIMITS,
+  MAX_GLOBAL_UPLOAD_BYTES,
+  parseEmbedUrl,
+} from "@/lib/media/kinds";
+import {
+  assertSafeSvgBuffer,
+  detectMimeFromBytes,
+  safeFetchPublicUrl,
+} from "@/lib/media/security";
+import {
+  projectMediaInputSchema,
+  projectMediaUpdateSchema,
+} from "@/lib/validation";
 import type {
   AvailabilityStatus,
   FontPairingId,
-  MediaType,
+  MediaKind,
+  ProjectMediaMetadata,
   SectionType,
   SkillLevel,
   ThemeId,
@@ -71,9 +90,34 @@ export async function executeMcpTool(
         },
         "mcp"
       );
-      return res.error
-        ? { ok: false, error: res.error }
-        : { ok: true, data: res.project };
+      if (res.error || !res.project) {
+        return { ok: false, error: res.error ?? "Failed to create project" };
+      }
+
+      if (Array.isArray(args.media) && args.media.length > 0) {
+        for (const rawItem of args.media.slice(0, 20)) {
+          const parsedItem = projectMediaInputSchema.safeParse(rawItem);
+          if (!parsedItem.success) {
+            return {
+              ok: false,
+              error: `Invalid media item: ${parsedItem.error.issues[0]?.message ?? "invalid"}`,
+            };
+          }
+          const mRes = await addProjectMedia(
+            db,
+            profileId,
+            res.project.id,
+            {
+              ...parsedItem.data,
+              metadata: (parsedItem.data.metadata ?? {}) as ProjectMediaMetadata,
+            },
+            "mcp"
+          );
+          if (mRes.error) return { ok: false, error: mRes.error };
+        }
+      }
+
+      return { ok: true, data: res.project };
     }
 
     case "update_project": {
@@ -101,9 +145,34 @@ export async function executeMcpTool(
         },
         "mcp"
       );
-      return res.error
-        ? { ok: false, error: res.error }
-        : { ok: true, data: res.project };
+      if (res.error || !res.project) {
+        return { ok: false, error: res.error ?? "Project not found" };
+      }
+
+      if (Array.isArray(args.media) && args.media.length > 0) {
+        for (const rawItem of args.media.slice(0, 20)) {
+          const parsedItem = projectMediaInputSchema.safeParse(rawItem);
+          if (!parsedItem.success) {
+            return {
+              ok: false,
+              error: `Invalid media item: ${parsedItem.error.issues[0]?.message ?? "invalid"}`,
+            };
+          }
+          const mRes = await addProjectMedia(
+            db,
+            profileId,
+            projectId,
+            {
+              ...parsedItem.data,
+              metadata: (parsedItem.data.metadata ?? {}) as ProjectMediaMetadata,
+            },
+            "mcp"
+          );
+          if (mRes.error) return { ok: false, error: mRes.error };
+        }
+      }
+
+      return { ok: true, data: res.project };
     }
 
     case "delete_project": {
@@ -171,33 +240,131 @@ export async function executeMcpTool(
 
     case "upload_media_from_url": {
       const sourceUrl = String(args.url ?? "").trim();
-      if (!sourceUrl.startsWith("https://")) {
-        return { ok: false, error: "Only public https:// URLs are allowed." };
+      const projectId = args.project_id ? String(args.project_id) : null;
+      const requestedKind = args.kind ? (String(args.kind) as MediaKind) : null;
+      const metadata =
+        args.metadata && typeof args.metadata === "object"
+          ? (args.metadata as ProjectMediaMetadata)
+          : {};
+
+      // Allowlisted embeds attach directly without downloading remote HTML
+      const parsedEmbed = parseEmbedUrl(sourceUrl);
+      if (parsedEmbed || requestedKind === "embed") {
+        if (!parsedEmbed) {
+          return {
+            ok: false,
+            error:
+              "Unsupported embed provider URL. Supported: YouTube, Vimeo, Loom, Spotify, SoundCloud, Figma, CodePen, Behance, Google Slides.",
+          };
+        }
+        if (!projectId) {
+          return { ok: true, data: parsedEmbed };
+        }
+        const mediaRes = await addProjectMedia(
+          db,
+          profileId,
+          projectId,
+          {
+            kind: "embed",
+            type: "embed",
+            provider: parsedEmbed.provider,
+            embed_id: parsedEmbed.embedId,
+            url: sourceUrl,
+            poster_url: args.poster_url
+              ? String(args.poster_url)
+              : parsedEmbed.posterUrl ?? null,
+            alt_text: args.alt_text ? String(args.alt_text) : "",
+            caption: args.caption ? String(args.caption) : "",
+            transcript: args.transcript ? String(args.transcript) : "",
+            metadata,
+          },
+          "mcp"
+        );
+        return mediaRes.error
+          ? { ok: false, error: mediaRes.error }
+          : { ok: true, data: mediaRes.media };
       }
 
-      const fetched = await fetch(sourceUrl);
-      if (!fetched.ok) {
-        return { ok: false, error: `Could not fetch URL (${fetched.status})` };
+      // Direct link / code items don't require Cloudinary upload
+      if (requestedKind === "link" || requestedKind === "code") {
+        if (!projectId) {
+          return { ok: false, error: "project_id is required for link or code items." };
+        }
+        const parsedItem = projectMediaInputSchema.safeParse({
+          kind: requestedKind,
+          type: requestedKind,
+          url: sourceUrl,
+          alt_text: args.alt_text ? String(args.alt_text) : "",
+          caption: args.caption ? String(args.caption) : "",
+          poster_url: args.poster_url ? String(args.poster_url) : null,
+          metadata,
+        });
+        if (!parsedItem.success) {
+          return {
+            ok: false,
+            error: parsedItem.error.issues[0]?.message ?? "Invalid media input.",
+          };
+        }
+        const mediaRes = await addProjectMedia(
+          db,
+          profileId,
+          projectId,
+          {
+            ...parsedItem.data,
+            metadata: (parsedItem.data.metadata ?? {}) as ProjectMediaMetadata,
+          },
+          "mcp"
+        );
+        return mediaRes.error
+          ? { ok: false, error: mediaRes.error }
+          : { ok: true, data: mediaRes.media };
       }
 
-      const contentType = fetched.headers.get("content-type")?.split(";")[0] ?? "";
-      const allowed = new Set([
-        "image/jpeg",
-        "image/png",
-        "image/webp",
-        "image/avif",
-        "application/pdf",
-      ]);
-      if (!allowed.has(contentType)) {
+      // SSRF-protected fetch with byte-sniffing MIME check & 50 MB hard cap
+      let fetched: { url: string; contentType: string; buffer: Uint8Array };
+      try {
+        fetched = await safeFetchPublicUrl(sourceUrl, {
+          timeoutMs: 15000,
+          maxBytes: MAX_GLOBAL_UPLOAD_BYTES,
+        });
+      } catch (err) {
         return {
           ok: false,
-          error: `Unsupported content type: ${contentType || "unknown"}`,
+          error: err instanceof Error ? err.message : "Could not fetch remote URL.",
         };
       }
 
-      const buffer = await fetched.arrayBuffer();
-      if (buffer.byteLength > 5 * 1024 * 1024) {
-        return { ok: false, error: "Remote file exceeds 5 MB limit." };
+      const fileName = sourceUrl.split("/").pop()?.split("?")[0] ?? "";
+      const sniffedMime =
+        detectMimeFromBytes(fetched.buffer, fetched.contentType, fileName) ??
+        fetched.contentType;
+
+      if (!sniffedMime) {
+        return { ok: false, error: "Could not determine file MIME type." };
+      }
+
+      if (sniffedMime === "image/svg+xml") {
+        try {
+          assertSafeSvgBuffer(fetched.buffer);
+        } catch (err) {
+          return {
+            ok: false,
+            error: err instanceof Error ? err.message : "Unsafe SVG rejected.",
+          };
+        }
+      }
+
+      const resolvedKind: MediaKind =
+        requestedKind ?? detectKindFromFile(fileName, sniffedMime);
+      const kindLimit = Math.min(
+        KIND_SIZE_LIMITS[resolvedKind] || MAX_GLOBAL_UPLOAD_BYTES,
+        MAX_GLOBAL_UPLOAD_BYTES
+      );
+      if (fetched.buffer.byteLength > kindLimit) {
+        return {
+          ok: false,
+          error: `Remote file exceeds the size limit for ${resolvedKind}.`,
+        };
       }
 
       let uploaded: {
@@ -205,13 +372,16 @@ export async function executeMcpTool(
         public_id: string;
         width: number | null;
         height: number | null;
+        duration?: number | null;
+        bytes?: number | null;
       };
       try {
         uploaded = await uploadBufferToCloudinary({
           profileId,
           folder: args.as_cover === true ? "covers" : "mcp",
-          buffer,
-          contentType,
+          buffer: fetched.buffer,
+          contentType: sniffedMime,
+          resourceType: getCloudinaryResourceType(resolvedKind),
         });
       } catch (err) {
         return {
@@ -220,9 +390,8 @@ export async function executeMcpTool(
         };
       }
 
-      const projectId = args.project_id ? String(args.project_id) : null;
       if (projectId) {
-        if (args.as_cover === true && contentType !== "application/pdf") {
+        if (args.as_cover === true && resolvedKind === "image") {
           const updateRes = await updateProject(
             db,
             profileId,
@@ -236,20 +405,30 @@ export async function executeMcpTool(
           );
           if (updateRes.error) return { ok: false, error: updateRes.error };
         } else {
-          const mediaType: MediaType =
-            contentType === "application/pdf" ? "pdf" : "image";
+          const altText =
+            (args.alt_text ? String(args.alt_text).trim() : "") ||
+            fileName ||
+            resolvedKind;
           const mediaRes = await addProjectMedia(
             db,
             profileId,
             projectId,
             {
-              type: mediaType,
+              kind: resolvedKind,
+              type: resolvedKind,
+              provider: "cloudinary",
               url: uploaded.url,
               public_id: uploaded.public_id,
+              poster_url: args.poster_url ? String(args.poster_url) : null,
+              duration_seconds: uploaded.duration ?? null,
               width: uploaded.width,
               height: uploaded.height,
-              alt_text: args.alt_text ? String(args.alt_text) : "",
+              size_bytes: uploaded.bytes ?? fetched.buffer.byteLength,
+              mime_type: sniffedMime,
+              alt_text: altText,
               caption: args.caption ? String(args.caption) : "",
+              transcript: args.transcript ? String(args.transcript) : "",
+              metadata,
             },
             "mcp"
           );
@@ -260,10 +439,54 @@ export async function executeMcpTool(
       await logActivity(db, profileId, "mcp", "media.uploaded_from_url", {
         url: uploaded.url,
         public_id: uploaded.public_id,
+        kind: resolvedKind,
         projectId,
       });
 
-      return { ok: true, data: uploaded };
+      return { ok: true, data: { ...uploaded, kind: resolvedKind, mime_type: sniffedMime } };
+    }
+
+    case "update_project_media": {
+      const mediaId = String(args.media_id ?? "").trim();
+      if (!mediaId) return { ok: false, error: "media_id is required" };
+      const parsed = projectMediaUpdateSchema.safeParse({
+        alt_text: args.alt_text !== undefined ? String(args.alt_text) : undefined,
+        caption: args.caption !== undefined ? String(args.caption) : undefined,
+        poster_url: args.poster_url !== undefined ? String(args.poster_url) : undefined,
+        transcript: args.transcript !== undefined ? String(args.transcript) : undefined,
+        metadata:
+          args.metadata && typeof args.metadata === "object"
+            ? args.metadata
+            : undefined,
+      });
+      if (!parsed.success) {
+        return {
+          ok: false,
+          error: parsed.error.issues[0]?.message ?? "Invalid media update",
+        };
+      }
+      const res = await updateProjectMedia(
+        db,
+        profileId,
+        mediaId,
+        {
+          ...parsed.data,
+          metadata: parsed.data.metadata as ProjectMediaMetadata | undefined,
+        },
+        "mcp"
+      );
+      return res.error
+        ? { ok: false, error: res.error }
+        : { ok: true, data: res.media };
+    }
+
+    case "remove_project_media": {
+      const mediaId = String(args.media_id ?? "").trim();
+      if (!mediaId) return { ok: false, error: "media_id is required" };
+      const res = await removeProjectMedia(db, profileId, mediaId, "mcp");
+      return res.success
+        ? { ok: true, data: { removed: true, media_id: mediaId } }
+        : { ok: false, error: res.error ?? "Media item not found" };
     }
 
     case "update_profile": {
