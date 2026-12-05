@@ -32,6 +32,20 @@ export function getSiteUrl(): string {
   return "http://localhost:3000";
 }
 
+/**
+ * Display host prefix derived from NEXT_PUBLIC_SITE_URL (e.g. "localhost:3000/"
+ * in dev or "folio.site/" in production), never hardcoded.
+ */
+export function getSiteHost(): string {
+  const url = getSiteUrl();
+  try {
+    const parsed = new URL(url);
+    return `${parsed.host}/`;
+  } catch {
+    return `${url.replace(/^https?:\/\//, "").replace(/\/+$/, "")}/`;
+  }
+}
+
 export function formatRelativeTime(isoDate: string): string {
   const diffMs = Date.now() - new Date(isoDate).getTime();
   const sec = Math.floor(diffMs / 1000);

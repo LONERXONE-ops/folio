@@ -1,19 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
-import { Input, Label } from "@/components/ui/FormFields";
+import { Input, Label, PrefixedInput } from "@/components/ui/FormFields";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { getSiteHost } from "@/lib/utils";
 import type { ExtraContact } from "@/types/folio";
 import {
+  AlertCircle,
   CheckCircle2,
   Eye,
   KeyRound,
+  Loader2,
   LogOut,
   Mail,
   MailCheck,
@@ -48,6 +51,52 @@ export function SettingsManager({
   const toast = useToast();
 
   const [username, setUsername] = useState(initialUsername);
+  const [usernameStatus, setUsernameStatus] = useState<
+    "current" | "idle" | "checking" | "available" | "taken"
+  >("current");
+  const [usernameMsg, setUsernameMsg] = useState<string | null>(null);
+  const siteHost = getSiteHost();
+
+  useEffect(() => {
+    const clean = username.trim().toLowerCase();
+    if (clean === initialUsername.trim().toLowerCase()) {
+      setUsernameStatus("current");
+      setUsernameMsg(null);
+      return;
+    }
+    if (clean.length < 3) {
+      setUsernameStatus("idle");
+      setUsernameMsg("Username must be at least 3 characters.");
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setUsernameStatus("checking");
+      try {
+        const res = await fetch(
+          `/api/username/check?username=${encodeURIComponent(clean)}`,
+          { signal: controller.signal }
+        );
+        const data = (await res.json()) as {
+          available: boolean;
+          reason?: string | null;
+        };
+        if (data.available) {
+          setUsernameStatus("available");
+          setUsernameMsg(`${siteHost}${clean} is available.`);
+        } else {
+          setUsernameStatus("taken");
+          setUsernameMsg(data.reason ?? "That username is already taken.");
+        }
+      } catch {
+        // Ignore abort
+      }
+    }, 280);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [username, initialUsername, siteHost]);
   const [contactEmail, setContactEmail] = useState(initialContactEmail || email);
   const [contactFormEnabled, setContactFormEnabled] = useState(
     initialContactFormEnabled
@@ -311,24 +360,54 @@ export function SettingsManager({
             </Badge>
           </div>
 
-          <div>
+          <div className="space-y-2.5">
             <Label htmlFor="set-username">Username</Label>
-            <div className="flex items-stretch">
-              <span className="inline-flex items-center rounded-l-[14px] border-2 border-r-0 border-ink bg-surface-alt px-3 text-sm font-bold text-muted">
-                folio /
-              </span>
-              <Input
-                id="set-username"
-                value={username}
-                onChange={(e) =>
-                  setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
-                }
-                className="rounded-l-none"
-                required
-              />
-            </div>
-            <p className="mt-1 text-xs text-muted">
-              Changing your username updates your public portfolio URL right away.
+            <PrefixedInput
+              id="set-username"
+              prefix={siteHost}
+              value={username}
+              onChange={(e) =>
+                setUsername(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))
+              }
+              aria-describedby="set-username-status set-username-warning"
+              maxLength={30}
+              required
+            />
+            {usernameStatus !== "current" && (
+              <div
+                id="set-username-status"
+                aria-live="polite"
+                className="flex items-center gap-2 text-xs font-semibold leading-relaxed"
+              >
+                {usernameStatus === "checking" && (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />
+                    <span className="text-muted">Checking availability...</span>
+                  </>
+                )}
+                {usernameStatus === "available" && (
+                  <>
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                    <span className="text-emerald-800 break-all">{usernameMsg}</span>
+                  </>
+                )}
+                {usernameStatus === "taken" && (
+                  <>
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-700" />
+                    <span className="text-red-800">{usernameMsg}</span>
+                  </>
+                )}
+                {usernameStatus === "idle" && usernameMsg && (
+                  <span className="text-muted">{usernameMsg}</span>
+                )}
+              </div>
+            )}
+            <p
+              id="set-username-warning"
+              className="text-xs leading-relaxed text-muted max-w-[65ch]"
+            >
+              Changing your username updates your public portfolio URL right away. Old
+              links will stop resolving until you share the new address.
             </p>
           </div>
         </Card>

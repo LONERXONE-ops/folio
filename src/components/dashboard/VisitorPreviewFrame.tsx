@@ -18,72 +18,84 @@ interface VisitorPreviewFrameProps {
   bundle: PortfolioBundle;
 }
 
+/**
+ * Dashboard Visitor Preview Frame:
+ * - Owns ONE clean border radius with overflow-hidden so no double corners or
+ *   background bleed ever appear.
+ * - Portfolio renders edge-to-edge inside the frame without nested rounded wrappers.
+ */
 export function VisitorPreviewFrame({ bundle }: VisitorPreviewFrameProps) {
   const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const username = bundle.profile.username ?? "";
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div className="folio-card-sm flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-accent px-3 py-1 text-xs font-extrabold text-accent-ink">
-            <Eye className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-3 min-w-0">
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-accent px-3.5 py-1 text-xs font-extrabold whitespace-nowrap text-accent-ink">
+            <Eye className="h-3.5 w-3.5 shrink-0" />
             Visitor preview
           </span>
-          <span className="hidden sm:inline text-xs font-semibold text-muted truncate">
+          <span
+            title={`Showing published projects exactly as buyers see /${username}`}
+            className="hidden sm:inline text-xs font-semibold text-muted truncate"
+          >
             Showing published projects exactly as buyers see /{username}
           </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-[12px] border-2 border-ink bg-canvas p-0.5">
+          <div className="inline-flex rounded-[14px] border-2 border-ink bg-canvas p-1 gap-1">
             <button
               type="button"
               onClick={() => setViewport("desktop")}
+              aria-pressed={viewport === "desktop"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors",
+                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
                 viewport === "desktop"
                   ? "bg-ink text-surface"
                   : "text-ink hover:bg-surface"
               )}
             >
-              <Monitor className="h-3.5 w-3.5" />
+              <Monitor className="h-3.5 w-3.5 shrink-0" />
               Desktop
             </button>
             <button
               type="button"
               onClick={() => setViewport("mobile")}
+              aria-pressed={viewport === "mobile"}
               className={cn(
-                "inline-flex items-center gap-1 rounded-[9px] px-2.5 py-1 text-xs font-bold cursor-pointer transition-colors",
+                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
                 viewport === "mobile"
                   ? "bg-ink text-surface"
                   : "text-ink hover:bg-surface"
               )}
             >
-              <Smartphone className="h-3.5 w-3.5" />
+              <Smartphone className="h-3.5 w-3.5 shrink-0" />
               375px
             </button>
           </div>
 
           <Link href="/dashboard">
             <Button variant="secondary" size="sm">
-              <ArrowLeft className="h-3.5 w-3.5" />
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
               Dashboard
             </Button>
           </Link>
           <Link href={`/${username}`} target="_blank">
             <Button variant="accent" size="sm">
               Open live
-              <ExternalLink className="h-3.5 w-3.5" />
+              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
             </Button>
           </Link>
         </div>
       </div>
 
-      <div className="flex justify-center rounded-[24px] border-2 border-ink bg-canvas/80 p-3 sm:p-4">
+      {/* Single-radius clipping viewport frame (zero double rounded corners) */}
+      <div className="flex justify-center">
         <div
           className={cn(
-            "w-full overflow-hidden rounded-[20px] border-2 border-ink shadow-[6px_6px_0_#0A0A0A] transition-all",
+            "w-full overflow-hidden rounded-[22px] border-2 border-ink shadow-[6px_6px_0_#0A0A0A] isolate transition-[max-width] duration-200",
             viewport === "mobile" ? "max-w-[375px]" : "max-w-full"
           )}
         >

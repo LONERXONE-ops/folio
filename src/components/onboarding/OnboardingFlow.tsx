@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Input, Label } from "@/components/ui/FormFields";
+import { Input, Label, PrefixedInput } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
 import { PROFESSIONS, STUDIO_THEME } from "@/lib/constants";
 import type { ProfessionId, ThemeMode } from "@/types/folio";
@@ -21,7 +21,7 @@ import {
   Sparkles,
   Sun,
 } from "lucide-react";
-import { cn, getContrastInk } from "@/lib/utils";
+import { cn, getContrastInk, getSiteHost } from "@/lib/utils";
 
 interface OnboardingFlowProps {
   initialName: string;
@@ -33,6 +33,7 @@ export function OnboardingFlow({
   initialUsername,
 }: OnboardingFlowProps) {
   const router = useRouter();
+  const siteHost = getSiteHost();
   const [step, setStep] = useState<1 | 2>(1);
   const [displayName, setDisplayName] = useState(initialName);
   const [username, setUsername] = useState(initialUsername);
@@ -69,7 +70,7 @@ export function OnboardingFlow({
         };
         if (data.available) {
           setUsernameStatus("available");
-          setUsernameMsg(`folio.site/${clean} is yours!`);
+          setUsernameMsg(`${siteHost}${clean} is yours!`);
         } else {
           setUsernameStatus("taken");
           setUsernameMsg(data.reason ?? "That username is not available.");
@@ -83,7 +84,7 @@ export function OnboardingFlow({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [username]);
+  }, [username, siteHost]);
 
   async function handleFinish() {
     setError(null);
@@ -192,45 +193,41 @@ export function OnboardingFlow({
                   />
                 </div>
 
-                <div>
+                <div className="space-y-2">
                   <Label htmlFor="onb-username">Your Folio username</Label>
-                  <div className="flex items-stretch">
-                    <span className="inline-flex items-center rounded-l-[14px] border-2 border-r-0 border-ink bg-surface-alt px-3 text-sm font-bold text-muted">
-                      folio /
-                    </span>
-                    <Input
-                      id="onb-username"
-                      value={username}
-                      onChange={(e) =>
-                        setUsername(
-                          e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
-                        )
-                      }
-                      placeholder="maya-lin"
-                      maxLength={30}
-                      className="rounded-l-none"
-                      aria-describedby="username-feedback"
-                    />
-                  </div>
+                  <PrefixedInput
+                    id="onb-username"
+                    prefix={siteHost}
+                    value={username}
+                    onChange={(e) =>
+                      setUsername(
+                        e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "")
+                      )
+                    }
+                    placeholder="maya-lin"
+                    maxLength={30}
+                    aria-describedby="username-feedback"
+                  />
                   <div
                     id="username-feedback"
-                    className="mt-2 flex items-center gap-1.5 text-xs font-semibold min-h-[20px]"
+                    aria-live="polite"
+                    className="flex items-center gap-2 text-xs font-semibold leading-relaxed min-h-[22px]"
                   >
                     {usernameStatus === "checking" && (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />
+                        <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-muted" />
                         <span className="text-muted">Checking availability...</span>
                       </>
                     )}
                     {usernameStatus === "available" && (
                       <>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
-                        <span className="text-emerald-800">{usernameMsg}</span>
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        <span className="text-emerald-800 break-all">{usernameMsg}</span>
                       </>
                     )}
                     {usernameStatus === "taken" && (
                       <>
-                        <AlertCircle className="h-3.5 w-3.5 text-red-700" />
+                        <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-700" />
                         <span className="text-red-800">{usernameMsg}</span>
                       </>
                     )}
@@ -378,8 +375,12 @@ export function OnboardingFlow({
           <div className="lg:col-span-5">
             <div className="folio-card-sm overflow-hidden">
               <div className="flex items-center justify-between border-b-2 border-ink bg-surface-alt px-4 py-2.5 text-xs font-bold">
-                <span className="truncate font-mono text-ink">
-                  folio.site/{username || "your-name"}
+                <span
+                  title={`${siteHost}${username || "your-name"}`}
+                  className="truncate font-mono text-ink"
+                >
+                  {siteHost}
+                  {username || "your-name"}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full border border-ink bg-surface px-2.5 py-0.5 text-[11px] tabular-nums">
                   <Eye className="h-3 w-3" />
