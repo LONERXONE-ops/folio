@@ -17,6 +17,7 @@ interface WorkGridSectionProps {
   cardStyle: React.CSSProperties;
   headingFontStyle: React.CSSProperties;
   hrefPrefix: string | null;
+  sectionNumber?: string;
 }
 
 export function WorkGridSection({
@@ -28,6 +29,7 @@ export function WorkGridSection({
   cardStyle,
   headingFontStyle,
   hrefPrefix,
+  sectionNumber,
 }: WorkGridSectionProps) {
   const [selectedTag, setSelectedTag] = useState<string>("All");
 
@@ -54,15 +56,30 @@ export function WorkGridSection({
     hrefPrefix ? `${hrefPrefix}/${slug}` : "#";
 
   return (
-    <section id="work" aria-labelledby="heading-work" className="space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section
+      id="work"
+      aria-labelledby="heading-work"
+      className="scroll-mt-24 space-y-6"
+    >
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          {sectionNumber && (
+            <p
+              className="font-mono text-xs font-extrabold uppercase tracking-widest tabular-nums"
+              style={{ color: palette.muted }}
+            >
+              {sectionNumber} · Selected Work
+            </p>
+          )}
           <h2
             id="heading-work"
-            className="text-xs font-extrabold uppercase tracking-widest"
-            style={{ color: palette.muted }}
+            className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight"
+            style={headingFontStyle}
           >
-            Selected Work ({filtered.length})
+            Selected Work{" "}
+            <span className="text-lg font-bold tabular-nums" style={{ color: palette.muted }}>
+              ({filtered.length})
+            </span>
           </h2>
         </div>
 

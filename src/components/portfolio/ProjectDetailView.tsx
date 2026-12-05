@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FONT_PAIRINGS, STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk } from "@/lib/utils";
+import { getCloudinaryUrl } from "@/lib/media-url";
 import type { FontPairingId, Profile, Project } from "@/types/folio";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import { ShareMenu } from "./ShareMenu";
@@ -12,6 +13,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Mail,
+  Sparkles,
 } from "lucide-react";
 
 interface ProjectNavRef {
@@ -61,33 +63,80 @@ export function ProjectDetailView({
   };
 
   const cs = project.case_study;
-  const showCaseStudy =
-    cs?.enabled && (cs.problem || cs.process || cs.solution || cs.result);
+  const caseStudyBlocks = cs?.enabled
+    ? [
+        { num: "01", label: "Problem", body: cs.problem },
+        { num: "02", label: "Process", body: cs.process },
+        { num: "03", label: "Solution", body: cs.solution },
+        { num: "04", label: "Result", body: cs.result },
+      ].filter((b) => Boolean(b.body && b.body.trim()))
+    : [];
+
+  const summaryItems = [
+    project.role ? { label: "Role", value: project.role } : null,
+    project.year ? { label: "Year", value: project.year } : null,
+    project.client ? { label: "Client", value: project.client } : null,
+    project.tags.length > 0
+      ? { label: "Tools & Scope", value: project.tags.slice(0, 4).join(", ") }
+      : null,
+  ].filter((x): x is { label: string; value: string } => Boolean(x));
+
+  const heroCoverSrc = project.cover_url
+    ? getCloudinaryUrl(project.cover_url, "gallery") ?? project.cover_url
+    : null;
+
+  const creativeWorkJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CreativeWork",
+    name: project.title,
+    description: project.description || project.outcome,
+    url: shareUrl,
+    ...(project.cover_url ? { image: project.cover_url } : {}),
+    author: {
+      "@type": "Person",
+      name: profile.display_name,
+    },
+    ...(project.year ? { dateCreated: project.year } : {}),
+    ...(project.tags.length > 0 ? { keywords: project.tags.join(", ") } : {}),
+  };
 
   return (
     <div
-      className="min-h-screen"
+      className="min-h-screen w-full"
       style={{
         backgroundColor: palette.bg,
         color: palette.ink,
         fontFamily: `${fontSpec.bodyVar}, ui-sans-serif, system-ui, sans-serif`,
       }}
     >
+      <a href="#main-content" className="folio-skip-link">
+        Skip to case study
+      </a>
+
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkJsonLd) }}
+      />
+
+      {/* Slim Sticky Case Study Header */}
       <header
-        className="sticky top-0 z-20 backdrop-blur-md"
+        className="sticky top-0 z-30 w-full backdrop-blur-md"
         style={{
-          backgroundColor: `${palette.bg}EB`,
+          backgroundColor: `${palette.bg}F0`,
           borderBottom: `2px solid ${palette.border}`,
         }}
       >
-        <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="folio-container flex items-center justify-between gap-3 py-2.5">
           <Link
             href={backHref}
-            className="inline-flex items-center gap-2 text-sm font-extrabold hover:underline underline-offset-4 min-w-0 truncate"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-extrabold hover:underline underline-offset-4 min-w-0"
           >
             <ArrowLeft className="h-4 w-4 shrink-0" />
-            <span className="truncate">{profile.display_name}</span>
+            <span title={profile.display_name} className="truncate">
+              {profile.display_name}
+            </span>
           </Link>
+
           <div className="flex items-center gap-2 shrink-0">
             <ShareMenu
               url={shareUrl}
@@ -95,21 +144,25 @@ export function ProjectDetailView({
             />
             <Link
               href={`${backHref}#contact`}
-              className="folio-press inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold"
+              className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: accent,
                 color: accentInk,
                 borderColor: palette.border,
+                boxShadow: `2px 2px 0 ${palette.border}`,
               }}
             >
-              <Mail className="h-3.5 w-3.5" />
+              <Mail className="h-3.5 w-3.5 shrink-0" />
               Hire me
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-16 space-y-12">
+      <main
+        id="main-content"
+        className="folio-container py-[clamp(2rem,5vw,4rem)] space-y-10 sm:space-y-12"
+      >
         {locked ? (
           <PasswordGate
             projectId={project.id}
@@ -124,131 +177,205 @@ export function ProjectDetailView({
           />
         ) : (
           <>
-            <article className="space-y-10">
-              {/* Project Hero Header */}
-              <div className="p-6 sm:p-9 space-y-5" style={cardStyle}>
-                <div
-                  className="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider"
-                  style={{ color: palette.muted }}
-                >
-                  {project.role && <span>{project.role}</span>}
-                  {project.client && <span>· {project.client}</span>}
-                  {project.year && (
-                    <span className="tabular-nums">· {project.year}</span>
-                  )}
-                </div>
-
-                <h1
-                  className="text-3xl sm:text-5xl font-extrabold leading-[1.04] tracking-tight"
-                  style={headingStyle}
-                >
-                  {project.title}
-                </h1>
-
-                {project.description && (
-                  <p
-                    className="text-base sm:text-lg leading-relaxed"
-                    style={{ color: palette.muted }}
-                  >
-                    {project.description}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {project.tags.map((tag) => (
+            <article className="space-y-10 sm:space-y-12">
+              {/* Case Study Title & Full-Width Hero Media Stage */}
+              <header className="space-y-6">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <span
-                      key={tag}
-                      className="rounded-full border px-3 py-1 text-xs font-bold"
+                      className="inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
                       style={{
-                        backgroundColor: palette.surfaceAlt,
+                        backgroundColor: palette.surface,
                         color: palette.ink,
                         borderColor: palette.border,
                       }}
                     >
-                      {tag}
+                      <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                      Case Study{project.year ? ` · ${project.year}` : ""}
                     </span>
-                  ))}
-                  {project.external_url && (
-                    <a
-                      href={project.external_url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="folio-press ml-auto inline-flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold"
-                      style={{
-                        backgroundColor: accent,
-                        color: accentInk,
-                        borderColor: palette.border,
-                      }}
+
+                    {project.external_url && (
+                      <a
+                        href={project.external_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
+                        style={{
+                          backgroundColor: accent,
+                          color: accentInk,
+                          borderColor: palette.border,
+                          boxShadow: `3px 3px 0 ${palette.border}`,
+                        }}
+                      >
+                        Visit live project
+                        <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                      </a>
+                    )}
+                  </div>
+
+                  <h1
+                    className="text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight"
+                    style={headingStyle}
+                  >
+                    {project.title}
+                  </h1>
+
+                  {project.description && (
+                    <p
+                      className="text-base sm:text-lg leading-relaxed max-w-[65ch]"
+                      style={{ color: palette.muted }}
                     >
-                      Visit live project
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
+                      {project.description}
+                    </p>
                   )}
                 </div>
-              </div>
 
-              {project.outcome && (
-                <div
-                  className="p-6"
-                  style={{
-                    ...cardStyle,
-                    borderLeft: `6px solid ${accent}`,
-                  }}
-                >
-                  <p
-                    className="text-xs font-extrabold uppercase tracking-wider"
-                    style={{ color: palette.muted }}
-                  >
-                    Measured Outcome
-                  </p>
-                  <p className="mt-1.5 text-lg font-extrabold">{project.outcome}</p>
-                </div>
-              )}
+                {/* Full-Width Hero Media */}
+                {heroCoverSrc && (
+                  <div className="overflow-hidden" style={cardStyle}>
+                    <div
+                      className="relative aspect-[16/9] w-full overflow-hidden"
+                      style={{ backgroundColor: palette.surfaceAlt }}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={heroCoverSrc}
+                        alt={project.cover_alt || project.title}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                  </div>
+                )}
 
-              {/* Cover + Gallery with Lightbox, Inline PDF Viewer, Video Embeds */}
-              <ProjectGallery
-                projectTitle={project.title}
-                coverUrl={project.cover_url}
-                coverAlt={project.cover_alt}
-                media={project.media ?? []}
-                palette={palette}
-                accent={accent}
-                accentInk={accentInk}
-                cardStyle={cardStyle}
-              />
+                {/* Summary Strip (Role, Year, Client, Tools, Outcome) */}
+                {(summaryItems.length > 0 || project.outcome) && (
+                  <div className="overflow-hidden" style={cardStyle}>
+                    {summaryItems.length > 0 && (
+                      <dl className="grid grid-cols-2 md:grid-cols-4 gap-4 p-5 sm:p-6">
+                        {summaryItems.map((item) => (
+                          <div key={item.label} className="min-w-0">
+                            <dt
+                              className="font-mono text-[11px] font-extrabold uppercase tracking-wider"
+                              style={{ color: palette.muted }}
+                            >
+                              {item.label}
+                            </dt>
+                            <dd className="mt-1 text-sm font-extrabold leading-snug">
+                              {item.value}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
 
-              {/* Structured Case Study */}
-              {showCaseStudy && (
-                <div className="space-y-4">
-                  <h2
-                    className="text-xs font-extrabold uppercase tracking-widest"
-                    style={{ color: palette.muted }}
-                  >
-                    Case Study Breakdown
-                  </h2>
+                    {project.outcome && (
+                      <div
+                        className="border-t-2 px-5 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-2"
+                        style={{
+                          backgroundColor: palette.surfaceAlt,
+                          borderColor: palette.border,
+                          borderLeft: `6px solid ${accent}`,
+                        }}
+                      >
+                        <span
+                          className="font-mono text-[11px] font-extrabold uppercase tracking-wider"
+                          style={{ color: palette.muted }}
+                        >
+                          Measured Outcome
+                        </span>
+                        <p className="text-sm sm:text-base font-extrabold">
+                          {project.outcome}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {project.tags.length > 0 && (
+                  <div className="flex flex-wrap gap-2">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        className="rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap"
+                        style={{
+                          backgroundColor: palette.surface,
+                          color: palette.ink,
+                          borderColor: palette.border,
+                        }}
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </header>
+
+              {/* Structured Case Study Breakdown (01 Problem / 02 Process / 03 Solution / 04 Result) */}
+              {caseStudyBlocks.length > 0 && (
+                <section aria-labelledby="case-study-heading" className="space-y-5">
+                  <div>
+                    <p
+                      className="font-mono text-xs font-extrabold uppercase tracking-widest"
+                      style={{ color: palette.muted }}
+                    >
+                      Deep Dive
+                    </p>
+                    <h2
+                      id="case-study-heading"
+                      className="mt-1 text-2xl sm:text-3xl font-extrabold"
+                      style={headingStyle}
+                    >
+                      Case Study Breakdown
+                    </h2>
+                  </div>
+
                   <div className="grid gap-5 sm:grid-cols-2">
-                    {[
-                      { label: "01 · Problem", body: cs.problem },
-                      { label: "02 · Process", body: cs.process },
-                      { label: "03 · Solution", body: cs.solution },
-                      { label: "04 · Result", body: cs.result },
-                    ]
-                      .filter((block) => Boolean(block.body))
-                      .map((block) => (
-                        <div key={block.label} className="p-6" style={cardStyle}>
+                    {caseStudyBlocks.map((block) => (
+                      <div key={block.label} className="p-6 sm:p-7 space-y-3" style={cardStyle}>
+                        <div className="flex items-center gap-2.5">
+                          <span
+                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 font-mono text-xs font-extrabold tabular-nums"
+                            style={{
+                              backgroundColor: accent,
+                              color: accentInk,
+                              borderColor: palette.border,
+                            }}
+                          >
+                            {block.num}
+                          </span>
                           <h3
-                            className="text-xs font-extrabold uppercase tracking-widest"
-                            style={{ color: palette.muted }}
+                            className="text-lg font-extrabold"
+                            style={headingStyle}
                           >
                             {block.label}
                           </h3>
-                          <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">
-                            {block.body}
-                          </p>
                         </div>
-                      ))}
+                        <p
+                          className="whitespace-pre-line text-sm sm:text-[15px] leading-relaxed"
+                          style={{ color: palette.muted }}
+                        >
+                          {block.body}
+                        </p>
+                      </div>
+                    ))}
                   </div>
-                </div>
+                </section>
+              )}
+
+              {/* Unified Multi-Format Media Gallery & Lightbox */}
+              {(project.media?.length ?? 0) > 0 && (
+                <section aria-label="Project media gallery" className="space-y-4">
+                  <ProjectGallery
+                    projectTitle={project.title}
+                    coverUrl={null}
+                    coverAlt={project.cover_alt}
+                    media={project.media ?? []}
+                    palette={palette}
+                    accent={accent}
+                    accentInk={accentInk}
+                    cardStyle={cardStyle}
+                  />
+                </section>
               )}
             </article>
 
@@ -261,14 +388,14 @@ export function ProjectDetailView({
                 {prevProject ? (
                   <Link
                     href={`${backHref}/${prevProject.slug}`}
-                    className="group folio-card-hover flex flex-col justify-between p-5"
+                    className="group folio-card-hover flex min-h-[110px] flex-col justify-between p-5 sm:p-6"
                     style={cardStyle}
                   >
                     <span
                       className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider"
                       style={{ color: palette.muted }}
                     >
-                      <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
+                      <ArrowLeft className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5" />
                       Previous project
                     </span>
                     <p
@@ -293,7 +420,7 @@ export function ProjectDetailView({
                 {nextProject && (
                   <Link
                     href={`${backHref}/${nextProject.slug}`}
-                    className="group folio-card-hover flex flex-col justify-between p-5 sm:text-right sm:items-end"
+                    className="group folio-card-hover flex min-h-[110px] flex-col justify-between p-5 sm:p-6 sm:text-right sm:items-end"
                     style={cardStyle}
                   >
                     <span
@@ -301,7 +428,7 @@ export function ProjectDetailView({
                       style={{ color: palette.muted }}
                     >
                       Next project
-                      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      <ArrowRight className="h-3.5 w-3.5 shrink-0 transition-transform group-hover:translate-x-0.5" />
                     </span>
                     <p
                       className="mt-2 text-lg font-extrabold leading-snug"
@@ -322,22 +449,22 @@ export function ProjectDetailView({
               </nav>
             )}
 
-            {/* Bottom hire CTA */}
+            {/* Bottom Hire CTA */}
             <div
-              className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-7"
+              className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8"
               style={cardStyle}
             >
               <div>
-                <p className="text-lg font-extrabold" style={headingStyle}>
+                <p className="text-xl font-extrabold" style={headingStyle}>
                   Need something like this for your team?
                 </p>
-                <p className="text-xs mt-1" style={{ color: palette.muted }}>
+                <p className="text-sm mt-1" style={{ color: palette.muted }}>
                   Reach out directly to {profile.display_name} by email.
                 </p>
               </div>
               <Link
                 href={`${backHref}#contact`}
-                className="folio-press inline-flex items-center gap-2 rounded-xl border-2 px-5 py-2.5 text-sm font-extrabold"
+                className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-5 py-2.5 text-sm font-extrabold whitespace-nowrap"
                 style={{
                   backgroundColor: accent,
                   color: accentInk,
@@ -345,7 +472,7 @@ export function ProjectDetailView({
                   boxShadow: `3px 3px 0 ${palette.border}`,
                 }}
               >
-                <Mail className="h-4 w-4" />
+                <Mail className="h-4 w-4 shrink-0" />
                 Start a conversation
               </Link>
             </div>
@@ -354,14 +481,25 @@ export function ProjectDetailView({
       </main>
 
       <footer
-        className="mt-10 border-t-2 py-8 pb-24 md:pb-8 px-4"
+        className="mt-12 border-t-2 py-8 pb-24 md:pb-10"
         style={{ borderColor: palette.border }}
       >
-        <div className="mx-auto flex max-w-4xl items-center justify-between text-xs">
-          <Link href={backHref} className="font-bold hover:underline">
+        <div className="folio-container flex flex-wrap items-center justify-between gap-4 text-xs">
+          <Link
+            href={backHref}
+            className="inline-flex min-h-[44px] items-center font-bold hover:underline"
+          >
             ← Back to {profile.display_name}
           </Link>
-          <Link href="/" className="inline-flex items-center gap-2 font-bold">
+          <Link
+            href="/"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-2 font-bold whitespace-nowrap"
+            style={{
+              backgroundColor: palette.surface,
+              color: palette.ink,
+              borderColor: palette.border,
+            }}
+          >
             <FolioLogo size={18} showWordmark={false} />
             Made with Folio
           </Link>
