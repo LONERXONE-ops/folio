@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Card } from "@/components/ui/Card";
@@ -10,11 +10,14 @@ import { FolioLogo } from "@/components/brand/FolioLogo";
 import { SmileMotif } from "@/components/brand/SmileMotif";
 import { AlertCircle, ArrowLeft, Mail } from "lucide-react";
 
+const RESET_TIMEOUT_MS = 15_000;
+
 interface ForgotPasswordFormProps {
   dbConfigured: boolean;
 }
 
 export function ForgotPasswordForm({ dbConfigured }: ForgotPasswordFormProps) {
+  const submittingRef = useRef(false);
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -22,6 +25,7 @@ export function ForgotPasswordForm({ dbConfigured }: ForgotPasswordFormProps) {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
 
     if (!dbConfigured) {
@@ -29,21 +33,43 @@ export function ForgotPasswordForm({ dbConfigured }: ForgotPasswordFormProps) {
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
       const redirectTo = `${window.location.origin}/reset-password`;
-      const { error: reqErr } = await authClient.requestPasswordReset({
-        email: email.trim(),
-        redirectTo,
-      });
-      if (reqErr) {
-        setError(reqErr.message ?? "Could not send a reset link right now.");
+      const result = await new Promise<Awaited<ReturnType<typeof authClient.requestPasswordReset>>>(
+        (resolve, reject) => {
+          const t = setTimeout(
+            () => reject(new Error("Request timed out. Please try again.")),
+            RESET_TIMEOUT_MS
+          );
+          authClient
+            .requestPasswordReset({ email: email.trim(), redirectTo })
+            .then(
+              (v) => {
+                clearTimeout(t);
+                resolve(v);
+              },
+              (err) => {
+                clearTimeout(t);
+                reject(err);
+              }
+            );
+        }
+      );
+      if (result?.error) {
+        setError(result.error.message ?? "Could not send a reset link right now.");
         return;
       }
       setSent(true);
-    } catch {
-      setError("Something went wrong. Please try again in a moment.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Something went wrong. Please try again in a moment."
+      );
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -128,7 +154,7 @@ export function ForgotPasswordForm({ dbConfigured }: ForgotPasswordFormProps) {
                 variant="accent"
                 size="lg"
                 className="w-full"
-                disabled={loading}
+                loading={loading}
               >
                 {loading ? "Sending link..." : "Send reset link"}
               </Button>

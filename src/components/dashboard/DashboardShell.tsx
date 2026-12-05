@@ -50,6 +50,8 @@ interface NavItem {
   group: "core" | "tools" | "account";
 }
 
+const SIDEBAR_STORAGE_KEY = "folio_sidebar_collapsed_v1";
+
 export function DashboardShell({
   username,
   displayName,
@@ -67,6 +69,27 @@ export function DashboardShell({
   const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
   const [resendingVerify, setResendingVerify] = useState(false);
   const quickAddRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SIDEBAR_STORAGE_KEY);
+      if (saved === "1") setCollapsed(true);
+    } catch {
+      // Ignore storage failures
+    }
+  }, []);
+
+  function toggleSidebar() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage failures
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!quickAddOpen) return;
@@ -181,23 +204,43 @@ export function DashboardShell({
         )}
         aria-label="Dashboard navigation"
       >
-        <div className="flex items-center justify-between border-b-2 border-ink px-4 py-4">
-          <Link href="/dashboard" className="min-w-0">
+        <div
+          className={cn(
+            "border-b-2 border-ink",
+            collapsed
+              ? "flex flex-col items-center gap-2.5 px-2 py-3.5"
+              : "flex items-center justify-between gap-2 px-4 py-3.5"
+          )}
+        >
+          <Link
+            href="/dashboard"
+            aria-label="Folio dashboard"
+            className="min-w-0 flex items-center justify-center"
+          >
             <FolioLogo size={34} showWordmark={!collapsed} />
           </Link>
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-ink bg-canvas text-ink hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-ink cursor-pointer"
-          >
-            {collapsed ? (
-              <PanelLeftOpen className="h-4 w-4" />
-            ) : (
-              <PanelLeftClose className="h-4 w-4" />
-            )}
-          </button>
+          <div className="relative group">
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-canvas text-ink hover:bg-surface-alt focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink cursor-pointer transition-colors"
+            >
+              {collapsed ? (
+                <PanelLeftOpen className="h-4 w-4" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4" />
+              )}
+            </button>
+            <span
+              role="tooltip"
+              className="pointer-events-none absolute left-full top-1/2 z-40 ml-2.5 -translate-y-1/2 whitespace-nowrap rounded-xl border-2 border-ink bg-ink px-2.5 py-1 text-xs font-bold text-surface opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+            >
+              {collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            </span>
+          </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">

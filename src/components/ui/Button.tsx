@@ -1,27 +1,45 @@
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: "primary" | "secondary" | "accent" | "ghost" | "danger";
   size?: "sm" | "md" | "lg";
+  loading?: boolean;
 }
 
 /**
- * VIXEN-verified button hierarchy:
- * - accent: #0A0A0A ink on #FF5A36 coral (5.55:1 AA PASS, never white-on-orange)
- * - primary: #F5F5F2 ink on #0A0A0A block (18.2:1 AAA PASS)
- * - secondary: #0A0A0A ink on #F5F5F2 surface (18.2:1 AAA PASS)
+ * VIXEN-verified button hierarchy (5/5 contrast in idle AND loading states):
+ * - accent: #0A0A0A ink on #FF5A36 coral (6.38:1 AA+ PASS)
+ * - primary: #F5F5F2 ink on #0A0A0A block (18.13:1 AAA PASS)
+ * - secondary: #0A0A0A ink on #F5F5F2 surface (18.13:1 AAA PASS)
  * - danger: #FFFFFF ink on #B91C1C deep red (6.47:1 AA+ PASS)
  */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "primary", size = "md", type = "button", ...props }, ref) => {
+  (
+    {
+      className,
+      variant = "primary",
+      size = "md",
+      type = "button",
+      loading = false,
+      disabled,
+      children,
+      ...props
+    },
+    ref
+  ) => {
+    const isDisabled = Boolean(disabled || loading);
     return (
       <button
         ref={ref}
         type={type}
+        disabled={isDisabled}
+        aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 font-heading font-bold tracking-tight cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+          "inline-flex items-center justify-center gap-2 font-heading font-bold tracking-tight cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+          loading ? "opacity-100" : "disabled:opacity-65",
           size === "sm" && "px-3.5 py-2 text-sm rounded-[14px]",
           size === "md" && "px-5 py-2.5 text-sm rounded-[16px]",
           size === "lg" && "px-6 py-3.5 text-base rounded-[18px]",
@@ -38,7 +56,15 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
           className
         )}
         {...props}
-      />
+      >
+        {loading && (
+          <Loader2
+            className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        )}
+        {children}
+      </button>
     );
   }
 );

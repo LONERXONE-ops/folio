@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { authClient } from "@/lib/auth-client";
 import { Card } from "@/components/ui/Card";
@@ -10,12 +10,15 @@ import { FolioLogo } from "@/components/brand/FolioLogo";
 import { SmileMotif } from "@/components/brand/SmileMotif";
 import { AlertCircle, ArrowRight, Lock } from "lucide-react";
 
+const RESET_TIMEOUT_MS = 15_000;
+
 interface ResetPasswordFormProps {
   token: string | null;
   tokenError: string | null;
 }
 
 export function ResetPasswordForm({ token, tokenError }: ResetPasswordFormProps) {
+  const submittingRef = useRef(false);
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -26,6 +29,7 @@ export function ResetPasswordForm({ token, tokenError }: ResetPasswordFormProps)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (submittingRef.current) return;
     setError(null);
 
     if (!token) {
@@ -41,20 +45,36 @@ export function ResetPasswordForm({ token, tokenError }: ResetPasswordFormProps)
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
     try {
-      const { error: resetErr } = await authClient.resetPassword({
-        newPassword,
-        token,
-      });
-      if (resetErr) {
-        setError(resetErr.message ?? "Could not reset password. Try requesting a new link.");
+      const result = await new Promise<Awaited<ReturnType<typeof authClient.resetPassword>>>(
+        (resolve, reject) => {
+          const t = setTimeout(
+            () => reject(new Error("Password update timed out. Please try again.")),
+            RESET_TIMEOUT_MS
+          );
+          authClient.resetPassword({ newPassword, token }).then(
+            (v) => {
+              clearTimeout(t);
+              resolve(v);
+            },
+            (err) => {
+              clearTimeout(t);
+              reject(err);
+            }
+          );
+        }
+      );
+      if (result?.error) {
+        setError(result.error.message ?? "Could not reset password. Try requesting a new link.");
         return;
       }
       setDone(true);
-    } catch {
-      setError("Network error. Please try again.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Network error. Please try again.");
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   }
@@ -169,7 +189,7 @@ export function ResetPasswordForm({ token, tokenError }: ResetPasswordFormProps)
                 variant="accent"
                 size="lg"
                 className="w-full"
-                disabled={loading}
+                loading={loading}
               >
                 {loading ? "Saving password..." : "Save new password"}
               </Button>
