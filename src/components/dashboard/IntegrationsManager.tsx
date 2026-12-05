@@ -151,9 +151,9 @@ export function IntegrationsManager({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 items-start">
+      <div className="grid gap-6 lg:grid-cols-12 items-start min-w-0">
         {/* Token management */}
-        <Card className="lg:col-span-6 space-y-5">
+        <Card className="lg:col-span-6 min-w-0 space-y-5">
           <div>
             <h2 className="font-heading text-xl font-extrabold text-ink">
               Personal MCP API tokens
@@ -164,8 +164,8 @@ export function IntegrationsManager({
             </p>
           </div>
 
-          <form onSubmit={handleCreateToken} className="flex flex-wrap items-end gap-2.5">
-            <div className="flex-1 min-w-[200px]">
+          <form onSubmit={handleCreateToken} className="flex flex-wrap items-end gap-3">
+            <div className="flex-1 min-w-0 basis-48">
               <Label htmlFor="tok-name">Token label</Label>
               <Input
                 id="tok-name"
@@ -227,14 +227,14 @@ export function IntegrationsManager({
         </Card>
 
         {/* Copy-paste setup instructions */}
-        <Card className="lg:col-span-6 space-y-5">
+        <Card className="lg:col-span-6 min-w-0 space-y-5">
           <div>
             <h2 className="font-heading text-xl font-extrabold text-ink">
               Connect Claude, Cursor & MCP clients
             </h2>
             <p className="mt-1 text-sm text-muted">
               Streamable HTTP endpoint:{" "}
-              <code className="font-mono font-bold text-ink">{mcpEndpoint}</code>
+              <code className="font-mono font-bold text-ink break-all">{mcpEndpoint}</code>
             </p>
           </div>
 

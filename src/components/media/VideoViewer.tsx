@@ -146,27 +146,9 @@ export function VideoViewer({
             )}
           </>
         )}
-
-        {!inLightbox && onOpenLightbox && (
-          <button
-            type="button"
-            onClick={onOpenLightbox}
-            aria-label="Open video in lightbox"
-            className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-xl border-2 px-2.5 py-1 text-xs font-extrabold cursor-pointer"
-            style={{
-              backgroundColor: palette.surface,
-              color: palette.ink,
-              borderColor: palette.border,
-              boxShadow: `2px 2px 0 ${palette.border}`,
-            }}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            Expand
-          </button>
-        )}
       </div>
 
-      {(item.caption || item.transcript) && !inLightbox && (
+      {(item.caption || item.transcript || (!inLightbox && onOpenLightbox)) && !inLightbox && (
         <div
           className="border-t-2 px-5 py-3 space-y-2"
           style={{
@@ -182,22 +164,40 @@ export function VideoViewer({
             ) : (
               <span />
             )}
-            {item.transcript && (
-              <button
-                type="button"
-                onClick={() => setShowTranscript((v) => !v)}
-                aria-expanded={showTranscript}
-                className="inline-flex items-center gap-1 text-xs font-extrabold underline underline-offset-4 cursor-pointer"
-                style={{ color: palette.ink }}
-              >
-                Transcript
-                {showTranscript ? (
-                  <ChevronUp className="h-3.5 w-3.5" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" />
-                )}
-              </button>
-            )}
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {item.transcript && (
+                <button
+                  type="button"
+                  onClick={() => setShowTranscript((v) => !v)}
+                  aria-expanded={showTranscript}
+                  className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs font-extrabold whitespace-nowrap underline underline-offset-4 cursor-pointer"
+                  style={{ color: palette.ink }}
+                >
+                  Transcript
+                  {showTranscript ? (
+                    <ChevronUp className="h-3.5 w-3.5 shrink-0" />
+                  ) : (
+                    <ChevronDown className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                </button>
+              )}
+              {onOpenLightbox && (
+                <button
+                  type="button"
+                  onClick={onOpenLightbox}
+                  aria-label="Open video in lightbox"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                  style={{
+                    backgroundColor: palette.surfaceAlt,
+                    color: palette.ink,
+                    borderColor: palette.border,
+                  }}
+                >
+                  <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                  Expand
+                </button>
+              )}
+            </div>
           </div>
           {showTranscript && item.transcript && (
             <p

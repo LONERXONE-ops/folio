@@ -46,7 +46,7 @@ export function PortfolioShowcase() {
               type="button"
               onClick={() => setMode(m)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                "inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                 mode === m
                   ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
                   : "bg-surface text-ink hover:bg-surface-alt"
@@ -68,7 +68,7 @@ export function PortfolioShowcase() {
             }
             aria-pressed={heroVariant === "full-bleed"}
             className={cn(
-              "inline-flex items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              "inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
               heroVariant === "full-bleed"
                 ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
                 : "bg-surface text-ink hover:bg-surface-alt"
@@ -83,7 +83,7 @@ export function PortfolioShowcase() {
             onClick={() => setShowViews((v) => !v)}
             aria-pressed={showViews}
             className={cn(
-              "inline-flex items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              "inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
               showViews
                 ? "bg-accent text-accent-ink shadow-[3px_3px_0_#0A0A0A]"
                 : "bg-surface text-ink hover:bg-surface-alt"
@@ -100,7 +100,7 @@ export function PortfolioShowcase() {
 
         <Link
           href={`/demo?mode=${mode}&views=${showViews ? "on" : "off"}&hero=${heroVariant}`}
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-ink underline decoration-2 underline-offset-4 hover:opacity-75"
+          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs sm:text-sm font-extrabold text-ink whitespace-nowrap underline decoration-2 underline-offset-4 hover:opacity-75"
         >
           Open full interactive demo
           <ArrowUpRight className="h-4 w-4" />

@@ -268,11 +268,11 @@ export function HeroCard({
                       href={primaryLink.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/45 backdrop-blur-md px-3 py-1 text-[11px] font-bold text-white/95 hover:bg-black/70 transition-colors"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/30 bg-black/45 backdrop-blur-md px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white/95 hover:bg-black/70 transition-colors"
                     >
-                      <PrimaryLinkIcon className="h-3 w-3" />
+                      <PrimaryLinkIcon className="h-3.5 w-3.5 shrink-0" />
                       <span>{primaryLink.label}</span>
-                      <ArrowUpRight className="h-3 w-3 opacity-80" />
+                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0 opacity-80" />
                     </a>
                   </div>
                 )}
@@ -300,8 +300,8 @@ export function HeroCard({
             <h1
               className={
                 compact
-                  ? "text-2xl font-extrabold leading-tight tracking-tight text-white"
-                  : "text-4xl sm:text-5xl font-extrabold leading-[1.03] tracking-tight text-white"
+                  ? "text-2xl font-extrabold leading-[1.15] tracking-tight text-white"
+                  : "text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight text-white"
               }
               style={headingFontStyle}
             >
@@ -329,9 +329,9 @@ export function HeroCard({
                   <div key={st.label} className="min-w-0">
                     <dt className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-white/75">
                       <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
-                      <span className="truncate">{st.label}</span>
+                      <span title={st.label} className="truncate">{st.label}</span>
                     </dt>
-                    <dd className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums text-white">
+                    <dd title={st.value} className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums text-white">
                       {st.value}
                     </dd>
                   </div>
@@ -351,9 +351,9 @@ export function HeroCard({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/30 bg-black/45 backdrop-blur-md px-3 py-1 text-xs font-bold text-white/95 hover:bg-black/70 transition-colors"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/30 bg-black/45 backdrop-blur-md px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white/95 hover:bg-black/70 transition-colors"
                   >
-                    <Icon className="h-3.5 w-3.5" />
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
                     {link.label}
                   </a>
                 );
@@ -494,14 +494,14 @@ export function HeroCard({
                   href={link.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-bold transition-transform hover:-translate-y-0.5"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-transform hover:-translate-y-0.5"
                   style={{
                     backgroundColor: palette.surfaceAlt,
                     color: palette.ink,
                     borderColor: palette.border,
                   }}
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{link.label}</span>
                 </a>
               );
@@ -511,14 +511,14 @@ export function HeroCard({
                 href={profile.cv_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold transition-transform hover:-translate-y-0.5"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-transform hover:-translate-y-0.5"
                 style={{
                   backgroundColor: palette.surfaceAlt,
                   color: palette.ink,
                   borderColor: palette.border,
                 }}
               >
-                <Download className="h-3.5 w-3.5" />
+                <Download className="h-3.5 w-3.5 shrink-0" />
                 Download CV
               </a>
             )}
@@ -531,8 +531,8 @@ export function HeroCard({
           <h1
             className={
               compact
-                ? "text-2xl font-extrabold leading-tight tracking-tight"
-                : "text-3xl sm:text-5xl font-extrabold leading-[1.03] tracking-tight"
+                ? "text-2xl font-extrabold leading-[1.15] tracking-tight"
+                : "text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight"
             }
             style={headingFontStyle}
           >
@@ -567,9 +567,9 @@ export function HeroCard({
                     style={{ color: palette.muted }}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="truncate">{st.label}</span>
+                    <span title={st.label} className="truncate">{st.label}</span>
                   </dt>
-                  <dd className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums">
+                  <dd title={st.value} className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums">
                     {st.value}
                   </dd>
                 </div>

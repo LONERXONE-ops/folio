@@ -219,7 +219,11 @@ export function ProjectCard({
               style={{ color: palette.muted }}
             >
               <span>{metaLine}</span>
-              {project.client && <span className="truncate">· {project.client}</span>}
+              {project.client && (
+                <span title={project.client} className="truncate">
+                  · {project.client}
+                </span>
+              )}
             </p>
             <h3
               className="mt-1 text-lg sm:text-xl font-extrabold leading-snug"
@@ -313,7 +317,7 @@ export function ProjectCard({
                   <Link
                     href={href}
                     tabIndex={expanded ? 0 : -1}
-                    className="folio-press inline-flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold"
+                    className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
                     style={{
                       backgroundColor: accent,
                       color: accentInk,
@@ -322,7 +326,7 @@ export function ProjectCard({
                     }}
                   >
                     View case study
-                    <ArrowUpRight className="h-3.5 w-3.5" />
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
                   </Link>
                 </div>
               )}
@@ -349,7 +353,7 @@ export function ProjectCard({
                   }}
                 >
                   <Icon className="h-3 w-3 shrink-0" />
-                  <span className="truncate max-w-[120px]">{tag}</span>
+                  <span title={tag} className="truncate max-w-[120px]">{tag}</span>
                 </span>
               );
             })}
@@ -359,7 +363,7 @@ export function ProjectCard({
             <Link
               href={href}
               aria-label={`Open ${project.title}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border-2"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2"
               style={{
                 backgroundColor: palette.surfaceAlt,
                 color: palette.ink,

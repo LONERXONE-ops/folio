@@ -66,20 +66,20 @@ export function MobileHireBar({
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Download CV"
-              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: surfaceAlt,
                 color: ink,
                 borderColor: border,
               }}
             >
-              <Download className="h-3.5 w-3.5" />
+              <Download className="h-3.5 w-3.5 shrink-0" />
               CV
             </a>
           )}
           <a
             href={contactHref}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold transition-transform active:translate-y-0.5"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold whitespace-nowrap transition-transform active:translate-y-0.5"
             style={{
               backgroundColor: accent,
               color: accentInk,
@@ -87,7 +87,7 @@ export function MobileHireBar({
               boxShadow: `3px 3px 0 ${border}`,
             }}
           >
-            <Mail className="h-3.5 w-3.5" />
+            <Mail className="h-3.5 w-3.5 shrink-0" />
             Hire me
           </a>
         </div>

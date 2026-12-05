@@ -11,6 +11,7 @@ export interface ButtonProps
 
 /**
  * VIXEN-verified button hierarchy (5/5 contrast in idle AND loading states):
+ * - Enforces min 44px tap target and single-line non-wrapping labels across all sizes.
  * - accent: #0A0A0A ink on #FF5A36 coral (6.38:1 AA+ PASS)
  * - primary: #F5F5F2 ink on #0A0A0A block (18.13:1 AAA PASS)
  * - secondary: #0A0A0A ink on #F5F5F2 surface (18.13:1 AAA PASS)
@@ -38,11 +39,11 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={isDisabled}
         aria-busy={loading || undefined}
         className={cn(
-          "inline-flex items-center justify-center gap-2 font-heading font-bold tracking-tight cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+          "inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 font-heading font-bold tracking-tight whitespace-nowrap cursor-pointer disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
           loading ? "opacity-100" : "disabled:opacity-65",
           size === "sm" && "px-3.5 py-2 text-sm rounded-[14px]",
           size === "md" && "px-5 py-2.5 text-sm rounded-[16px]",
-          size === "lg" && "px-6 py-3.5 text-base rounded-[18px]",
+          size === "lg" && "px-6 py-3 text-base rounded-[18px]",
           variant === "primary" &&
             "bg-ink text-surface border-2 border-ink shadow-[4px_4px_0_#FF5A36] folio-press",
           variant === "accent" &&

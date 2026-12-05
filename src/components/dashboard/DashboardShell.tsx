@@ -468,8 +468,8 @@ export function DashboardShell({
           </div>
         )}
 
-        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">
-          <div className="mx-auto max-w-6xl">{children}</div>
+        <main className="flex-1 min-w-0 px-4 py-6 pb-24 sm:px-6 lg:px-10 lg:pb-10">
+          <div className="mx-auto max-w-6xl min-w-0">{children}</div>
         </main>
       </div>
 
@@ -498,13 +498,13 @@ export function DashboardShell({
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "relative flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold transition-colors",
+                  "relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold whitespace-nowrap transition-colors",
                   active
                     ? "bg-ink text-surface"
                     : "text-ink hover:bg-surface-alt"
                 )}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-4 w-4 shrink-0" />
                 <span>{tab.label}</span>
                 {tab.badge !== undefined && (
                   <span className="tabular-nums absolute right-2 top-1 flex h-4 min-w-4 items-center justify-center rounded-full border border-ink bg-accent px-1 text-[10px] font-extrabold text-accent-ink">
@@ -518,9 +518,9 @@ export function DashboardShell({
             type="button"
             onClick={() => setMobileMoreOpen(true)}
             aria-expanded={mobileMoreOpen}
-            className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold text-ink hover:bg-surface-alt cursor-pointer"
+            className="flex min-h-[44px] flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-bold whitespace-nowrap text-ink hover:bg-surface-alt cursor-pointer"
           >
-            <MoreHorizontal className="h-4 w-4" />
+            <MoreHorizontal className="h-4 w-4 shrink-0" />
             <span>More</span>
           </button>
         </div>
@@ -545,7 +545,7 @@ export function DashboardShell({
                 type="button"
                 onClick={() => setMobileMoreOpen(false)}
                 aria-label="Close menu"
-                className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-ink bg-canvas cursor-pointer"
+                className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-canvas cursor-pointer"
               >
                 <X className="h-4 w-4" />
               </button>

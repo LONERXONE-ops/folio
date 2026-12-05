@@ -44,49 +44,49 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       {/* Persistent Top Nav */}
       <header className="sticky top-0 z-30 border-b-2 border-ink bg-canvas/95 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <Link href="/" aria-label="Folio home">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
+          <Link href="/" aria-label="Folio home" className="inline-flex min-h-[44px] items-center shrink-0">
             <FolioLogo size={38} />
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-bold text-ink"
+            className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-bold text-ink"
           >
-            <a href="#how-it-works" className="hover:underline underline-offset-4">
+            <a href="#how-it-works" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               How it works
             </a>
-            <a href="#showcase" className="hover:underline underline-offset-4">
+            <a href="#showcase" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               Live preview
             </a>
-            <a href="#features" className="hover:underline underline-offset-4">
+            <a href="#features" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               Features
             </a>
-            <a href="#mcp" className="hover:underline underline-offset-4">
+            <a href="#mcp" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               MCP for AI
             </a>
-            <Link href="/demo" className="hover:underline underline-offset-4">
+            <Link href="/demo" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               Live demo
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <Link href="/login">
+          <div className="flex items-center gap-2 shrink-0">
+            <Link href="/login" className="inline-flex">
               <Button variant="ghost" size="sm">
                 Log in
               </Button>
             </Link>
-            <Link href="/signup">
+            <Link href="/signup" className="inline-flex">
               <Button variant="accent" size="sm">
                 Claim link
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 shrink-0" />
               </Button>
             </Link>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 sm:py-16 space-y-24">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-10 sm:py-16 space-y-24">
         {/* HERO — clear 3-part value pitch, ONE dominant CTA, polarity-inverted proof anchor */}
         <section
           aria-label="Hero"
@@ -98,7 +98,7 @@ export default function HomePage() {
               Hosted portfolio · One buyer link · Built-in AI MCP
             </Badge>
 
-            <h1 className="font-heading text-4xl sm:text-6xl font-extrabold leading-[1.01] tracking-tight text-ink">
+            <h1 className="font-heading text-4xl sm:text-6xl font-extrabold leading-[1.12] tracking-tight text-ink">
               Show your freelance work. Send one link. Let AI keep it fresh.
             </h1>
 
@@ -360,26 +360,26 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="mt-16 border-t-2 border-ink bg-surface py-8 px-4">
+      <footer className="mt-16 border-t-2 border-ink bg-surface py-8 px-4 sm:px-6 lg:px-10">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 text-xs font-bold text-muted">
           <div className="flex items-center gap-3">
             <FolioLogo size={26} />
             <span>Built by LONERXONE</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5">
-            <Link href="/demo" className="text-ink hover:underline">
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+            <Link href="/demo" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
               Demo
             </Link>
-            <Link href="/terms" className="text-ink hover:underline">
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
               Terms
             </Link>
-            <Link href="/privacy" className="text-ink hover:underline">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
               Privacy
             </Link>
-            <Link href="/login" className="text-ink hover:underline">
+            <Link href="/login" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
               Log in
             </Link>
-            <Link href="/signup" className="text-ink hover:underline">
+            <Link href="/signup" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
               Sign up
             </Link>
           </div>

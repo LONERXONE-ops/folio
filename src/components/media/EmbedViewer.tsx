@@ -135,47 +135,47 @@ export function EmbedViewer({
             className="h-full w-full border-0 bg-black"
           />
         )}
-
-        {!inLightbox && onOpenLightbox && (
-          <button
-            type="button"
-            onClick={onOpenLightbox}
-            aria-label={`Open ${providerLabel} embed in lightbox`}
-            className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
-            style={{
-              backgroundColor: palette.surface,
-              color: palette.ink,
-              borderColor: palette.border,
-              boxShadow: `2px 2px 0 ${palette.border}`,
-            }}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            Expand
-          </button>
-        )}
       </div>
 
       {!inLightbox && (
         <div
-          className="flex flex-wrap items-center justify-between gap-2 border-t-2 px-5 py-3 text-xs"
+          className="flex flex-wrap items-center justify-between gap-3 border-t-2 px-5 py-3 text-xs"
           style={{
             borderColor: `${palette.border}22`,
             backgroundColor: palette.surface,
           }}
         >
-          <span style={{ color: palette.muted }} className="font-medium">
+          <span style={{ color: palette.muted }} className="font-medium leading-relaxed">
             {item.caption || `${providerLabel} interactive embed`}
           </span>
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 font-extrabold hover:underline"
-            style={{ color: palette.ink }}
-          >
-            Open on {providerLabel}
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {onOpenLightbox && (
+              <button
+                type="button"
+                onClick={onOpenLightbox}
+                aria-label={`Open ${providerLabel} embed in lightbox`}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+                style={{
+                  backgroundColor: palette.surfaceAlt,
+                  color: palette.ink,
+                  borderColor: palette.border,
+                }}
+              >
+                <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+                Expand
+              </button>
+            )}
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[44px] items-center gap-1 px-2 font-extrabold whitespace-nowrap hover:underline"
+              style={{ color: palette.ink }}
+            >
+              Open on {providerLabel}
+              <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+            </a>
+          </div>
         </div>
       )}
     </div>

@@ -162,8 +162,8 @@ export default async function DashboardOverviewPage() {
         </Card>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <Card className="lg:col-span-7">
+      <div className="grid gap-6 lg:grid-cols-12 min-w-0">
+        <Card className="lg:col-span-7 min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="font-heading text-xl font-extrabold text-ink">
@@ -240,7 +240,7 @@ export default async function DashboardOverviewPage() {
           </ul>
         </Card>
 
-        <div className="space-y-6 lg:col-span-5">
+        <div className="space-y-6 lg:col-span-5 min-w-0">
           <ShareWidget
             username={auth.profile.username ?? ""}
             displayName={auth.profile.display_name || "Freelancer"}

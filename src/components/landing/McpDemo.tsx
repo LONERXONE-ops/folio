@@ -81,7 +81,7 @@ export function McpDemo() {
               aria-selected={active}
               onClick={() => setSelectedId(action.id)}
               className={cn(
-                "rounded-[12px] border-2 px-3.5 py-2 text-xs font-extrabold cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "inline-flex min-h-[44px] items-center rounded-[12px] border-2 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 active
                   ? "border-accent bg-accent text-accent-ink"
                   : "border-surface/30 bg-white/5 text-surface hover:bg-white/15"

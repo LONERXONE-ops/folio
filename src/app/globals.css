@@ -1,12 +1,13 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   FOLIO DESIGN TOKENS (Section 4 + VIXEN Verified Contrast Architecture)
+   FOLIO DESIGN TOKENS (Studio Block + VIXEN Verified 5/5 Contrast Architecture)
    - Ink #0A0A0A on Surface #F5F5F2 => 18.13:1 (AAA)
    - Muted #474742 on Surface #F5F5F2 => 8.55:1 (AAA) / on Canvas #DADADA => 6.68:1 (AA+)
    - Ink #0A0A0A on Accent #FF5A36 => 6.38:1 (AA+ PASS; avoids white-on-orange 3.57:1)
    ========================================================================== */
 :root {
+  /* Color palette */
   --folio-ink: #0a0a0a;
   --folio-canvas: #dadada;
   --folio-surface: #f5f5f2;
@@ -16,10 +17,46 @@
   --folio-accent-ink: #0a0a0a;
   --folio-border: #0a0a0a;
   --folio-shadow: #0a0a0a;
+
+  /* Spacing scale (4, 8, 12, 16, 24, 32, 48, 64) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* Fluid typography scale */
+  --text-display: clamp(2rem, 1.45rem + 2.6vw, 3.5rem);
+  --text-h1: clamp(1.75rem, 1.35rem + 1.8vw, 3rem);
+  --text-h2: clamp(1.375rem, 1.15rem + 1vw, 2.125rem);
+  --text-h3: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
+  --text-body: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+
+  /* Line heights & readable measure */
+  --leading-heading: 1.15;
+  --leading-body: 1.55;
+  --measure-prose: 68ch;
+
+  /* Container gutters & layout max-width */
+  --gutter-mobile: 16px;
+  --gutter-tablet: 24px;
+  --gutter-desktop: 40px;
+  --container-max: 1120px;
+
+  /* Interactive tap target minimum */
+  --tap-min: 44px;
+
+  /* Consistent radii */
   --folio-radius-sm: 12px;
   --folio-radius-md: 16px;
   --folio-radius-lg: 22px;
   --folio-radius-xl: 28px;
+  --folio-radius-pill: 9999px;
 }
 
 .dark {
@@ -51,12 +88,15 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--folio-canvas);
   color: var(--folio-ink);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  line-height: var(--leading-body);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -100,10 +140,38 @@ h4,
 .font-heading {
   font-family: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
   letter-spacing: -0.025em;
+  line-height: var(--leading-heading);
+  overflow-wrap: anywhere;
+}
+
+p {
+  line-height: var(--leading-body);
+  max-width: var(--measure-prose);
+  overflow-wrap: anywhere;
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Consistent responsive container gutters (16px mobile, 24px tablet, 40px desktop) */
+.folio-container {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--gutter-mobile);
+}
+
+@media (min-width: 768px) {
+  .folio-container {
+    padding-inline: var(--gutter-tablet);
+  }
+}
+
+@media (min-width: 1024px) {
+  .folio-container {
+    padding-inline: var(--gutter-desktop);
+  }
 }
 
 /* Tactile Folio Block System (Section 4) */
@@ -174,6 +242,27 @@ h4,
   transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* Skip link for keyboard accessibility */
+.folio-skip-link {
+  position: fixed;
+  left: 16px;
+  top: -120px;
+  z-index: 60;
+  padding: 12px 18px;
+  border-radius: var(--folio-radius-sm);
+  border: 2px solid var(--folio-ink);
+  background-color: var(--folio-accent);
+  color: var(--folio-accent-ink);
+  font-weight: 800;
+  font-size: 0.875rem;
+  box-shadow: 4px 4px 0 var(--folio-ink);
+  transition: top 150ms ease;
+}
+
+.folio-skip-link:focus {
+  top: 16px;
+}
+
 /* Subtle staggered section entrances */
 @keyframes folioFadeUp {
   from {
@@ -212,7 +301,8 @@ h4,
   .folio-card-hover,
   .folio-card-hover:hover,
   .folio-card-hover:active,
-  .folio-switch-thumb {
+  .folio-switch-thumb,
+  .folio-skip-link {
     transition: none;
     transform: none;
   }
@@ -221,5 +311,26 @@ h4,
   .folio-delay-2,
   .folio-delay-3 {
     animation: none;
+  }
+}
+
+/* Clean print stylesheet for public portfolios & case studies */
+@media print {
+  header,
+  footer a[href="/"],
+  [role="region"][aria-label^="Quick hire"],
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #0a0a0a !important;
+  }
+  section,
+  article,
+  .folio-card,
+  .folio-card-sm {
+    break-inside: avoid;
+    box-shadow: none !important;
   }
 }

@@ -234,7 +234,8 @@ export function ProjectGallery({
                     ) : (
                       <div className="flex h-full w-full flex-col justify-end p-2.5">
                         <p
-                          className="truncate text-xs font-extrabold"
+                          title={item.alt_text || badgeLabel}
+                          className="truncate text-xs font-extrabold leading-relaxed"
                           style={{ color: palette.ink }}
                         >
                           {item.alt_text || badgeLabel}

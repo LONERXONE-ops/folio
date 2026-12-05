@@ -70,20 +70,20 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
                   type="button"
                   onClick={() => setOpen(false)}
                   aria-label="Close share dialog"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border-2 border-ink bg-canvas text-ink cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border-2 border-ink bg-canvas text-ink cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
               <div className="flex items-center gap-2 rounded-[14px] border-2 border-ink bg-white p-2">
-                <span className="flex-1 truncate px-2 font-mono text-xs text-ink">
+                <span title={url} className="flex-1 truncate px-2 font-mono text-xs text-ink">
                   {url}
                 </span>
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl border-2 border-ink bg-accent px-3 py-1.5 text-xs font-extrabold text-accent-ink cursor-pointer"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-ink bg-accent px-3.5 py-2 text-xs font-extrabold whitespace-nowrap text-accent-ink cursor-pointer"
                 >
                   {copied ? (
                     <Check className="h-3.5 w-3.5" />
@@ -114,16 +114,16 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
               <div className="grid grid-cols-2 gap-2.5">
                 <a
                   href={emailShare}
-                  className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-surface-alt px-3 py-2.5 text-xs font-extrabold text-ink hover:opacity-90"
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-surface-alt px-3 py-2.5 text-xs font-extrabold whitespace-nowrap text-ink hover:opacity-90"
                 >
-                  <Mail className="h-3.5 w-3.5" />
+                  <Mail className="h-3.5 w-3.5 shrink-0" />
                   Email link
                 </a>
                 <a
                   href={xShare}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-ink px-3 py-2.5 text-xs font-extrabold text-surface hover:opacity-90"
+                  className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink bg-ink px-3 py-2.5 text-xs font-extrabold whitespace-nowrap text-surface hover:opacity-90"
                 >
                   Share on X
                 </a>
@@ -140,9 +140,9 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Share portfolio"
-        className="inline-flex items-center gap-1.5 rounded-xl border border-current/25 px-3 py-2 text-xs font-bold cursor-pointer hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
+        className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-current/25 px-3 text-xs font-bold whitespace-nowrap cursor-pointer hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
       >
-        <Share2 className="h-3.5 w-3.5" />
+        <Share2 className="h-4 w-4 shrink-0" />
         <span className="hidden sm:inline">Share</span>
       </button>
       {modal}

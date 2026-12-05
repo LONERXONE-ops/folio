@@ -77,7 +77,7 @@ export function WorkGridSection({
               type="button"
               aria-pressed={selectedTag === "All"}
               onClick={() => setSelectedTag("All")}
-              className="rounded-full border-2 px-3.5 py-1 text-xs font-extrabold transition-transform active:translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+              className="inline-flex min-h-[44px] items-center rounded-full border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap transition-transform active:translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
               style={
                 selectedTag === "All"
                   ? {
@@ -104,7 +104,7 @@ export function WorkGridSection({
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSelectedTag(active ? "All" : tag)}
-                  className="rounded-full border-2 px-3.5 py-1 text-xs font-bold transition-transform active:translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-full border-2 px-4 py-2 text-xs font-bold whitespace-nowrap transition-transform active:translate-y-0.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
                   style={
                     active
                       ? {
@@ -141,7 +141,7 @@ export function WorkGridSection({
           <button
             type="button"
             onClick={() => setSelectedTag("All")}
-            className="mt-4 rounded-xl border-2 px-4 py-2 text-xs font-extrabold cursor-pointer"
+            className="mt-4 inline-flex min-h-[44px] items-center rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer"
             style={{
               backgroundColor: accent,
               color: accentInk,
@@ -163,6 +163,7 @@ export function WorkGridSection({
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <h3
+                    title={p.title}
                     className="text-lg sm:text-xl font-extrabold truncate"
                     style={headingFontStyle}
                   >

@@ -311,33 +311,37 @@ export function Model3DViewer({
             </div>
           </div>
         )}
-
-        {!inLightbox && onOpenLightbox && (
-          <button
-            type="button"
-            onClick={onOpenLightbox}
-            aria-label="Open 3D model in lightbox"
-            className="absolute right-3 top-3 z-20 inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1.5 text-xs font-extrabold cursor-pointer"
-            style={{
-              backgroundColor: palette.surface,
-              color: palette.ink,
-              borderColor: palette.border,
-              boxShadow: `2px 2px 0 ${palette.border}`,
-            }}
-          >
-            <Maximize2 className="h-3.5 w-3.5" />
-            Expand
-          </button>
-        )}
       </div>
 
-      {item.caption && !inLightbox && (
-        <p
-          className="border-t-2 px-5 py-3 text-xs font-medium"
-          style={{ color: palette.muted, borderColor: `${palette.border}22` }}
+      {(item.caption || (!inLightbox && onOpenLightbox)) && !inLightbox && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-3 border-t-2 px-5 py-3"
+          style={{ borderColor: `${palette.border}22` }}
         >
-          {item.caption}
-        </p>
+          {item.caption ? (
+            <p className="text-xs font-medium" style={{ color: palette.muted }}>
+              {item.caption}
+            </p>
+          ) : (
+            <span />
+          )}
+          {onOpenLightbox && (
+            <button
+              type="button"
+              onClick={onOpenLightbox}
+              aria-label="Open 3D model in lightbox"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+              style={{
+                backgroundColor: palette.surfaceAlt,
+                color: palette.ink,
+                borderColor: palette.border,
+              }}
+            >
+              <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+              Expand
+            </button>
+          )}
+        </div>
       )}
     </div>
   );
