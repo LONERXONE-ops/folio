@@ -36,6 +36,17 @@ const designSchema = z.object({
         config: z
           .object({
             layout: z.enum(["grid", "masonry", "list"]).optional(),
+            heroVariant: z.enum(["light", "full-bleed"]).optional(),
+            heroCoverUrl: z
+              .string()
+              .trim()
+              .max(2000)
+              .refine(
+                (v) => v === "" || v.startsWith("https://") || v.startsWith("/"),
+                "Cover URL must start with https:// or /"
+              )
+              .nullable()
+              .optional(),
           })
           .optional(),
       })
