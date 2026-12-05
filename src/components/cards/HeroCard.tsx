@@ -234,8 +234,8 @@ export function HeroCard({
           className="absolute inset-0"
           style={{
             background: resolvedCover
-              ? "linear-gradient(180deg, rgba(10,10,10,0.42) 0%, rgba(10,10,10,0.82) 55%, rgba(10,10,10,0.95) 100%)"
-              : "linear-gradient(180deg, rgba(10,10,10,0.2) 0%, rgba(10,10,10,0.88) 100%)",
+              ? "linear-gradient(180deg, rgba(10,10,10,0.58) 0%, rgba(10,10,10,0.88) 42%, rgba(10,10,10,0.97) 100%)"
+              : "linear-gradient(180deg, rgba(10,10,10,0.28) 0%, rgba(10,10,10,0.92) 100%)",
           }}
         />
 

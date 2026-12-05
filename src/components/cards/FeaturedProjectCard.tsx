@@ -128,12 +128,12 @@ export function FeaturedProjectCard({
       {/* Smooth Expandable Details Drawer (Role, Year, Outcome, Summary) */}
       <div
         id={panelId}
-        className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none ${
+        className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
           expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
         }`}
       >
-        <div className="overflow-hidden">
-          <div className="px-5 pt-5 pb-2 sm:px-7 space-y-4">
+        <div className="min-h-0 overflow-hidden">
+          <div className="px-5 pt-5 pb-4 sm:px-7 space-y-4">
             <dl
               className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-b-2 pb-4"
               style={{ borderColor: `${palette.border}1F` }}
@@ -216,8 +216,13 @@ export function FeaturedProjectCard({
             : `Expand ${project.title} details`
         }
         onClick={() => setExpanded((v) => !v)}
-        className="flex min-h-[44px] w-full items-center justify-center gap-2 px-4 py-2 text-xs font-extrabold cursor-pointer transition-colors hover:opacity-80"
-        style={{ color: palette.muted }}
+        className={`flex min-h-[44px] w-full items-center justify-center gap-2 px-4 py-2 text-xs font-extrabold cursor-pointer transition-colors hover:opacity-80 ${
+          expanded ? "border-t-2" : ""
+        }`}
+        style={{
+          color: palette.muted,
+          borderColor: expanded ? `${palette.border}1F` : undefined,
+        }}
       >
         <span>{expanded ? "Hide overview" : "Role, year & outcome"}</span>
         <ChevronDown

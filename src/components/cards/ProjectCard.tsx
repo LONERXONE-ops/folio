@@ -105,13 +105,6 @@ export function ProjectCard({
     setPinnedOpen((prev) => !prev);
   }
 
-  function handleKeyToggle(e: React.KeyboardEvent) {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      togglePinned();
-    }
-  }
-
   return (
     <article
       draggable={draggable}
@@ -245,7 +238,7 @@ export function ProjectCard({
             </h3>
           </div>
 
-          {/* 44px touch/keyboard expand chevron button */}
+          {/* 44px touch/keyboard expand chevron button (native button handles Enter & Space) */}
           <button
             type="button"
             aria-expanded={expanded}
@@ -256,7 +249,6 @@ export function ProjectCard({
                 : `Expand details for ${project.title}`
             }
             onClick={togglePinned}
-            onKeyDown={handleKeyToggle}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 cursor-pointer transition-colors"
             style={{
               backgroundColor: expanded ? accent : palette.surfaceAlt,
@@ -275,11 +267,11 @@ export function ProjectCard({
         {/* Smooth Grid-Row Expandable Drawer (zero layout jump) */}
         <div
           id={detailsId}
-          className={`grid transition-[grid-template-rows,opacity] duration-250 ease-out motion-reduce:transition-none ${
+          className={`grid transition-[grid-template-rows,opacity] duration-200 ease-out motion-reduce:transition-none ${
             expanded ? "grid-rows-[1fr] opacity-100 mt-3" : "grid-rows-[0fr] opacity-0"
           }`}
         >
-          <div className="overflow-hidden">
+          <div className="min-h-0 overflow-hidden">
             <div
               className="space-y-3 border-t-2 pt-3"
               style={{ borderColor: `${palette.border}1F` }}
