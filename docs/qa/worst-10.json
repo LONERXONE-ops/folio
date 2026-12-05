@@ -1,0 +1,102 @@
+[
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 320,
+    "theme": "light",
+    "count": 132,
+    "score": 362
+  },
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 375,
+    "theme": "light",
+    "count": 130,
+    "score": 356
+  },
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 1024,
+    "theme": "light",
+    "count": 86,
+    "score": 208
+  },
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 1440,
+    "theme": "light",
+    "count": 85,
+    "score": 207
+  },
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 2560,
+    "theme": "light",
+    "count": 85,
+    "score": 207
+  },
+  {
+    "route": "/dashboard/design",
+    "label": "dashboard-design",
+    "auth": true,
+    "portfolioModeParam": false,
+    "width": 768,
+    "theme": "light",
+    "count": 84,
+    "score": 204
+  },
+  {
+    "route": "/demo/kora-pay-checkout",
+    "label": "demo-project",
+    "auth": false,
+    "portfolioModeParam": false,
+    "width": 320,
+    "theme": "light",
+    "count": 62,
+    "score": 135
+  },
+  {
+    "route": "/demo/kora-pay-checkout",
+    "label": "demo-project",
+    "auth": false,
+    "portfolioModeParam": false,
+    "width": 375,
+    "theme": "light",
+    "count": 62,
+    "score": 135
+  },
+  {
+    "route": "/demo/kora-pay-checkout",
+    "label": "demo-project",
+    "auth": false,
+    "portfolioModeParam": false,
+    "width": 1024,
+    "theme": "light",
+    "count": 62,
+    "score": 133
+  },
+  {
+    "route": "/demo/kora-pay-checkout",
+    "label": "demo-project",
+    "auth": false,
+    "portfolioModeParam": false,
+    "width": 1440,
+    "theme": "light",
+    "count": 62,
+    "score": 133
+  }
+]
