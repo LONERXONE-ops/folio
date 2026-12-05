@@ -51,7 +51,7 @@ export default function HomePage() {
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-4 lg:gap-6 text-sm font-bold text-ink"
+            className="hidden lg:flex items-center gap-4 lg:gap-6 text-sm font-bold text-ink"
           >
             <a href="#how-it-works" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
               How it works

@@ -106,7 +106,19 @@ async function ensureSeededQaAccount(context) {
       }
     }
 
-    // 3. Complete onboarding (idempotent — ignore if already completed)
+    // 3. Fast path: if QA stress portfolio is already seeded, skip redundant writes
+    const checkExisting = await page.request.get(`${BASE_URL}/api/projects`);
+    if (checkExisting.ok()) {
+      const existingData = await checkExisting.json();
+      if (
+        Array.isArray(existingData.projects) &&
+        existingData.projects.some((p) => p.slug === QA_PROJECT_SLUG)
+      ) {
+        return true;
+      }
+    }
+
+    // 4. Complete onboarding (idempotent — ignore if already completed)
     await page.request.post(`${BASE_URL}/api/onboarding`, {
       headers: { "Content-Type": "application/json", Origin: BASE_URL },
       data: {
@@ -307,7 +319,6 @@ async function ensureSeededQaAccount(context) {
     console.warn("[audit] Seed QA account failed:", err.message);
     return false;
   } finally {
-    console.log(`[audit:${PHASE}] Audited ${route.path}`);
     await page.close();
   }
 }

@@ -110,19 +110,28 @@ export function LinkCardViewer({
       </a>
 
       {!inLightbox && onOpenLightbox && (
-        <button
-          type="button"
-          onClick={onOpenLightbox}
-          aria-label="Open link card in lightbox"
-          className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-xl border-2 cursor-pointer"
+        <div
+          className="flex items-center justify-end border-t-2 px-5 py-2.5"
           style={{
+            borderColor: `${palette.border}22`,
             backgroundColor: palette.surface,
-            color: palette.ink,
-            borderColor: palette.border,
           }}
         >
-          <Maximize2 className="h-3.5 w-3.5" />
-        </button>
+          <button
+            type="button"
+            onClick={onOpenLightbox}
+            aria-label="Open link card in lightbox"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer"
+            style={{
+              backgroundColor: palette.surfaceAlt,
+              color: palette.ink,
+              borderColor: palette.border,
+            }}
+          >
+            <Maximize2 className="h-3.5 w-3.5 shrink-0" />
+            Expand
+          </button>
+        </div>
       )}
     </div>
   );

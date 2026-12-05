@@ -261,8 +261,8 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         </Button>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-12 items-start">
-        <div className="space-y-5 xl:col-span-5">
+      <div className="grid gap-6 xl:grid-cols-12 items-start min-w-0">
+        <div className="space-y-5 xl:col-span-5 min-w-0">
           {/* Studio Block appearance controls */}
           <Card compact className="space-y-5">
             <div className="flex items-center justify-between">
@@ -274,7 +274,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
 
             <div>
               <Label>Hero card style</Label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {(
                   [
                     { id: "light", label: "Light card" },
@@ -302,7 +302,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
 
             <div>
               <Label htmlFor="hero-cover-url">Hero cover image (optional)</Label>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 min-w-0">
                 <Input
                   id="hero-cover-url"
                   value={heroCoverUrl}
@@ -310,7 +310,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                     setHeroConfig({ heroCoverUrl: e.target.value.trim() || null })
                   }
                   placeholder="https://... (uses Studio Block pattern if empty)"
-                  className="flex-1"
+                  className="flex-1 min-w-0"
                 />
                 <label className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[14px] border-2 border-ink bg-white px-3.5 text-xs font-extrabold whitespace-nowrap hover:bg-surface-alt">
                   <Upload className="h-3.5 w-3.5" />
@@ -540,7 +540,7 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         </div>
 
         {/* Right Live Preview Pane — single outer radius, edge-to-edge portfolio inside */}
-        <div className="xl:col-span-7 xl:sticky xl:top-20">
+        <div className="xl:col-span-7 xl:sticky xl:top-20 min-w-0">
           <div className="folio-card overflow-hidden isolate">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-surface-alt px-4 py-3">
               <div className="flex flex-wrap items-center gap-3 min-w-0">
