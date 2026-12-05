@@ -45,7 +45,12 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
     type: s.type,
     position: idx,
     visible: true,
-    config: s.type === "work_grid" ? { layout: "grid" } : {},
+    config:
+      s.type === "work_grid"
+        ? { layout: "grid" }
+        : s.type === "hero"
+          ? { heroVariant: "light", heroCoverUrl: "/demo/kora-checkout-cover.svg" }
+          : {},
     created_at: "2026-01-10T09:00:00.000Z",
   })),
   projects: [

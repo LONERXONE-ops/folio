@@ -10,8 +10,10 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { ProjectMediaManager } from "./ProjectMediaManager";
+import { ProjectCard } from "@/components/cards/ProjectCard";
+import { STUDIO_THEME } from "@/lib/constants";
+import { getContrastInk } from "@/lib/utils";
 import { uploadCompressedImage } from "@/lib/client-upload";
-import { getCloudinaryUrl } from "@/lib/media-url";
 import { slugify } from "@/lib/validation";
 import type {
   Project,
@@ -27,8 +29,6 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  GripVertical,
-  Lock,
   Plus,
   Star,
   Trash2,
@@ -735,139 +735,111 @@ export function ProjectsManager({
           }
         />
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-5 md:grid-cols-2 items-start">
           {projects.map((p, index) => (
-            <div
+            <ProjectCard
               key={p.id}
+              project={p}
+              mode="dashboard"
+              palette={STUDIO_THEME.light}
+              accent={STUDIO_THEME.defaultAccent}
+              accentInk={getContrastInk(STUDIO_THEME.defaultAccent)}
+              headingFontStyle={{
+                fontFamily: "var(--font-bricolage), system-ui, sans-serif",
+              }}
               draggable
               onDragStart={() => setDragId(p.id)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => handleDrop(p.id)}
-              className="folio-card-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4"
-            >
-              <div className="flex items-center gap-3.5 min-w-0">
-                <GripVertical
-                  className="hidden sm:block h-5 w-5 shrink-0 cursor-grab text-muted"
-                  aria-hidden="true"
-                />
-                {p.cover_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={getCloudinaryUrl(p.cover_url, "thumb") ?? p.cover_url}
-                    alt={p.cover_alt || p.title}
-                    className="h-14 w-20 shrink-0 rounded-xl border-2 border-ink object-cover"
-                  />
-                ) : (
-                  <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-surface-alt font-heading text-xs font-extrabold text-muted">
-                    {p.year || "WORK"}
+              dashboardActions={
+                <>
+                  <div className="flex flex-wrap items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Move project up"
+                      disabled={index === 0}
+                      onClick={() => moveProject(index, -1)}
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Move project down"
+                      disabled={index === projects.length - 1}
+                      onClick={() => moveProject(index, 1)}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label="Toggle featured"
+                      title="Feature project"
+                      onClick={() => toggleFeatured(p)}
+                    >
+                      <Star
+                        className={`h-4 w-4 ${p.featured ? "fill-accent text-ink" : ""}`}
+                      />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={p.status === "published" ? "Unpublish" : "Publish"}
+                      title={p.status === "published" ? "Unpublish" : "Publish"}
+                      onClick={() => toggleStatus(p)}
+                    >
+                      {p.status === "published" ? (
+                        <Eye className="h-4 w-4" />
+                      ) : (
+                        <EyeOff className="h-4 w-4" />
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Duplicate ${p.title}`}
+                      title="Duplicate project as draft"
+                      disabled={duplicatingId === p.id}
+                      onClick={() => handleDuplicate(p)}
+                    >
+                      <Copy className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`Delete ${p.title}`}
+                      onClick={() => handleDelete(p)}
+                    >
+                      <Trash2 className="h-4 w-4 text-red-700" />
+                    </Button>
                   </div>
-                )}
 
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-heading text-base font-extrabold truncate text-ink">
-                      {p.title}
-                    </h3>
-                    <Badge tone={p.status === "published" ? "success" : "muted"}>
-                      {p.status}
-                    </Badge>
-                    {p.featured && <Badge tone="accent">Featured</Badge>}
-                    {p.visibility !== "public" && (
-                      <Badge tone="default">
-                        <Lock className="h-3 w-3" />
-                        {p.visibility}
-                      </Badge>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => openEditor(projectToEditor(p))}
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    {p.status === "published" && (
+                      <a
+                        href={`/${username}/${p.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`View ${p.title}`}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink hover:bg-surface-alt"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
                     )}
                   </div>
-                  <p className="mt-0.5 text-xs text-muted truncate">
-                    /{username}/{p.slug}
-                    {p.role ? ` · ${p.role}` : ""}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Move project up"
-                  disabled={index === 0}
-                  onClick={() => moveProject(index, -1)}
-                >
-                  <ArrowUp className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Move project down"
-                  disabled={index === projects.length - 1}
-                  onClick={() => moveProject(index, 1)}
-                >
-                  <ArrowDown className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label="Toggle featured"
-                  title="Feature project"
-                  onClick={() => toggleFeatured(p)}
-                >
-                  <Star
-                    className={`h-4 w-4 ${p.featured ? "fill-accent text-ink" : ""}`}
-                  />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={p.status === "published" ? "Unpublish" : "Publish"}
-                  title={p.status === "published" ? "Unpublish" : "Publish"}
-                  onClick={() => toggleStatus(p)}
-                >
-                  {p.status === "published" ? (
-                    <Eye className="h-4 w-4" />
-                  ) : (
-                    <EyeOff className="h-4 w-4" />
-                  )}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Duplicate ${p.title}`}
-                  title="Duplicate project as draft"
-                  disabled={duplicatingId === p.id}
-                  onClick={() => handleDuplicate(p)}
-                >
-                  <Copy className="h-4 w-4" />
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => openEditor(projectToEditor(p))}
-                >
-                  <Edit3 className="h-3.5 w-3.5" />
-                  Edit
-                </Button>
-                {p.status === "published" && (
-                  <a
-                    href={`/${username}/${p.slug}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`View ${p.title}`}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-xl border-2 border-ink bg-white text-ink hover:bg-surface-alt"
-                  >
-                    <ExternalLink className="h-4 w-4" />
-                  </a>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Delete ${p.title}`}
-                  onClick={() => handleDelete(p)}
-                >
-                  <Trash2 className="h-4 w-4 text-red-700" />
-                </Button>
-              </div>
-            </div>
+                </>
+              }
+            />
           ))}
         </div>
       )}

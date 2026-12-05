@@ -3,7 +3,7 @@ import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
 import { ShareMenu } from "@/components/portfolio/ShareMenu";
 import { getSiteUrl } from "@/lib/utils";
-import type { ThemeMode } from "@/types/folio";
+import type { HeroVariant, ThemeMode } from "@/types/folio";
 
 export const metadata: Metadata = {
   title: "Maya Lin — Live Folio Demo",
@@ -27,11 +27,13 @@ export const metadata: Metadata = {
 export default async function DemoPortfolioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; views?: string }>;
+  searchParams: Promise<{ mode?: string; views?: string; hero?: string }>;
 }) {
   const sp = await searchParams;
   const mode: ThemeMode = sp.mode === "dark" ? "dark" : "light";
   const showViews = sp.views !== "off";
+  const heroVariant: HeroVariant =
+    sp.hero === "full-bleed" ? "full-bleed" : "light";
 
   const bundle = {
     ...DEMO_PORTFOLIO,
@@ -41,6 +43,21 @@ export default async function DemoPortfolioPage({
       mode,
       show_views: showViews,
     },
+    sections: DEMO_PORTFOLIO.sections.map((s) =>
+      s.type === "hero"
+        ? {
+            ...s,
+            config: {
+              ...s.config,
+              heroVariant,
+              heroCoverUrl:
+                heroVariant === "full-bleed"
+                  ? "/demo/northstar-identity.svg"
+                  : s.config?.heroCoverUrl ?? null,
+            },
+          }
+        : s
+    ),
   };
 
   return (

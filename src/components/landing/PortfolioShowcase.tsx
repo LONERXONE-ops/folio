@@ -3,30 +3,41 @@
 import { useState } from "react";
 import Link from "next/link";
 import { STUDIO_THEME } from "@/lib/constants";
+import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { cn, getContrastInk } from "@/lib/utils";
-import type { ThemeMode } from "@/types/folio";
+import { HeroCard } from "@/components/cards/HeroCard";
+import { FeaturedProjectCard } from "@/components/cards/FeaturedProjectCard";
+import type { HeroVariant, ThemeMode } from "@/types/folio";
 import {
   ArrowUpRight,
-  CheckCircle2,
   Eye,
   EyeOff,
   FolderKanban,
-  Mail,
+  Layers,
   Moon,
   Sun,
 } from "lucide-react";
 
+const HEADING_STYLE: React.CSSProperties = {
+  fontFamily: "var(--font-bricolage), system-ui, sans-serif",
+};
+
 export function PortfolioShowcase() {
   const [mode, setMode] = useState<ThemeMode>("light");
+  const [heroVariant, setHeroVariant] = useState<HeroVariant>("light");
   const [showViews, setShowViews] = useState(true);
 
   const palette = mode === "dark" ? STUDIO_THEME.dark : STUDIO_THEME.light;
   const accent = STUDIO_THEME.defaultAccent;
   const accentInk = getContrastInk(accent);
 
+  const featuredProject =
+    DEMO_PORTFOLIO.projects.find((p) => p.featured) ?? DEMO_PORTFOLIO.projects[0];
+  const heroSection = DEMO_PORTFOLIO.sections.find((s) => s.type === "hero");
+
   return (
     <div className="space-y-4">
-      {/* Interactive controls: Studio Block Light/Dark + Public Views On/Off */}
+      {/* Interactive controls: Light/Dark + Hero Card Variant + Public Views */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           {(["light", "dark"] as const).map((m) => (
@@ -52,6 +63,23 @@ export function PortfolioShowcase() {
 
           <button
             type="button"
+            onClick={() =>
+              setHeroVariant((v) => (v === "light" ? "full-bleed" : "light"))
+            }
+            aria-pressed={heroVariant === "full-bleed"}
+            className={cn(
+              "inline-flex items-center gap-2 rounded-[14px] border-2 border-ink px-3.5 py-2 text-xs sm:text-sm font-bold cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              heroVariant === "full-bleed"
+                ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                : "bg-surface text-ink hover:bg-surface-alt"
+            )}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            Hero: {heroVariant === "full-bleed" ? "Full-bleed" : "Light card"}
+          </button>
+
+          <button
+            type="button"
             onClick={() => setShowViews((v) => !v)}
             aria-pressed={showViews}
             className={cn(
@@ -71,7 +99,7 @@ export function PortfolioShowcase() {
         </div>
 
         <Link
-          href={`/demo?mode=${mode}&views=${showViews ? "on" : "off"}`}
+          href={`/demo?mode=${mode}&views=${showViews ? "on" : "off"}&hero=${heroVariant}`}
           className="inline-flex items-center gap-1 text-xs sm:text-sm font-extrabold text-ink underline decoration-2 underline-offset-4 hover:opacity-75"
         >
           Open full interactive demo
@@ -96,121 +124,42 @@ export function PortfolioShowcase() {
         </div>
 
         <div
-          className="p-5 sm:p-8 space-y-5 transition-colors duration-200"
+          className="p-5 sm:p-7 space-y-5 transition-colors duration-200"
           style={{
             backgroundColor: palette.bg,
             color: palette.ink,
           }}
         >
           <div className="grid gap-5 lg:grid-cols-12 items-start">
-            {/* Hero block */}
-            <div
-              className="p-6 lg:col-span-7"
-              style={{
-                backgroundColor: palette.surface,
-                border: `2px solid ${palette.border}`,
-                borderRadius: "22px",
-                boxShadow: `5px 5px 0 ${palette.border}`,
-              }}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                  style={{
-                    backgroundColor: palette.surfaceAlt,
-                    color: palette.ink,
-                    border: `1.5px solid ${palette.border}`,
-                  }}
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                  Open to work
-                </span>
-                <span className="text-xs font-semibold" style={{ color: palette.muted }}>
-                  London · Remote
-                </span>
-              </div>
-
-              <h3 className="mt-4 font-heading text-2xl sm:text-3xl font-extrabold leading-tight">
-                Maya Lin
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed" style={{ color: palette.muted }}>
-                Product &amp; Brand Designer helping seed-stage teams ship clear software.
-              </p>
-
-              <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                <span
-                  className="inline-flex items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold"
-                  style={{
-                    backgroundColor: accent,
-                    color: accentInk,
-                    borderColor: palette.border,
-                    boxShadow: `3px 3px 0 ${palette.border}`,
-                  }}
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  Contact via email
-                </span>
-                <span
-                  className="inline-flex items-center rounded-xl border-2 px-3.5 py-2 text-xs font-bold"
-                  style={{
-                    backgroundColor: palette.surfaceAlt,
-                    color: palette.ink,
-                    borderColor: palette.border,
-                  }}
-                >
-                  3 showcased works
-                </span>
-              </div>
+            <div className="lg:col-span-7">
+              <HeroCard
+                profile={DEMO_PORTFOLIO.profile}
+                projectsCount={DEMO_PORTFOLIO.projects.length}
+                experiences={DEMO_PORTFOLIO.experiences}
+                services={DEMO_PORTFOLIO.services}
+                variant={heroVariant}
+                coverUrl={heroSection?.config?.heroCoverUrl ?? null}
+                palette={palette}
+                accent={accent}
+                accentInk={accentInk}
+                headingFontStyle={HEADING_STYLE}
+                contactHref={`/demo?mode=${mode}&views=${showViews ? "on" : "off"}&hero=${heroVariant}#contact`}
+                compact
+              />
             </div>
 
-            {/* Featured project + Work stack */}
-            <div className="grid gap-3.5 lg:col-span-5">
-              {[
-                {
-                  badge: "Featured",
-                  title: "Kora Mobile Checkout",
-                  meta: "+34% mobile conversion · 2026",
-                },
-                {
-                  badge: "Case Study",
-                  title: "Northstar Identity & Web",
-                  meta: "14,200 launch visitors · 2025",
-                },
-              ].map((proj) => (
-                <div
-                  key={proj.title}
-                  className="p-4"
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `2px solid ${palette.border}`,
-                    borderRadius: "18px",
-                    boxShadow: `4px 4px 0 ${palette.border}`,
-                  }}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span
-                      className="rounded-full border px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider"
-                      style={{
-                        backgroundColor:
-                          proj.badge === "Featured" ? accent : palette.surfaceAlt,
-                        color:
-                          proj.badge === "Featured" ? accentInk : palette.ink,
-                        borderColor: palette.border,
-                      }}
-                    >
-                      {proj.badge}
-                    </span>
-                    <ArrowUpRight className="h-4 w-4 shrink-0" />
-                  </div>
-                  <p className="mt-2 font-heading text-base font-extrabold">
-                    {proj.title}
-                  </p>
-                  <p className="mt-0.5 text-xs" style={{ color: palette.muted }}>
-                    {proj.meta}
-                  </p>
-                </div>
-              ))}
-            </div>
+            {featuredProject && (
+              <div className="lg:col-span-5">
+                <FeaturedProjectCard
+                  project={featuredProject}
+                  href={`/demo/${featuredProject.slug}`}
+                  palette={palette}
+                  accent={accent}
+                  accentInk={accentInk}
+                  headingFontStyle={HEADING_STYLE}
+                />
+              </div>
+            )}
           </div>
 
           {/* Toggleable Public Views Bar Preview */}
@@ -238,12 +187,15 @@ export function PortfolioShowcase() {
                   </p>
                   <p className="font-heading text-lg font-extrabold tabular-nums text-surface">
                     1,248{" "}
-                    <span className="text-xs font-semibold text-surface/80">visits</span>
+                    <span className="text-xs font-semibold text-surface/80">
+                      visits
+                    </span>
                   </p>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/25 bg-white/10 px-3 py-1 text-xs font-bold text-surface tabular-nums">
-                <FolderKanban className="h-3.5 w-3.5" />3 showcased works
+                <FolderKanban className="h-3.5 w-3.5" />
+                {DEMO_PORTFOLIO.projects.length} showcased works
               </span>
             </div>
           )}

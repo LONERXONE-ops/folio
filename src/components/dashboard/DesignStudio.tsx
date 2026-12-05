@@ -15,8 +15,10 @@ import { Input, Label } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
+import { uploadCompressedImage } from "@/lib/client-upload";
 import type {
   FontPairingId,
+  HeroVariant,
   PortfolioBundle,
   Section,
   ThemeMode,
@@ -29,11 +31,13 @@ import {
   Eye,
   EyeOff,
   GripVertical,
+  Image as ImageIcon,
   Monitor,
   Moon,
   Save,
   Smartphone,
   Sun,
+  Upload,
 } from "lucide-react";
 import { cn, getContrastInk } from "@/lib/utils";
 
@@ -75,6 +79,38 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
     bundle.projects.length === 0
   );
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+
+  const heroSection = sections.find((s) => s.type === "hero");
+  const heroVariant: HeroVariant =
+    heroSection?.config?.heroVariant === "full-bleed" ? "full-bleed" : "light";
+  const heroCoverUrl: string = heroSection?.config?.heroCoverUrl ?? "";
+
+  function setHeroConfig(patch: {
+    heroVariant?: HeroVariant;
+    heroCoverUrl?: string | null;
+  }) {
+    setSections((prev) =>
+      prev.map((s) =>
+        s.type === "hero" ? { ...s, config: { ...s.config, ...patch } } : s
+      )
+    );
+  }
+
+  async function handleHeroCoverUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingCover(true);
+    try {
+      const uploaded = await uploadCompressedImage(file, "covers");
+      setHeroConfig({ heroCoverUrl: uploaded.url });
+      toast.success("Hero cover uploaded! Click Publish changes to save.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Cover upload failed.");
+    } finally {
+      setUploadingCover(false);
+    }
+  }
 
   const serializeDesign = (
     a: string,
@@ -234,6 +270,60 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                 Studio Block style
               </h2>
               <Badge tone="inverted">Signature look</Badge>
+            </div>
+
+            <div>
+              <Label>Hero card style</Label>
+              <div className="grid grid-cols-2 gap-2">
+                {(
+                  [
+                    { id: "light", label: "Light card" },
+                    { id: "full-bleed", label: "Full-bleed cover" },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={heroVariant === opt.id}
+                    onClick={() => setHeroConfig({ heroVariant: opt.id })}
+                    className={cn(
+                      "flex items-center justify-center gap-1.5 rounded-[14px] border-2 border-ink py-2 px-2 text-xs sm:text-sm font-bold cursor-pointer",
+                      heroVariant === opt.id
+                        ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                        : "bg-white text-ink hover:bg-surface-alt"
+                    )}
+                  >
+                    <ImageIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{opt.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="hero-cover-url">Hero cover image (optional)</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="hero-cover-url"
+                  value={heroCoverUrl}
+                  onChange={(e) =>
+                    setHeroConfig({ heroCoverUrl: e.target.value.trim() || null })
+                  }
+                  placeholder="https://... (uses Studio Block pattern if empty)"
+                  className="flex-1"
+                />
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[14px] border-2 border-ink bg-white px-3 py-2.5 text-xs font-extrabold hover:bg-surface-alt">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingCover ? "..." : "Upload"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/avif"
+                    className="sr-only"
+                    onChange={handleHeroCoverUpload}
+                    disabled={uploadingCover}
+                  />
+                </label>
+              </div>
             </div>
 
             <div>

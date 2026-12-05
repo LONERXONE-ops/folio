@@ -2,25 +2,16 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { getCloudinaryUrl } from "@/lib/media-url";
 import { SmileMotif } from "@/components/brand/SmileMotif";
-import { MediaKindBadge } from "@/components/media/MediaRegistry";
-import type { MediaKind, Project, WorkGridLayout } from "@/types/folio";
+import { ProjectCard } from "@/components/cards/ProjectCard";
+import type { CardPalette } from "@/components/cards/HeroCard";
+import type { Project, WorkGridLayout } from "@/types/folio";
 import { ArrowUpRight, Lock } from "lucide-react";
-
-interface Palette {
-  bg: string;
-  surface: string;
-  surfaceAlt: string;
-  ink: string;
-  muted: string;
-  border: string;
-}
 
 interface WorkGridSectionProps {
   projects: Project[];
   layout: WorkGridLayout;
-  palette: Palette;
+  palette: CardPalette;
   accent: string;
   accentInk: string;
   cardStyle: React.CSSProperties;
@@ -214,120 +205,21 @@ export function WorkGridSection({
           className={
             layout === "masonry"
               ? "columns-1 sm:columns-2 gap-6 space-y-6"
-              : "grid gap-6 sm:grid-cols-2"
+              : "grid gap-6 sm:grid-cols-2 items-start"
           }
         >
           {filtered.map((p) => (
-            <Link
-              key={p.id}
-              href={projectHref(p.slug)}
-              className="group folio-card-hover block break-inside-avoid overflow-hidden"
-              style={cardStyle}
-            >
-              <div
-                className="relative aspect-[16/10] w-full overflow-hidden border-b-2"
-                style={{
-                  backgroundColor: palette.surfaceAlt,
-                  borderColor: palette.border,
-                }}
-              >
-                {p.cover_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={getCloudinaryUrl(p.cover_url, "thumb") ?? p.cover_url}
-                    alt={p.cover_alt || p.title}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                    <span
-                      className="rounded-full border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider"
-                      style={{
-                        backgroundColor: palette.surface,
-                        color: palette.muted,
-                        borderColor: palette.border,
-                      }}
-                    >
-                      {p.role || p.year || "Project"}
-                    </span>
-                    <p
-                      className="mt-2 text-xl font-extrabold"
-                      style={headingFontStyle}
-                    >
-                      {p.title}
-                    </p>
-                  </div>
-                )}
-                {p.media && p.media.length > 0 && (() => {
-                  const special = p.media.find(
-                    (m) => (m.kind || m.type) !== "image"
-                  );
-                  if (!special) return null;
-                  return (
-                    <div className="absolute left-3 top-3">
-                      <MediaKindBadge
-                        kind={(special.kind || special.type) as MediaKind}
-                      />
-                    </div>
-                  );
-                })()}
-              </div>
-              <div className="p-5 sm:p-6">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    {(p.client || p.year) && (
-                      <p
-                        className="text-[11px] font-extrabold uppercase tracking-wider tabular-nums"
-                        style={{ color: palette.muted }}
-                      >
-                        {[p.client, p.year].filter(Boolean).join(" · ")}
-                      </p>
-                    )}
-                    <h3
-                      className="mt-0.5 text-xl font-extrabold leading-snug"
-                      style={headingFontStyle}
-                    >
-                      {p.title}
-                    </h3>
-                  </div>
-                  <ArrowUpRight className="h-4 w-4 shrink-0 mt-1 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </div>
-                {p.description && (
-                  <p
-                    className="mt-2 text-sm line-clamp-2 leading-relaxed"
-                    style={{ color: palette.muted }}
-                  >
-                    {p.description}
-                  </p>
-                )}
-                {p.outcome && (
-                  <p
-                    className="mt-3 text-xs font-extrabold"
-                    style={{ color: palette.ink }}
-                  >
-                    {p.outcome}
-                  </p>
-                )}
-                {p.tags.length > 0 && (
-                  <div className="mt-4 flex flex-wrap gap-1.5">
-                    {p.tags.slice(0, 4).map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </Link>
+            <div key={p.id} className="break-inside-avoid">
+              <ProjectCard
+                project={p}
+                href={projectHref(p.slug)}
+                palette={palette}
+                accent={accent}
+                accentInk={accentInk}
+                headingFontStyle={headingFontStyle}
+                mode="public"
+              />
+            </div>
           ))}
         </div>
       )}

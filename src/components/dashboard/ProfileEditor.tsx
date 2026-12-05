@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { STUDIO_THEME } from "@/lib/constants";
+import { HeroCard } from "@/components/cards/HeroCard";
 import type {
   AvailabilityStatus,
   Experience,
@@ -23,12 +24,7 @@ import type {
 import {
   ArrowDown,
   ArrowUp,
-  CheckCircle2,
-  Clock,
-  Download,
   FileText,
-  Mail,
-  MapPin,
   Plus,
   Save,
   Trash2,
@@ -701,7 +697,7 @@ export function ProfileEditor({
             </form>
           </Card>
 
-          {/* Desktop Live Preview beside Profile Editor */}
+          {/* Desktop Live Preview beside Profile Editor using shared HeroCard */}
           <div className="hidden xl:block xl:col-span-5 xl:sticky xl:top-20">
             <div className="folio-card overflow-hidden">
               <div className="flex items-center justify-between border-b-2 border-ink bg-surface-alt px-4 py-2.5">
@@ -711,120 +707,44 @@ export function ProfileEditor({
                 <span className="text-[11px] font-bold text-muted">Studio Block</span>
               </div>
               <div
-                className="p-5 space-y-4"
+                className="p-4 space-y-4"
                 style={{ backgroundColor: palette.bg, color: palette.ink }}
               >
-                <div
-                  className="p-5 space-y-4"
-                  style={{
-                    backgroundColor: palette.surface,
-                    border: `2px solid ${palette.border}`,
-                    borderRadius: "20px",
-                    boxShadow: `4px 4px 0 ${palette.border}`,
+                <HeroCard
+                  profile={{
+                    ...bundle.profile,
+                    display_name: displayName || "Your Name",
+                    headline: headline || "Write a punchy one-line pitch for buyers.",
+                    bio,
+                    avatar_url: avatarUrl.trim() || null,
+                    cv_url: cvUrl.trim() || null,
+                    cv_filename: cvFilename,
+                    location,
+                    availability,
+                    contact_email: contactEmail,
+                    links: links.filter((l) => l.label.trim() && l.url.trim()),
                   }}
-                >
-                  <div className="flex items-center gap-3.5">
-                    {avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={getCloudinaryUrl(avatarUrl, "avatar") ?? avatarUrl}
-                        alt={displayName || "Avatar"}
-                        className="h-14 w-14 rounded-[16px] object-cover border-2"
-                        style={{ borderColor: palette.border }}
-                      />
-                    ) : (
-                      <div
-                        className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[16px] border-2 text-xl font-extrabold"
-                        style={{
-                          backgroundColor: accent,
-                          color: accentInk,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        {(displayName || "F").slice(0, 1).toUpperCase()}
-                      </div>
-                    )}
-                    <div className="min-w-0">
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          border: `1.5px solid ${palette.border}`,
-                        }}
-                      >
-                        {availability === "open" ? (
-                          <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                        ) : (
-                          <Clock className="h-3 w-3 text-amber-600" />
-                        )}
-                        {availability === "open" ? "Open to work" : "Currently booked"}
-                      </span>
-                      {location && (
-                        <p
-                          className="mt-1 flex items-center gap-1 text-xs font-semibold truncate"
-                          style={{ color: palette.muted }}
-                        >
-                          <MapPin className="h-3 w-3 shrink-0" />
-                          {location}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-
-                  <div>
-                    <p className="font-heading text-2xl font-extrabold leading-tight">
-                      {displayName || "Your Name"}
-                    </p>
-                    <p
-                      className="mt-1.5 text-sm leading-relaxed"
-                      style={{ color: palette.muted }}
-                    >
-                      {headline || "Write a punchy one-line pitch for buyers."}
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    <span
-                      className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold"
-                      style={{
-                        backgroundColor: accent,
-                        color: accentInk,
-                        borderColor: palette.border,
-                      }}
-                    >
-                      <Mail className="h-3.5 w-3.5" />
-                      Contact via email
-                    </span>
-                    {cvUrl && (
-                      <span
-                        className="inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-2 text-xs font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Download CV
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {bio && (
-                  <div
-                    className="p-4 text-xs leading-relaxed line-clamp-4"
-                    style={{
-                      backgroundColor: palette.surface,
-                      color: palette.ink,
-                      border: `2px solid ${palette.border}`,
-                      borderRadius: "16px",
-                    }}
-                  >
-                    {bio}
-                  </div>
-                )}
+                  projectsCount={bundle.projects.length}
+                  experiences={experiences}
+                  services={services}
+                  variant={
+                    bundle.sections.find((s) => s.type === "hero")?.config
+                      ?.heroVariant === "full-bleed"
+                      ? "full-bleed"
+                      : "light"
+                  }
+                  coverUrl={
+                    bundle.sections.find((s) => s.type === "hero")?.config
+                      ?.heroCoverUrl ?? null
+                  }
+                  palette={palette}
+                  accent={accent}
+                  accentInk={accentInk}
+                  headingFontStyle={{
+                    fontFamily: "var(--font-bricolage), ui-sans-serif, sans-serif",
+                  }}
+                  compact
+                />
               </div>
             </div>
           </div>

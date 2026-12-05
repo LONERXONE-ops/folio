@@ -16,17 +16,15 @@ import type {
 import { ContactForm } from "./ContactForm";
 import { WorkGridSection } from "./WorkGridSection";
 import { MobileHireBar } from "./MobileHireBar";
+import { HeroCard } from "@/components/cards/HeroCard";
+import { FeaturedProjectCard } from "@/components/cards/FeaturedProjectCard";
 import { FolioLogo } from "@/components/brand/FolioLogo";
 import {
   ArrowUpRight,
   Briefcase,
-  CheckCircle2,
-  Clock,
-  Download,
   Eye,
   FolderKanban,
   Mail,
-  MapPin,
   Quote,
   Sparkles,
 } from "lucide-react";
@@ -163,139 +161,25 @@ export function PortfolioView({
       <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-16 space-y-14 sm:space-y-16">
         {visibleSections.map((section) => {
           if (section.type === "hero") {
+            const heroVariant =
+              section.config?.heroVariant === "full-bleed" ? "full-bleed" : "light";
+            const heroCoverUrl = section.config?.heroCoverUrl ?? null;
             return (
               <section key={section.id} aria-label="Introduction" className="space-y-4">
-                <div
-                  className="relative overflow-hidden p-6 sm:p-11"
-                  style={cardStyle}
-                >
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-2.5"
-                    style={{ backgroundColor: accent }}
-                  />
-                  <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-                    <div className="flex items-center gap-4">
-                      {profile.avatar_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={getCloudinaryUrl(profile.avatar_url, "avatar") ?? profile.avatar_url}
-                          alt={profile.display_name}
-                          className="h-16 w-16 sm:h-20 sm:w-20 object-cover"
-                          style={{
-                            borderRadius: "18px",
-                            border: `2px solid ${palette.border}`,
-                          }}
-                        />
-                      ) : (
-                        <div
-                          className="flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center text-2xl sm:text-3xl font-extrabold"
-                          style={{
-                            backgroundColor: accent,
-                            color: accentInk,
-                            borderRadius: "18px",
-                            border: `2px solid ${palette.border}`,
-                          }}
-                        >
-                          {(profile.display_name || "F").slice(0, 1).toUpperCase()}
-                        </div>
-                      )}
-                      <div>
-                        <span
-                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold"
-                          style={{
-                            backgroundColor: palette.surfaceAlt,
-                            color: palette.ink,
-                            border: `1.5px solid ${palette.border}`,
-                          }}
-                        >
-                          {profile.availability === "open" ? (
-                            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-                          ) : (
-                            <Clock className="h-3.5 w-3.5 text-amber-600" />
-                          )}
-                          {profile.availability === "open"
-                            ? "Open to work"
-                            : "Currently booked"}
-                        </span>
-                        {profile.location && (
-                          <p
-                            className="mt-1.5 flex items-center gap-1 text-xs font-semibold"
-                            style={{ color: palette.muted }}
-                          >
-                            <MapPin className="h-3.5 w-3.5" />
-                            {profile.location}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <h1
-                    className="mt-7 text-4xl sm:text-6xl font-extrabold leading-[1.02] tracking-tight"
-                    style={headingFontStyle}
-                  >
-                    {profile.display_name}
-                  </h1>
-
-                  {profile.headline && (
-                    <p
-                      className="mt-4 max-w-2xl text-base sm:text-xl leading-relaxed"
-                      style={{ color: palette.muted }}
-                    >
-                      {profile.headline}
-                    </p>
-                  )}
-
-                  {/* One dominant email CTA + quieter secondary actions */}
-                  <div className="mt-8 flex flex-wrap items-center gap-3">
-                    <a
-                      href="#contact"
-                      className="folio-press inline-flex items-center gap-2 rounded-2xl border-2 px-6 py-3 text-sm font-extrabold"
-                      style={{
-                        backgroundColor: accent,
-                        color: accentInk,
-                        borderColor: palette.border,
-                        boxShadow: `4px 4px 0 ${palette.border}`,
-                      }}
-                    >
-                      <Mail className="h-4 w-4" />
-                      Contact via email
-                    </a>
-
-                    {projects.length > 0 && (
-                      <a
-                        href="#work"
-                        className="folio-press inline-flex items-center gap-1.5 rounded-2xl border-2 px-5 py-3 text-sm font-bold"
-                        style={{
-                          backgroundColor: palette.surfaceAlt,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        See selected work
-                        <ArrowUpRight className="h-4 w-4" />
-                      </a>
-                    )}
-
-                    {profile.cv_url && (
-                      <a
-                        href={profile.cv_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="folio-press inline-flex items-center gap-1.5 rounded-2xl border-2 px-5 py-3 text-sm font-bold"
-                        style={{
-                          backgroundColor: palette.surface,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        <Download className="h-4 w-4" />
-                        Download CV
-                      </a>
-                    )}
-                  </div>
-                </div>
+                <HeroCard
+                  profile={profile}
+                  projectsCount={projects.length}
+                  experiences={experiences}
+                  services={services}
+                  variant={heroVariant}
+                  coverUrl={heroCoverUrl}
+                  palette={palette}
+                  accent={accent}
+                  accentInk={accentInk}
+                  headingFontStyle={headingFontStyle}
+                  shareSlot={shareSlot}
+                  contactHref="#contact"
+                />
 
                 {/* Optional Public Views Section (freelancer toggles on/off in Settings) */}
                 {showViews && (
@@ -406,113 +290,14 @@ export function PortfolioView({
                   </h2>
                 </div>
 
-                <Link
+                <FeaturedProjectCard
+                  project={featuredProject}
                   href={projectHref(featuredProject.slug)}
-                  className="group folio-card-hover block overflow-hidden"
-                  style={cardStyle}
-                >
-                  <div className="grid md:grid-cols-12">
-                    <div
-                      className="relative aspect-[16/10] md:aspect-auto md:col-span-6 overflow-hidden border-b-2 md:border-b-0 md:border-r-2"
-                      style={{
-                        backgroundColor: palette.surfaceAlt,
-                        borderColor: palette.border,
-                      }}
-                    >
-                      {featuredProject.cover_url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={getCloudinaryUrl(featuredProject.cover_url, "gallery") ?? featuredProject.cover_url}
-                          alt={featuredProject.cover_alt || featuredProject.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
-                      ) : (
-                        <div className="flex h-full min-h-[220px] flex-col items-center justify-center p-6 text-center">
-                          <span
-                            className="rounded-xl border-2 px-3 py-1 text-xs font-extrabold"
-                            style={{
-                              backgroundColor: accent,
-                              color: accentInk,
-                              borderColor: palette.border,
-                            }}
-                          >
-                            {featuredProject.year || "Case Study"}
-                          </span>
-                          <p
-                            className="mt-3 text-xl font-extrabold"
-                            style={headingFontStyle}
-                          >
-                            {featuredProject.title}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex flex-col justify-between p-6 sm:p-8 md:col-span-6">
-                      <div>
-                        <div
-                          className="flex flex-wrap items-center gap-2 text-xs font-bold"
-                          style={{ color: palette.muted }}
-                        >
-                          {featuredProject.role && <span>{featuredProject.role}</span>}
-                          {featuredProject.client && (
-                            <span>· {featuredProject.client}</span>
-                          )}
-                          {featuredProject.year && <span>· {featuredProject.year}</span>}
-                        </div>
-                        <h3
-                          className="mt-2 text-2xl sm:text-3xl font-extrabold leading-tight"
-                          style={headingFontStyle}
-                        >
-                          {featuredProject.title}
-                        </h3>
-                        <p
-                          className="mt-3 text-sm leading-relaxed"
-                          style={{ color: palette.muted }}
-                        >
-                          {featuredProject.description}
-                        </p>
-                        {featuredProject.outcome && (
-                          <div
-                            className="mt-4 rounded-xl px-3.5 py-2.5 text-xs font-bold"
-                            style={{
-                              backgroundColor: palette.surfaceAlt,
-                              color: palette.ink,
-                              borderLeft: `4px solid ${accent}`,
-                            }}
-                          >
-                            Outcome: {featuredProject.outcome}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="mt-6 flex items-center justify-between gap-2">
-                        <div className="flex flex-wrap gap-1.5">
-                          {featuredProject.tags.slice(0, 3).map((tag) => (
-                            <span
-                              key={tag}
-                              className="rounded-full border px-2.5 py-0.5 text-[11px] font-bold"
-                              style={{
-                                backgroundColor: palette.surfaceAlt,
-                                color: palette.ink,
-                                borderColor: palette.border,
-                              }}
-                            >
-                              {tag}
-                            </span>
-                          ))}
-                        </div>
-                        <span
-                          className="inline-flex items-center gap-1 text-xs font-extrabold shrink-0"
-                          style={{ color: palette.ink }}
-                        >
-                          Read case study
-                          <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </Link>
+                  palette={palette}
+                  accent={accent}
+                  accentInk={accentInk}
+                  headingFontStyle={headingFontStyle}
+                />
               </section>
             );
           }
