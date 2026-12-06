@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { isDatabaseConfigured } from "@/lib/db";
+import { isDevOnboardingMail } from "@/lib/email";
 
 export const metadata: Metadata = {
   title: "Forgot password",
@@ -8,5 +9,10 @@ export const metadata: Metadata = {
 };
 
 export default function ForgotPasswordPage() {
-  return <ForgotPasswordForm dbConfigured={isDatabaseConfigured()} />;
+  return (
+    <ForgotPasswordForm
+      dbConfigured={isDatabaseConfigured()}
+      devOnboardingMail={isDevOnboardingMail()}
+    />
+  );
 }

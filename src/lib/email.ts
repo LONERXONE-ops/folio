@@ -1,6 +1,12 @@
 import { Resend } from "resend";
 import { getSiteUrl } from "@/lib/utils";
 
+export function isDevOnboardingMail(): boolean {
+  const isDev = process.env.NODE_ENV !== "production";
+  const from = process.env.MAIL_FROM?.trim() || "onboarding@resend.dev";
+  return isDev && from.includes("onboarding@resend.dev");
+}
+
 function getResendClient(): { resend: Resend; from: string } | null {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey || apiKey.includes("your_resend_api_key")) {
@@ -49,6 +55,11 @@ export async function sendPasswordResetEmail(input: {
   name: string;
   url: string;
 }): Promise<void> {
+  if (process.env.NODE_ENV !== "production") {
+    console.info(
+      `[folio:dev-mail] Password reset link for ${input.toEmail}: ${input.url}`
+    );
+  }
   const client = getResendClient();
   if (!client) return;
 
@@ -78,6 +89,11 @@ export async function sendAccountVerificationEmail(input: {
   name: string;
   url: string;
 }): Promise<void> {
+  if (process.env.NODE_ENV !== "production") {
+    console.info(
+      `[folio:dev-mail] Verification link for ${input.toEmail}: ${input.url}`
+    );
+  }
   const client = getResendClient();
   if (!client) return;
 
