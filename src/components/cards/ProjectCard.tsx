@@ -26,6 +26,7 @@ export interface ProjectCardProps {
   accentInk: string;
   headingFontStyle: React.CSSProperties;
   mode?: "public" | "dashboard";
+  cardStyle?: "expandable" | "classic" | "minimal";
   /** Optional quick actions rendered in dashboard mode */
   dashboardActions?: React.ReactNode;
   /** Optional drag props for dashboard reorder */
@@ -70,6 +71,7 @@ export function ProjectCard({
   accentInk,
   headingFontStyle,
   mode = "public",
+  cardStyle = "expandable",
   dashboardActions,
   draggable,
   onDragStart,
@@ -80,8 +82,10 @@ export function ProjectCard({
   const [hovered, setHovered] = useState(false);
   const detailsId = useId();
 
-  const expanded = pinnedOpen || hovered;
+  const expanded =
+    cardStyle === "classic" ? true : cardStyle === "minimal" ? false : pinnedOpen || hovered;
   const isDashboard = mode === "dashboard";
+  const allowExpand = cardStyle === "expandable";
 
   const specialMedia = project.media?.find(
     (m) => (m.kind || m.type) !== "image"
@@ -113,6 +117,7 @@ export function ProjectCard({
       onDrop={onDrop}
       onMouseEnter={() => {
         if (
+          allowExpand &&
           typeof window !== "undefined" &&
           window.matchMedia("(hover: hover) and (pointer: fine)").matches
         ) {
@@ -123,11 +128,11 @@ export function ProjectCard({
       className="group relative flex flex-col overflow-hidden transition-shadow duration-200"
       style={{
         backgroundColor: palette.surface,
-        border: `2px solid ${palette.border}`,
-        borderRadius: "22px",
+        border: `var(--folio-border-width, 2px) solid ${palette.border}`,
+        borderRadius: "var(--folio-card-radius, 22px)",
         boxShadow: expanded
           ? `7px 7px 0 ${palette.border}`
-          : `5px 5px 0 ${palette.border}`,
+          : `var(--folio-card-shadow, 5px 5px 0) ${palette.border}`,
         color: palette.ink,
       }}
     >
@@ -242,30 +247,32 @@ export function ProjectCard({
             </h3>
           </div>
 
-          {/* 44px touch/keyboard expand chevron button (native button handles Enter & Space) */}
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={detailsId}
-            aria-label={
-              expanded
-                ? `Collapse details for ${project.title}`
-                : `Expand details for ${project.title}`
-            }
-            onClick={togglePinned}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 cursor-pointer transition-colors"
-            style={{
-              backgroundColor: expanded ? accent : palette.surfaceAlt,
-              color: expanded ? accentInk : palette.ink,
-              borderColor: palette.border,
-            }}
-          >
-            <ChevronDown
-              className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${
-                expanded ? "rotate-180" : ""
-              }`}
-            />
-          </button>
+          {/* 44px touch/keyboard expand chevron button (only in expandable cardStyle) */}
+          {allowExpand && (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={detailsId}
+              aria-label={
+                expanded
+                  ? `Collapse details for ${project.title}`
+                  : `Expand details for ${project.title}`
+              }
+              onClick={togglePinned}
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 cursor-pointer transition-colors"
+              style={{
+                backgroundColor: expanded ? accent : palette.surfaceAlt,
+                color: expanded ? accentInk : palette.ink,
+                borderColor: palette.border,
+              }}
+            >
+              <ChevronDown
+                className={`h-4 w-4 transition-transform duration-200 motion-reduce:transition-none ${
+                  expanded ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+          )}
         </div>
 
         {/* Smooth Grid-Row Expandable Drawer (zero layout jump) */}

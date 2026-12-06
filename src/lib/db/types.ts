@@ -89,6 +89,11 @@ export interface ProfilesTable {
   accent: Generated<string>;
   font: Generated<string>;
   mode: Generated<ThemeMode>;
+  design?: ColumnType<
+    Record<string, unknown> | null,
+    string | Record<string, unknown> | null | undefined,
+    string | Record<string, unknown> | null
+  >;
   public_mcp_enabled: Generated<boolean>;
   onboarding_completed: Generated<boolean>;
   created_at: Timestamp;

@@ -4,7 +4,13 @@ import {
   FONT_PAIRINGS,
   STUDIO_THEME,
 } from "@/lib/constants";
-import { getContrastInk, getSiteUrl } from "@/lib/utils";
+import {
+  designToStyleTokens,
+  ensureAccessibleAccent,
+  getCustomSectionTitle,
+  resolveDesignConfig,
+} from "@/lib/design-config";
+import { getSiteUrl } from "@/lib/utils";
 import { getCloudinaryUrl } from "@/lib/media-url";
 import type {
   ExtraContact,
@@ -111,16 +117,6 @@ export function PortfolioView({
 }: PortfolioViewProps) {
   const { profile, projects, skills, experiences, services, testimonials } = bundle;
 
-  const themeSpec = STUDIO_THEME;
-  const palette = profile.mode === "dark" ? themeSpec.dark : themeSpec.light;
-  const accent = profile.accent || themeSpec.defaultAccent;
-  const accentInk = getContrastInk(accent);
-
-  const fontKey = (
-    profile.font in FONT_PAIRINGS ? profile.font : themeSpec.defaultFont
-  ) as FontPairingId;
-  const fontSpec = FONT_PAIRINGS[fontKey];
-
   const orderedSections: Section[] =
     bundle.sections.length > 0
       ? [...bundle.sections].sort((a, b) => a.position - b.position)
@@ -134,9 +130,25 @@ export function PortfolioView({
           created_at: "",
         }));
 
+  const heroSec = orderedSections.find((s) => s.type === "hero") ?? null;
+  const design = resolveDesignConfig(profile, heroSec);
+
+  const themeSpec = STUDIO_THEME;
+  const effectiveMode = design.appearance === "dark" ? "dark" : "light";
+  const palette = effectiveMode === "dark" ? themeSpec.dark : themeSpec.light;
+  const accessibleAccent = ensureAccessibleAccent(design.accent);
+  const accent = accessibleAccent.accent;
+  const accentInk = accessibleAccent.ink;
+  const designTokens = designToStyleTokens(design, palette.border);
+
+  const fontKey = (
+    design.fontPairing in FONT_PAIRINGS ? design.fontPairing : themeSpec.defaultFont
+  ) as FontPairingId;
+  const fontSpec = FONT_PAIRINGS[fontKey];
+
   const featuredProject = projects.find((p) => p.featured) ?? projects[0] ?? null;
   // Views counter: strict freelancer opt-in, rendered subtly in the footer ONLY
-  const showViews = profile.show_views === true;
+  const showViews = design.showViews === true;
   const totalViews = bundle.totalViews ?? 0;
   const contactFormEnabled = profile.contact_form_enabled !== false;
   const extraContacts: ExtraContact[] = Array.isArray(profile.extra_contacts)
@@ -145,6 +157,14 @@ export function PortfolioView({
   const profileLinks = Array.isArray(profile.links)
     ? profile.links.filter((l) => l.label.trim() && l.url.trim())
     : [];
+
+  const ctaLabel = design.ctaLabel || "Get in touch";
+  const ctaHref =
+    design.ctaTarget === "calendar" && design.ctaUrl
+      ? design.ctaUrl
+      : design.ctaTarget === "email" && profile.contact_email
+        ? `mailto:${profile.contact_email}`
+        : "#contact";
 
   // Hide empty sections completely from visitors (no "nothing here" blocks, no 0 counts)
   const renderableSections = orderedSections.filter((s) => {
@@ -192,9 +212,9 @@ export function PortfolioView({
 
   const cardStyle: React.CSSProperties = {
     backgroundColor: palette.surface,
-    border: `${themeSpec.borderStyle} ${palette.border}`,
-    borderRadius: themeSpec.radius,
-    boxShadow: `${themeSpec.shadowStyle} ${palette.border}`,
+    border: `${designTokens.borderWidth} solid ${palette.border}`,
+    borderRadius: designTokens.radius,
+    boxShadow: designTokens.shadow,
   };
 
   const projectHref = (slug: string) => {
@@ -272,6 +292,7 @@ export function PortfolioView({
           : "min-h-screen w-full transition-colors duration-200"
       }
       style={{
+        ...designTokens.cssVars,
         backgroundColor: palette.bg,
         backgroundImage: `radial-gradient(${dotColor} 1.2px, transparent 1.2px)`,
         backgroundSize: "24px 24px",
@@ -303,6 +324,9 @@ export function PortfolioView({
         accentInk={accentInk}
         headingFontStyle={headingFontStyle}
         shareSlot={shareSlot}
+        ctaLabel={ctaLabel}
+        ctaHref={ctaHref}
+        headerStyle={design.headerStyle}
         previewMode={previewMode}
       />
 
@@ -310,17 +334,14 @@ export function PortfolioView({
         id="main-content"
         className={
           previewMode
-            ? "mx-auto w-full max-w-[1120px] px-5 py-7 sm:px-7 sm:py-9 space-y-12"
-            : "folio-container py-[clamp(1.75rem,4.5vw,3.5rem)] space-y-[clamp(3rem,6vw,5rem)]"
+            ? `mx-auto w-full max-w-[1120px] px-5 py-7 sm:px-7 sm:py-9 ${designTokens.sectionGapClass}`
+            : `folio-container py-[clamp(1.75rem,4.5vw,3.5rem)] ${designTokens.sectionGapClass}`
         }
       >
         {renderableSections.map((section) => {
           const secNum = sectionNumbers.get(section.id) ?? "01";
 
           if (section.type === "hero") {
-            const heroVariant =
-              section.config?.heroVariant === "full-bleed" ? "full-bleed" : "light";
-            const heroCoverUrl = section.config?.heroCoverUrl ?? null;
             return (
               <section key={section.id} aria-label="Introduction" className="space-y-5">
                 <HeroCard
@@ -329,13 +350,17 @@ export function PortfolioView({
                   experiences={experiences}
                   services={services}
                   skills={skills}
-                  variant={heroVariant}
-                  coverUrl={heroCoverUrl}
+                  variant={design.heroVariant}
+                  coverUrl={design.coverUrl ?? null}
+                  coverFocal={design.coverFocal}
+                  coverMode={design.coverMode}
+                  coverColor={design.coverColor}
                   palette={palette}
                   accent={accent}
                   accentInk={accentInk}
                   headingFontStyle={headingFontStyle}
-                  contactHref="#contact"
+                  ctaLabel={ctaLabel}
+                  contactHref={ctaHref}
                 />
 
                 {/* Owner-only preview nudge when account has no published projects yet */}
@@ -387,7 +412,7 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Spotlight Case Study"
-                    title="Featured Work"
+                    title={getCustomSectionTitle(design, "featured_project", "Featured Work")}
                     id="heading-featured"
                     palette={palette}
                     accent={accent}
@@ -421,6 +446,8 @@ export function PortfolioView({
                 <WorkGridSection
                   projects={projects}
                   layout={layout}
+                  gridLayout={design.gridLayout}
+                  projectCardStyle={design.cardStyle}
                   palette={palette}
                   accent={accent}
                   accentInk={accentInk}
@@ -428,6 +455,7 @@ export function PortfolioView({
                   headingFontStyle={headingFontStyle}
                   hrefPrefix={hrefPrefix}
                   sectionNumber={secNum}
+                  sectionTitle={getCustomSectionTitle(design, "work_grid", "Selected Work")}
                 />
               </ScrollReveal>
             );
@@ -444,7 +472,11 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="About"
-                    title={`Working with ${profile.display_name}`}
+                    title={getCustomSectionTitle(
+                      design,
+                      "about",
+                      `Working with ${profile.display_name}`
+                    )}
                     id="heading-about"
                     palette={palette}
                     accent={accent}
@@ -600,7 +632,7 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Capabilities"
-                    title="Skills &amp; Tools"
+                    title={getCustomSectionTitle(design, "skills", "Skills & Tools")}
                     id="heading-skills"
                     palette={palette}
                     accent={accent}
@@ -680,7 +712,7 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Career"
-                    title="Experience Timeline"
+                    title={getCustomSectionTitle(design, "experience", "Experience Timeline")}
                     id="heading-experience"
                     palette={palette}
                     accent={accent}
@@ -768,7 +800,11 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Engagements"
-                    title="Services &amp; Starting Rates"
+                    title={getCustomSectionTitle(
+                      design,
+                      "services",
+                      "Services & Starting Rates"
+                    )}
                     id="heading-services"
                     palette={palette}
                     accent={accent}
@@ -877,7 +913,7 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Proof"
-                    title="Client Testimonials"
+                    title={getCustomSectionTitle(design, "testimonials", "Client Testimonials")}
                     id="heading-testimonials"
                     palette={palette}
                     accent={accent}
@@ -940,7 +976,7 @@ export function PortfolioView({
                   <SectionHeading
                     number={secNum}
                     eyebrow="Contact"
-                    title="Start a conversation"
+                    title={getCustomSectionTitle(design, "contact", "Start a conversation")}
                     id="heading-contact"
                     palette={palette}
                     accent={accent}

@@ -240,6 +240,44 @@ test("Media security guardrails: SSRF private IP blocking, strict embed allowlis
   assert.match(kindsSrc, /www\.figma\.com\/embed/);
 });
 
+test("Design controls & MCP get_design/set_design enforce strict Zod validation and profileId scoping", () => {
+  const designSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/design-config.ts"),
+    "utf8"
+  );
+  assert.match(designSrc, /designConfigSchema/);
+  assert.match(designSrc, /designConfigPatchSchema = designConfigSchema\.partial\(\)\.strict\(\)/);
+  assert.match(designSrc, /ensureAccessibleAccent/);
+  assert.match(designSrc, /blackRatio >= 4\.5 \|\| whiteRatio >= 4\.5/);
+
+  const serviceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/services/portfolio.ts"),
+    "utf8"
+  );
+  // getDesignConfig & setDesignConfig MUST strictly scope to caller profileId
+  assert.match(serviceSrc, /export async function getDesignConfig/);
+  assert.match(serviceSrc, /export async function setDesignConfig/);
+  assert.match(serviceSrc, /designConfigPatchSchema\.safeParse\(rawPatch\)/);
+  assert.match(serviceSrc, /\.where\("id", "=", profileId\)/);
+
+  const mcpToolsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/mcp/tools.ts"),
+    "utf8"
+  );
+  assert.match(mcpToolsSrc, /case "get_design":/);
+  assert.match(mcpToolsSrc, /getDesignConfig\(db, profileId\)/);
+  assert.match(mcpToolsSrc, /case "set_design":/);
+  assert.match(mcpToolsSrc, /setDesignConfig\(db, profileId, args, "mcp"\)/);
+
+  const mcpDefsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/mcp/tool-defs.ts"),
+    "utf8"
+  );
+  assert.match(mcpDefsSrc, /name: "get_design"/);
+  assert.match(mcpDefsSrc, /name: "set_design"/);
+  assert.match(mcpDefsSrc, /additionalProperties: false/);
+});
+
 test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABASE_URL is configured)", async (t) => {
   const url = process.env.DATABASE_URL?.trim();
   if (!url || url.includes("ep-example-pooler")) {

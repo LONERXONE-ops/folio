@@ -4,6 +4,7 @@ import {
   Inter,
   JetBrains_Mono,
   Newsreader,
+  Playfair_Display,
   Space_Grotesk,
 } from "next/font/google";
 import "./globals.css";
@@ -44,6 +45,13 @@ const mono = JetBrains_Mono({
   weight: ["400", "500", "600", "700"],
 });
 
+const classic = Playfair_Display({
+  subsets: ["latin"],
+  variable: "--font-classic",
+  display: "swap",
+  weight: ["600", "700", "800"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
@@ -74,7 +82,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${inter.variable} ${space.variable} ${serif.variable} ${mono.variable}`}
+      className={`${bricolage.variable} ${inter.variable} ${space.variable} ${serif.variable} ${mono.variable} ${classic.variable}`}
     >
       <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent selection:text-accent-ink">
         <ToastProvider>{children}</ToastProvider>

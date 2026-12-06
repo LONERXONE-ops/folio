@@ -11,6 +11,8 @@ import { ArrowUpRight, Lock } from "lucide-react";
 interface WorkGridSectionProps {
   projects: Project[];
   layout: WorkGridLayout;
+  gridLayout?: "2-col" | "3-col" | "masonry" | "list";
+  projectCardStyle?: "expandable" | "classic" | "minimal";
   palette: CardPalette;
   accent: string;
   accentInk: string;
@@ -18,11 +20,14 @@ interface WorkGridSectionProps {
   headingFontStyle: React.CSSProperties;
   hrefPrefix: string | null;
   sectionNumber?: string;
+  sectionTitle?: string;
 }
 
 export function WorkGridSection({
   projects,
   layout,
+  gridLayout,
+  projectCardStyle = "expandable",
   palette,
   accent,
   accentInk,
@@ -30,6 +35,7 @@ export function WorkGridSection({
   headingFontStyle,
   hrefPrefix,
   sectionNumber,
+  sectionTitle = "Selected Work",
 }: WorkGridSectionProps) {
   const [selectedTag, setSelectedTag] = useState<string>("All");
 
@@ -88,7 +94,7 @@ export function WorkGridSection({
               className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight"
               style={headingFontStyle}
             >
-              Selected Work{" "}
+              {sectionTitle}{" "}
               <span
                 className="text-lg font-bold tabular-nums"
                 style={{ color: palette.muted }}
@@ -184,7 +190,7 @@ export function WorkGridSection({
             Show all work
           </button>
         </div>
-      ) : layout === "list" ? (
+      ) : gridLayout === "list" || layout === "list" ? (
         <div className="space-y-3.5">
           {filtered.map((p) => (
             <Link
@@ -237,9 +243,11 @@ export function WorkGridSection({
       ) : (
         <div
           className={
-            layout === "masonry"
+            gridLayout === "masonry" || layout === "masonry"
               ? "columns-1 sm:columns-2 gap-6 space-y-6"
-              : "grid gap-6 sm:grid-cols-2 items-start"
+              : gridLayout === "3-col"
+                ? "grid gap-6 sm:grid-cols-2 lg:grid-cols-3 items-start"
+                : "grid gap-6 sm:grid-cols-2 items-start"
           }
         >
           {filtered.map((p) => (
@@ -252,6 +260,7 @@ export function WorkGridSection({
                 accentInk={accentInk}
                 headingFontStyle={headingFontStyle}
                 mode="public"
+                cardStyle={projectCardStyle}
               />
             </div>
           ))}

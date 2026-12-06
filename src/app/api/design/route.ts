@@ -1,12 +1,15 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getApiAuth } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
+import { designConfigPatchSchema } from "@/lib/design-config";
 import { hexColorSchema } from "@/lib/validation";
 import {
+  getDesignConfig,
   reorderSections,
+  setDesignConfig,
   setSectionVisibility,
-  updateProfile,
   updateSectionConfig,
 } from "@/lib/services/portfolio";
 import type { SectionType } from "@/types/folio";
@@ -23,11 +26,20 @@ const sectionTypeEnum = z.enum([
   "contact",
 ]);
 
-const designSchema = z.object({
-  accent: hexColorSchema,
-  font: z.enum(["bricolage-inter", "space-inter", "serif-sans", "mono-sans"]),
-  mode: z.enum(["light", "dark"]),
+const designPayloadSchema = z.object({
+  accent: hexColorSchema.optional(),
+  font: z
+    .enum([
+      "bricolage-inter",
+      "space-inter",
+      "serif-sans",
+      "mono-sans",
+      "classic-sans",
+    ])
+    .optional(),
+  mode: z.enum(["light", "dark"]).optional(),
   show_views: z.boolean().optional(),
+  design: designConfigPatchSchema.optional(),
   sections: z
     .array(
       z.object({
@@ -36,7 +48,9 @@ const designSchema = z.object({
         config: z
           .object({
             layout: z.enum(["grid", "masonry", "list"]).optional(),
-            heroVariant: z.enum(["light", "full-bleed"]).optional(),
+            heroVariant: z
+              .enum(["light", "full-bleed", "split", "text-only"])
+              .optional(),
             heroCoverUrl: z
               .string()
               .trim()
@@ -54,12 +68,23 @@ const designSchema = z.object({
     .optional(),
 });
 
+export async function GET() {
+  const auth = await getApiAuth();
+  if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const res = await getDesignConfig(getDb(), auth.profile.id);
+  if (res.error) {
+    return NextResponse.json({ error: res.error }, { status: 404 });
+  }
+  return NextResponse.json({ design: res.design });
+}
+
 export async function POST(request: Request) {
   const auth = await getApiAuth();
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body: unknown = await request.json().catch(() => null);
-  const parsed = designSchema.safeParse(body);
+  const parsed = designPayloadSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid design settings" },
@@ -68,21 +93,24 @@ export async function POST(request: Request) {
   }
 
   const db = getDb();
-  const { accent, font, mode, show_views, sections } = parsed.data;
-  const profileRes = await updateProfile(
+  const { accent, font, mode, show_views, design, sections } = parsed.data;
+
+  const mergedPatch = {
+    ...(design ?? {}),
+    ...(accent !== undefined ? { accent } : {}),
+    ...(font !== undefined ? { fontPairing: font } : {}),
+    ...(mode !== undefined && !design?.appearance ? { appearance: mode } : {}),
+    ...(show_views !== undefined ? { showViews: show_views } : {}),
+  };
+
+  const designRes = await setDesignConfig(
     db,
     auth.profile.id,
-    {
-      theme: "studio",
-      accent,
-      font,
-      mode,
-      ...(show_views !== undefined ? { show_views } : {}),
-    },
+    mergedPatch,
     "dashboard"
   );
-  if (profileRes.error) {
-    return NextResponse.json({ error: profileRes.error }, { status: 400 });
+  if (designRes.error) {
+    return NextResponse.json({ error: designRes.error }, { status: 400 });
   }
 
   if (sections && sections.length > 0) {
@@ -115,5 +143,9 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true });
+  if (auth.profile.username) {
+    revalidatePath(`/${auth.profile.username}`);
+  }
+
+  return NextResponse.json({ ok: true, design: designRes.design });
 }

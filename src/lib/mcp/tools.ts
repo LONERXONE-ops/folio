@@ -8,12 +8,14 @@ import {
   createProject,
   deleteProject,
   getAnalyticsSummary,
+  getDesignConfig,
   getPortfolioBundleByProfileId,
   listMessages,
   removeProjectMedia,
   removeSkill,
   reorderProjects,
   reorderSections,
+  setDesignConfig,
   setSectionVisibility,
   updateExperience,
   updateProfile,
@@ -647,6 +649,20 @@ export async function executeMcpTool(
       return res.error
         ? { ok: false, error: res.error }
         : { ok: true, data: res.profile };
+    }
+
+    case "get_design": {
+      const res = await getDesignConfig(db, profileId);
+      if (res.error) return { ok: false, error: res.error };
+      await logActivity(db, profileId, "mcp", "mcp.get_design");
+      return { ok: true, data: res.design };
+    }
+
+    case "set_design": {
+      const res = await setDesignConfig(db, profileId, args, "mcp");
+      return res.error
+        ? { ok: false, error: res.error }
+        : { ok: true, data: res.design };
     }
 
     case "get_analytics": {

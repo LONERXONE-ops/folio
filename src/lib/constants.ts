@@ -140,35 +140,47 @@ export const PORTFOLIO_THEMES: Record<ThemeId, PortfolioThemeSpec> = {
 
 export const FONT_PAIRINGS: Record<
   FontPairingId,
-  { id: FontPairingId; label: string; headingVar: string; bodyVar: string; sample: string }
+  { id: FontPairingId; label: string; shortLabel: string; headingVar: string; bodyVar: string; sample: string }
 > = {
   "bricolage-inter": {
     id: "bricolage-inter",
-    label: "Bricolage + Inter",
+    label: "Studio · Bricolage + Inter",
+    shortLabel: "Studio",
     headingVar: "var(--font-bricolage)",
     bodyVar: "var(--font-inter)",
-    sample: "Expressive & modern",
-  },
-  "space-inter": {
-    id: "space-inter",
-    label: "Space Grotesk + Inter",
-    headingVar: "var(--font-space)",
-    bodyVar: "var(--font-inter)",
-    sample: "Geometric & sharp",
+    sample: "Expressive & tactile",
   },
   "serif-sans": {
     id: "serif-sans",
-    label: "Newsreader + Inter",
+    label: "Editorial · Newsreader + Inter",
+    shortLabel: "Editorial",
     headingVar: "var(--font-serif)",
     bodyVar: "var(--font-inter)",
     sample: "Editorial & warm",
   },
+  "space-inter": {
+    id: "space-inter",
+    label: "Modern · Space Grotesk + Inter",
+    shortLabel: "Modern",
+    headingVar: "var(--font-space)",
+    bodyVar: "var(--font-inter)",
+    sample: "Geometric & sharp",
+  },
   "mono-sans": {
     id: "mono-sans",
-    label: "JetBrains Mono + Inter",
+    label: "Mono · JetBrains Mono + Inter",
+    shortLabel: "Mono",
     headingVar: "var(--font-mono)",
     bodyVar: "var(--font-inter)",
     sample: "Technical & precise",
+  },
+  "classic-sans": {
+    id: "classic-sans",
+    label: "Classic · Playfair + Inter",
+    shortLabel: "Classic",
+    headingVar: "var(--font-classic)",
+    bodyVar: "var(--font-inter)",
+    sample: "Timeless & refined",
   },
 };
 
@@ -181,6 +193,10 @@ export const ACCENT_SWATCHES = [
   "#D97706",
   "#0D9488",
   "#0A0A0A",
+  "#EC4899",
+  "#4F46E5",
+  "#0284C7",
+  "#65A30D",
 ];
 
 export const DEFAULT_SECTIONS: Array<{

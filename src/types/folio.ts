@@ -50,7 +50,8 @@ export type FontPairingId =
   | "bricolage-inter"
   | "space-inter"
   | "serif-sans"
-  | "mono-sans";
+  | "mono-sans"
+  | "classic-sans";
 
 export type ProfessionId =
   | "designer"
@@ -95,6 +96,7 @@ export interface Profile {
   accent: string;
   font: FontPairingId | string;
   mode: ThemeMode;
+  design?: Record<string, unknown> | null;
   public_mcp_enabled: boolean;
   onboarding_completed: boolean;
   created_at: string;

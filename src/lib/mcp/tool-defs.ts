@@ -365,9 +365,71 @@ export const MCP_TOOLS: McpToolDef[] = [
         accent: { type: "string" },
         font: {
           type: "string",
-          enum: ["bricolage-inter", "space-inter", "serif-sans", "mono-sans"],
+          enum: [
+            "bricolage-inter",
+            "space-inter",
+            "serif-sans",
+            "mono-sans",
+            "classic-sans",
+          ],
         },
         mode: { type: "string", enum: ["light", "dark"] },
+      },
+    },
+  },
+  {
+    name: "get_design",
+    description:
+      "Read-only: return the freelancer's full validated Studio Block style controls (appearance, accent, fontPairing, corners, outlines, shadow, density, headerStyle, heroVariant, cover, cardStyle, gridLayout, CTA, sectionTitles, showViews).",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  },
+  {
+    name: "set_design",
+    description:
+      "Update structured Studio Block style controls with strict Zod enum validation and WCAG AA accent auto-contrast.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        appearance: { type: "string", enum: ["light", "dark", "auto"] },
+        visitorThemeToggle: { type: "boolean" },
+        accent: { type: "string" },
+        fontPairing: {
+          type: "string",
+          enum: [
+            "bricolage-inter",
+            "serif-sans",
+            "space-inter",
+            "mono-sans",
+            "classic-sans",
+          ],
+        },
+        corners: { type: "string", enum: ["sharp", "soft", "round"] },
+        outlines: { type: "string", enum: ["hairline", "standard", "bold"] },
+        shadow: { type: "string", enum: ["none", "soft", "hard"] },
+        density: { type: "string", enum: ["compact", "comfortable", "spacious"] },
+        headerStyle: { type: "string", enum: ["floating", "full", "minimal"] },
+        heroVariant: {
+          type: "string",
+          enum: ["light", "full-bleed", "split", "text-only"],
+        },
+        coverMode: { type: "string", enum: ["image", "pattern", "solid"] },
+        coverUrl: { type: ["string", "null"] },
+        coverFocal: { type: "string", enum: ["top", "center", "bottom"] },
+        coverColor: { type: "string" },
+        cardStyle: { type: "string", enum: ["expandable", "classic", "minimal"] },
+        gridLayout: {
+          type: "string",
+          enum: ["2-col", "3-col", "masonry", "list"],
+        },
+        ctaLabel: { type: "string" },
+        ctaTarget: {
+          type: "string",
+          enum: ["contact_form", "email", "calendar"],
+        },
+        ctaUrl: { type: "string" },
+        showViews: { type: "boolean" },
+        sectionTitles: { type: "object" },
       },
     },
   },

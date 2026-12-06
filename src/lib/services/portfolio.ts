@@ -6,6 +6,13 @@ import {
   STUDIO_THEME,
 } from "@/lib/constants";
 import {
+  designConfigPatchSchema,
+  ensureAccessibleAccent,
+  resolveDesignConfig,
+  type DesignConfig,
+  type DesignConfigPatch,
+} from "@/lib/design-config";
+import {
   generateApiToken,
   hashApiToken,
   hashProjectPassword,
@@ -109,6 +116,7 @@ function mapProfile(row: {
   accent: string;
   font: string;
   mode: "light" | "dark";
+  design?: unknown;
   public_mcp_enabled: boolean;
   onboarding_completed: boolean;
   created_at: Date | string;
@@ -138,6 +146,10 @@ function mapProfile(row: {
     accent: row.accent || "#FF5A36",
     font: row.font || "bricolage-inter",
     mode: row.mode || "light",
+    design:
+      row.design && typeof row.design === "object" && !Array.isArray(row.design)
+        ? (row.design as Record<string, unknown>)
+        : null,
     public_mcp_enabled: row.public_mcp_enabled,
     onboarding_completed: row.onboarding_completed,
     created_at: toIso(row.created_at),
@@ -443,7 +455,7 @@ export async function completeOnboarding(
       accent: STUDIO_THEME.defaultAccent,
       font: STUDIO_THEME.defaultFont,
       mode: input.mode ?? STUDIO_THEME.defaultMode,
-      show_views: true,
+      show_views: false,
       contact_form_enabled: true,
       onboarding_completed: true,
     })
@@ -462,6 +474,125 @@ export async function completeOnboarding(
   });
 
   return { profile: mapProfile(updated) };
+}
+
+export async function getDesignConfig(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<{ design?: DesignConfig; error?: string }> {
+  const [profile, heroSection] = await Promise.all([
+    getProfileById(db, profileId),
+    db
+      .selectFrom("sections")
+      .selectAll()
+      .where("profile_id", "=", profileId)
+      .where("type", "=", "hero")
+      .executeTakeFirst(),
+  ]);
+  if (!profile) return { error: "Profile not found." };
+  const mappedHero = heroSection
+    ? {
+        id: heroSection.id,
+        profile_id: heroSection.profile_id,
+        type: heroSection.type,
+        position: heroSection.position,
+        visible: heroSection.visible,
+        config: parseJsonObject<SectionConfig>(heroSection.config),
+        created_at: toIso(heroSection.created_at),
+      }
+    : null;
+  return { design: resolveDesignConfig(profile, mappedHero) };
+}
+
+export async function setDesignConfig(
+  db: Kysely<Database>,
+  profileId: string,
+  rawPatch: unknown,
+  source: ActivitySource = "dashboard"
+): Promise<{ design?: DesignConfig; error?: string }> {
+  const parsed = designConfigPatchSchema.safeParse(rawPatch);
+  if (!parsed.success) {
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid design controls",
+    };
+  }
+
+  const currentRes = await getDesignConfig(db, profileId);
+  if (currentRes.error || !currentRes.design) {
+    return { error: currentRes.error ?? "Profile not found." };
+  }
+
+  const patch: DesignConfigPatch = parsed.data;
+  const accessibleAccent = ensureAccessibleAccent(
+    patch.accent ?? currentRes.design.accent
+  );
+
+  const nextDesign: DesignConfig = {
+    ...currentRes.design,
+    ...patch,
+    accent: accessibleAccent.accent,
+    sectionTitles:
+      patch.sectionTitles !== undefined
+        ? { ...(currentRes.design.sectionTitles ?? {}), ...patch.sectionTitles }
+        : currentRes.design.sectionTitles,
+    version: 1,
+    showMadeWithFolio: true,
+  };
+
+  const legacyMode: "light" | "dark" =
+    nextDesign.appearance === "dark" ? "dark" : "light";
+
+  try {
+    await db
+      .updateTable("profiles")
+      .set({
+        theme: STUDIO_THEME.id,
+        accent: nextDesign.accent,
+        font: nextDesign.fontPairing,
+        mode: legacyMode,
+        show_views: nextDesign.showViews,
+        design: JSON.stringify(nextDesign),
+      })
+      .where("id", "=", profileId)
+      .execute();
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "";
+    if (msg.includes("design")) {
+      await db
+        .updateTable("profiles")
+        .set({
+          theme: STUDIO_THEME.id,
+          accent: nextDesign.accent,
+          font: nextDesign.fontPairing,
+          mode: legacyMode,
+          show_views: nextDesign.showViews,
+        })
+        .where("id", "=", profileId)
+        .execute();
+    } else {
+      throw err;
+    }
+  }
+
+  await updateSectionConfig(
+    db,
+    profileId,
+    "hero",
+    {
+      heroVariant: nextDesign.heroVariant,
+      heroCoverUrl: nextDesign.coverUrl ?? null,
+    },
+    source
+  );
+
+  await logActivity(db, profileId, source, "design.updated", {
+    appearance: nextDesign.appearance,
+    accent: nextDesign.accent,
+    fontPairing: nextDesign.fontPairing,
+    heroVariant: nextDesign.heroVariant,
+  });
+
+  return { design: nextDesign };
 }
 
 export async function getPortfolioBundleByProfileId(
