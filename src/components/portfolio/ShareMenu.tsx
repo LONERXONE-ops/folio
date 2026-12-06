@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import QRCode from "qrcode";
 import { Check, Copy, Mail, QrCode, Share2, X } from "lucide-react";
 
 interface ShareMenuProps {
@@ -30,19 +29,30 @@ export function ShareMenu({
   useEffect(() => {
     if (!open) return;
 
-    QRCode.toDataURL(url, {
-      width: 220,
-      margin: 2,
-      color: { dark: "#0A0A0A", light: "#F5F5F2" },
-    })
-      .then(setQrDataUrl)
-      .catch(() => setQrDataUrl(null));
+    let cancelled = false;
+    import("qrcode")
+      .then((mod) =>
+        mod.default.toDataURL(url, {
+          width: 220,
+          margin: 2,
+          color: { dark: "#0A0A0A", light: "#F5F5F2" },
+        })
+      )
+      .then((dataUrl) => {
+        if (!cancelled) setQrDataUrl(dataUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setQrDataUrl(null);
+      });
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setOpen(false);
     }
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, [open, url]);
 
   async function handleCopy() {

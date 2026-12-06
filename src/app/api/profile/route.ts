@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getApiAuth } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
 import { profileUpdateSchema } from "@/lib/validation";
@@ -29,5 +30,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
 
+  if (auth.profile.username) {
+    revalidatePath(`/${auth.profile.username}`);
+  }
   return NextResponse.json({ profile: result.profile });
 }

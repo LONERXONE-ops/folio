@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
@@ -8,16 +9,20 @@ import { ViewTracker } from "@/components/portfolio/ViewTracker";
 import { hashApiToken } from "@/lib/security";
 import { getSiteUrl } from "@/lib/utils";
 
+/** Deduplicates DB lookup between generateMetadata() and PublicProjectPage() */
+const getCachedProject = cache(async (username: string, slug: string) => {
+  const db = getOptionalDb();
+  if (!db) return null;
+  return getPublicProjectBySlug(db, username, slug);
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ username: string; slug: string }>;
 }): Promise<Metadata> {
   const { username, slug } = await params;
-  const db = getOptionalDb();
-  if (!db) return { title: "Project not found" };
-
-  const result = await getPublicProjectBySlug(db, username, slug);
+  const result = await getCachedProject(username, slug);
   if (!result) return { title: "Project not found" };
 
   const siteUrl = getSiteUrl();
@@ -49,10 +54,7 @@ export default async function PublicProjectPage({
   params: Promise<{ username: string; slug: string }>;
 }) {
   const { username, slug } = await params;
-  const db = getOptionalDb();
-  if (!db) notFound();
-
-  const result = await getPublicProjectBySlug(db, username, slug);
+  const result = await getCachedProject(username, slug);
   if (!result) notFound();
 
   let locked = false;

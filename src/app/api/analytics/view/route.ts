@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { getOptionalDb } from "@/lib/db";
 import { recordPageView } from "@/lib/services/portfolio";
@@ -52,14 +52,20 @@ export async function POST(request: Request) {
     ? extractHostname(parsed.data.referrer)
     : "Direct";
 
-  const res = await recordPageView(db, {
-    username: parsed.data.username,
-    project_id: parsed.data.project_id ?? null,
-    visitor_hash: visitorHash,
-    referrer: cleanReferrer,
-    country,
+  // Non-blocking write via Next.js after() so analytics never adds latency to the beacon response
+  after(async () => {
+    try {
+      await recordPageView(db, {
+        username: parsed.data.username,
+        project_id: parsed.data.project_id ?? null,
+        visitor_hash: visitorHash,
+        referrer: cleanReferrer,
+        country,
+      });
+    } catch {
+      // Non-fatal analytics failure
+    }
   });
 
-  if (!res.ok) return NextResponse.json({ ok: false }, { status: 404 });
   return NextResponse.json({ ok: true });
 }

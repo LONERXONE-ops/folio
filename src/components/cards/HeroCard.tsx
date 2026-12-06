@@ -248,6 +248,8 @@ export function HeroCard({
             src={resolvedCover}
             alt=""
             aria-hidden="true"
+            fetchPriority="high"
+            decoding="async"
             className="absolute inset-0 h-full w-full object-cover"
             style={{ objectPosition: coverFocal }}
           />
@@ -656,6 +658,8 @@ export function HeroCard({
                   src={resolvedCover}
                   alt=""
                   aria-hidden="true"
+                  fetchPriority="high"
+                  decoding="async"
                   className="h-full w-full object-cover"
                   style={{ objectPosition: coverFocal }}
                 />

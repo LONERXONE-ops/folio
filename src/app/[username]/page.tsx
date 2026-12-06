@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getOptionalDb } from "@/lib/db";
@@ -7,16 +8,23 @@ import { ViewTracker } from "@/components/portfolio/ViewTracker";
 import { ShareMenu } from "@/components/portfolio/ShareMenu";
 import { getSiteUrl } from "@/lib/utils";
 
+/** ISR caching (60s) paired with on-demand revalidatePath on owner edits */
+export const revalidate = 60;
+
+/** Deduplicates DB lookup between generateMetadata() and PublicPortfolioPage() */
+const getCachedBundle = cache(async (username: string) => {
+  const db = getOptionalDb();
+  if (!db) return null;
+  return getPortfolioBundleByUsername(db, username);
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ username: string }>;
 }): Promise<Metadata> {
   const { username } = await params;
-  const db = getOptionalDb();
-  if (!db) return { title: "Portfolio not found" };
-
-  const bundle = await getPortfolioBundleByUsername(db, username);
+  const bundle = await getCachedBundle(username);
   if (!bundle) return { title: "Portfolio not found" };
 
   const siteUrl = getSiteUrl();
@@ -50,12 +58,7 @@ export default async function PublicPortfolioPage({
   params: Promise<{ username: string }>;
 }) {
   const { username } = await params;
-  const db = getOptionalDb();
-  if (!db) {
-    notFound();
-  }
-
-  const bundle = await getPortfolioBundleByUsername(db, username);
+  const bundle = await getCachedBundle(username);
   if (!bundle) {
     notFound();
   }

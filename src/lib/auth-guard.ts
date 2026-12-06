@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
@@ -18,7 +19,11 @@ export interface AuthContext {
   profile: Profile;
 }
 
-export async function getSession(): Promise<{ user: SessionUser } | null> {
+/**
+ * Deduplicated per-request session lookup via React cache().
+ * Prevents dashboard layout + nested page from running duplicate Better Auth queries.
+ */
+export const getSession = cache(async (): Promise<{ user: SessionUser } | null> => {
   const auth = getAuth();
   if (!auth) return null;
 
@@ -39,7 +44,22 @@ export async function getSession(): Promise<{ user: SessionUser } | null> {
   } catch {
     return null;
   }
-}
+});
+
+/**
+ * Deduplicated per-request auth + profile resolution.
+ */
+const getCachedAuthContext = cache(async (): Promise<AuthContext | null> => {
+  if (!isDatabaseConfigured()) {
+    return null;
+  }
+  const session = await getSession();
+  if (!session) return null;
+
+  const db = getDb();
+  const profile = await ensureProfileForUser(db, session.user);
+  return { user: session.user, profile };
+});
 
 export async function requireAuth(options?: {
   requireOnboarding?: boolean;
@@ -48,30 +68,18 @@ export async function requireAuth(options?: {
     return null;
   }
 
-  const session = await getSession();
-  if (!session) {
+  const ctx = await getCachedAuthContext();
+  if (!ctx) {
     redirect("/login");
   }
 
-  const db = getDb();
-  const profile = await ensureProfileForUser(db, session.user);
-
-  if (options?.requireOnboarding && !profile.onboarding_completed) {
+  if (options?.requireOnboarding && !ctx.profile.onboarding_completed) {
     redirect("/onboarding");
   }
 
-  return { user: session.user, profile };
+  return ctx;
 }
 
 export async function getApiAuth(): Promise<AuthContext | null> {
-  if (!isDatabaseConfigured()) {
-    return null;
-  }
-
-  const session = await getSession();
-  if (!session) return null;
-
-  const db = getDb();
-  const profile = await ensureProfileForUser(db, session.user);
-  return { user: session.user, profile };
+  return getCachedAuthContext();
 }

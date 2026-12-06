@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getApiAuth } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
 import { projectInputSchema } from "@/lib/validation";
@@ -36,5 +37,8 @@ export async function POST(request: Request) {
   );
   if (res.error) return NextResponse.json({ error: res.error }, { status: 400 });
 
+  if (auth.profile.username) {
+    revalidatePath(`/${auth.profile.username}`);
+  }
   return NextResponse.json({ project: res.project }, { status: 201 });
 }
