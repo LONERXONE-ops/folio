@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
@@ -13,6 +14,8 @@ import {
   BarChart3,
   Briefcase,
   Check,
+  ChevronRight,
+  Command,
   Copy,
   ExternalLink,
   Eye,
@@ -52,6 +55,11 @@ interface NavItem {
 
 const SIDEBAR_STORAGE_KEY = "folio_sidebar_collapsed_v1";
 
+const CommandPalette = dynamic(
+  () => import("./CommandPalette").then((m) => m.CommandPalette),
+  { ssr: false }
+);
+
 export function DashboardShell({
   username,
   displayName,
@@ -65,6 +73,7 @@ export function DashboardShell({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [verifyBannerDismissed, setVerifyBannerDismissed] = useState(false);
   const [resendingVerify, setResendingVerify] = useState(false);
@@ -90,6 +99,17 @@ export function DashboardShell({
       return next;
     });
   }
+
+  useEffect(() => {
+    function onGlobalKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    }
+    window.addEventListener("keydown", onGlobalKeyDown);
+    return () => window.removeEventListener("keydown", onGlobalKeyDown);
+  }, []);
 
   useEffect(() => {
     if (!quickAddOpen) return;
@@ -263,10 +283,11 @@ export function DashboardShell({
                       <li key={item.href} className="relative group">
                         <Link
                           href={item.href}
+                          prefetch
                           aria-current={active ? "page" : undefined}
                           title={collapsed ? item.label : undefined}
                           className={cn(
-                            "relative flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+                            "relative flex min-h-[44px] items-center gap-3 rounded-[14px] px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
                             collapsed && "justify-center px-2",
                             active
                               ? "bg-ink text-surface border-2 border-ink shadow-[3px_3px_0_#FF5A36]"
@@ -356,18 +377,45 @@ export function DashboardShell({
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Calmer top bar with Quick-add, Visitor Preview, and View Live Portfolio */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-ink bg-surface/95 px-4 py-3 backdrop-blur-sm sm:px-6">
-          <div className="flex items-center gap-3 min-w-0">
-            <Link href="/dashboard" className="lg:hidden" aria-label="Dashboard home">
+        {/* Calmer top bar with Breadcrumbs, Cmd+K Command Palette, Quick-add, Preview, and Live */}
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b-2 border-ink bg-surface/95 px-4 py-2.5 backdrop-blur-sm sm:px-6">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Link href="/dashboard" className="lg:hidden shrink-0" aria-label="Dashboard home">
               <FolioLogo size={32} showWordmark={false} />
             </Link>
-            <h1 className="font-heading text-lg sm:text-xl font-extrabold truncate text-ink">
-              {activeItem.label}
-            </h1>
+            <div className="min-w-0">
+              {pathname !== "/dashboard" && (
+                <nav
+                  aria-label="Breadcrumb"
+                  className="hidden sm:flex items-center gap-1 text-[11px] font-bold text-muted"
+                >
+                  <Link href="/dashboard" className="hover:text-ink hover:underline">
+                    Dashboard
+                  </Link>
+                  <ChevronRight className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  <span className="truncate text-ink">{activeItem.label}</span>
+                </nav>
+              )}
+              <h1 className="font-heading text-lg sm:text-xl font-extrabold truncate text-ink">
+                {activeItem.label}
+              </h1>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              aria-label="Open command palette (Ctrl+K)"
+              title="Command palette (Ctrl+K)"
+              className="hidden md:inline-flex min-h-[44px] items-center gap-2 rounded-[14px] border-2 border-ink bg-white px-3 text-xs font-bold text-muted hover:text-ink hover:bg-surface-alt cursor-pointer"
+            >
+              <Command className="h-3.5 w-3.5 shrink-0" />
+              <span>Search</span>
+              <kbd className="rounded-md border border-ink/30 bg-surface-alt px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-ink">
+                ⌘K
+              </kbd>
+            </button>
             {/* Quick-add menu */}
             <div ref={quickAddRef} className="relative">
               <Button
@@ -459,9 +507,9 @@ export function DashboardShell({
                   type="button"
                   onClick={() => setVerifyBannerDismissed(true)}
                   aria-label="Dismiss verification notice"
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-ink/30 hover:bg-amber-200 cursor-pointer"
+                  className="flex h-11 w-11 items-center justify-center rounded-xl border border-ink/30 hover:bg-amber-200 cursor-pointer"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
             </div>
@@ -579,6 +627,14 @@ export function DashboardShell({
             </div>
           </div>
         </div>
+      )}
+      {paletteOpen && (
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => setPaletteOpen(false)}
+          username={username}
+          onCopyLink={handleCopyLink}
+        />
       )}
     </div>
   );
