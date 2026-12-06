@@ -720,11 +720,19 @@ export function HeroCard({
             isTextOnly
               ? "pt-6 flex flex-wrap items-center justify-between gap-4"
               : compact
-                ? "-mt-9 flex items-end justify-between gap-3"
-                : "-mt-11 sm:-mt-13 flex flex-wrap items-end justify-between gap-4"
+                ? "flex flex-wrap items-end justify-between gap-3 pt-3"
+                : "flex flex-wrap items-end justify-between gap-4 pt-4"
           }
         >
-          <div className="relative z-10 flex items-end gap-3">
+          <div
+            className={
+              isTextOnly
+                ? "relative z-10 flex items-end gap-3"
+                : compact
+                  ? "relative z-10 -mt-11 flex items-end gap-3"
+                  : "relative z-10 -mt-14 sm:-mt-16 flex items-end gap-3"
+            }
+          >
             {avatarNode}
             {isTextOnly && (
               <span
@@ -745,7 +753,7 @@ export function HeroCard({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 pt-2">
+          <div className="flex flex-wrap items-center gap-2">
             {links.slice(0, compact ? 2 : 3).map((link) => {
               const Icon = pickPlatformIcon(link.label, link.url);
               return (
@@ -824,7 +832,13 @@ export function HeroCard({
 
         {/* Real-data Studio Block Stat Tiles (hidden completely if empty) */}
         {stats.length > 0 && (
-          <dl className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <dl
+            className={
+              compact
+                ? "mt-5 grid grid-cols-2 gap-2.5"
+                : "mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3"
+            }
+          >
             {stats.slice(0, 4).map((st) => {
               const Icon = st.icon;
               return (
