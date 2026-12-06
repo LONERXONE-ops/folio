@@ -61,6 +61,7 @@ export default async function PublicPortfolioPage({
   }
 
   const shareUrl = `${getSiteUrl()}/${username}`;
+  const isDark = bundle.profile.mode === "dark";
 
   return (
     <>
@@ -71,6 +72,10 @@ export default async function PublicPortfolioPage({
           <ShareMenu
             url={shareUrl}
             title={`${bundle.profile.display_name}'s Portfolio`}
+            iconOnly
+            borderColor={isDark ? "#F5F5F2" : "#0A0A0A"}
+            surfaceColor={isDark ? "#242421" : "#ECECE7"}
+            inkColor={isDark ? "#F5F5F2" : "#0A0A0A"}
           />
         }
       />

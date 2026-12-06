@@ -101,7 +101,7 @@ export interface Profile {
   updated_at: string;
 }
 
-export type HeroVariant = "light" | "full-bleed";
+export type HeroVariant = "light" | "full-bleed" | "split" | "text-only";
 
 export interface SectionConfig {
   layout?: WorkGridLayout;

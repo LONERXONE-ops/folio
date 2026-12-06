@@ -294,7 +294,7 @@ export async function ensureProfileForUser(
       accent: STUDIO_THEME.defaultAccent,
       font: STUDIO_THEME.defaultFont,
       mode: STUDIO_THEME.defaultMode,
-      show_views: true,
+      show_views: false,
       contact_form_enabled: true,
       onboarding_completed: false,
     })

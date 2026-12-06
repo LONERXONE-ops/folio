@@ -3,7 +3,7 @@ import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
 import { ShareMenu } from "@/components/portfolio/ShareMenu";
 import { getSiteUrl } from "@/lib/utils";
-import type { HeroVariant, ThemeMode } from "@/types/folio";
+import type { HeroVariant, PortfolioBundle, ThemeMode } from "@/types/folio";
 
 export const metadata: Metadata = {
   title: "Maya Lin — Live Folio Demo",
@@ -27,22 +27,79 @@ export const metadata: Metadata = {
 export default async function DemoPortfolioPage({
   searchParams,
 }: {
-  searchParams: Promise<{ mode?: string; views?: string; hero?: string }>;
+  searchParams: Promise<{
+    mode?: string;
+    views?: string;
+    hero?: string;
+    empty?: string;
+    stress?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const mode: ThemeMode = sp.mode === "dark" ? "dark" : "light";
-  const showViews = sp.views !== "off";
+  const showViews = sp.views === "on";
   const heroVariant: HeroVariant =
-    sp.hero === "full-bleed" ? "full-bleed" : "light";
+    sp.hero === "full-bleed"
+      ? "full-bleed"
+      : sp.hero === "split"
+        ? "split"
+        : sp.hero === "text-only"
+          ? "text-only"
+          : "light";
+  const isEmptyPreview = sp.empty === "1";
+  const isStressPreview = sp.stress === "long";
 
-  const bundle = {
+  const baseProfile = isStressPreview
+    ? {
+        ...DEMO_PORTFOLIO.profile,
+        display_name: "Oluwafemi Adeyemi-Thompson",
+        headline:
+          "Principal Systems Designer · Benutzerfreundlichkeitsoptimierungsstrategie · 東京 & Αθήνα",
+        bio: "Over 11 years leading cross-border product design, Benutzerfreundlichkeitsoptimierungsstrategie, and accessible component libraries across Lagos, London, 東京 (Tokyo), and Αθήνα (Athens) with 高橋健太 and Ελένη Παπαδοπούλου.",
+        contact_email:
+          "oluwafemi.adeyemi.thompson.principal@verylongdesignstudio-international.example.com",
+      }
+    : DEMO_PORTFOLIO.profile;
+
+  const bundle: PortfolioBundle = {
     ...DEMO_PORTFOLIO,
     profile: {
-      ...DEMO_PORTFOLIO.profile,
+      ...baseProfile,
       theme: "studio",
       mode,
       show_views: showViews,
     },
+    projects: isEmptyPreview
+      ? []
+      : isStressPreview
+        ? DEMO_PORTFOLIO.projects.map((p, i) =>
+            i === 0
+              ? {
+                  ...p,
+                  title:
+                    "Enterprise Cross-Platform Design System & Token Architecture",
+                  tags: [
+                    "Design Systems",
+                    "Accessibility",
+                    "TypeScript",
+                    "Benutzerfreundlichkeit",
+                    "Mobile UX",
+                    "Prototyping",
+                    "Fintech",
+                    "Design Tokens",
+                    "React",
+                    "Figma",
+                    "Brand Identity",
+                    "Performance",
+                  ],
+                }
+              : p
+          )
+        : DEMO_PORTFOLIO.projects,
+    skills: isEmptyPreview ? [] : DEMO_PORTFOLIO.skills,
+    experiences: isEmptyPreview ? [] : DEMO_PORTFOLIO.experiences,
+    services: isEmptyPreview ? [] : DEMO_PORTFOLIO.services,
+    testimonials: isEmptyPreview ? [] : DEMO_PORTFOLIO.testimonials,
     sections: DEMO_PORTFOLIO.sections.map((s) =>
       s.type === "hero"
         ? {
@@ -60,6 +117,8 @@ export default async function DemoPortfolioPage({
     ),
   };
 
+  const isDark = mode === "dark";
+
   return (
     <PortfolioView
       bundle={bundle}
@@ -67,7 +126,11 @@ export default async function DemoPortfolioPage({
       shareSlot={
         <ShareMenu
           url={`${getSiteUrl()}/demo`}
-          title="Maya Lin — Folio Demo"
+          title={`${bundle.profile.display_name} — Folio Demo`}
+          iconOnly
+          borderColor={isDark ? "#F5F5F2" : "#0A0A0A"}
+          surfaceColor={isDark ? "#242421" : "#ECECE7"}
+          inkColor={isDark ? "#F5F5F2" : "#0A0A0A"}
         />
       }
     />

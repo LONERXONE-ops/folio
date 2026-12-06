@@ -4,6 +4,7 @@ import { getContrastInk } from "@/lib/utils";
 import { getCloudinaryUrl } from "@/lib/media-url";
 import type { FontPairingId, Profile, Project } from "@/types/folio";
 import { FolioLogo } from "@/components/brand/FolioLogo";
+import { SmileMotif } from "@/components/brand/SmileMotif";
 import { ShareMenu } from "./ShareMenu";
 import { PasswordGate } from "./PasswordGate";
 import { ProjectGallery } from "./ProjectGallery";
@@ -62,6 +63,9 @@ export function ProjectDetailView({
     boxShadow: `${themeSpec.shadowStyle} ${palette.border}`,
   };
 
+  const dotColor =
+    profile.mode === "dark" ? "rgba(245,245,242,0.08)" : "rgba(10,10,10,0.09)";
+
   const cs = project.case_study;
   const caseStudyBlocks = cs?.enabled
     ? [
@@ -105,6 +109,8 @@ export function ProjectDetailView({
       className="min-h-screen w-full"
       style={{
         backgroundColor: palette.bg,
+        backgroundImage: `radial-gradient(${dotColor} 1.2px, transparent 1.2px)`,
+        backgroundSize: "24px 24px",
         color: palette.ink,
         fontFamily: `${fontSpec.bodyVar}, ui-sans-serif, system-ui, sans-serif`,
       }}
@@ -118,15 +124,17 @@ export function ProjectDetailView({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(creativeWorkJsonLd) }}
       />
 
-      {/* Slim Sticky Case Study Header */}
-      <header
-        className="sticky top-0 z-30 w-full backdrop-blur-md"
-        style={{
-          backgroundColor: `${palette.bg}F0`,
-          borderBottom: `2px solid ${palette.border}`,
-        }}
-      >
-        <div className="folio-container flex items-center justify-between gap-3 py-2.5">
+      {/* Floating Studio Block Case Study Header (matches PortfolioHeader) */}
+      <header className="sticky top-3 z-30 w-full px-4 sm:px-6 lg:px-10">
+        <div
+          className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
+          style={{
+            backgroundColor: palette.surface,
+            border: `2px solid ${palette.border}`,
+            borderRadius: "20px",
+            boxShadow: `5px 5px 0 ${palette.border}`,
+          }}
+        >
           <Link
             href={backHref}
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-extrabold hover:underline underline-offset-4 min-w-0"
@@ -141,15 +149,19 @@ export function ProjectDetailView({
             <ShareMenu
               url={shareUrl}
               title={`${project.title} by ${profile.display_name}`}
+              iconOnly
+              borderColor={palette.border}
+              surfaceColor={palette.surfaceAlt}
+              inkColor={palette.ink}
             />
             <Link
               href={`${backHref}#contact`}
-              className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap"
+              className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: accent,
                 color: accentInk,
                 borderColor: palette.border,
-                boxShadow: `2px 2px 0 ${palette.border}`,
+                boxShadow: `3px 3px 0 ${palette.border}`,
               }}
             >
               <Mail className="h-3.5 w-3.5 shrink-0" />
@@ -161,7 +173,7 @@ export function ProjectDetailView({
 
       <main
         id="main-content"
-        className="folio-container py-[clamp(2rem,5vw,4rem)] space-y-10 sm:space-y-12"
+        className="folio-container py-[clamp(1.75rem,4.5vw,3.5rem)] space-y-10 sm:space-y-12"
       >
         {locked ? (
           <PasswordGate
@@ -178,16 +190,16 @@ export function ProjectDetailView({
         ) : (
           <>
             <article className="space-y-10 sm:space-y-12">
-              {/* Case Study Title & Full-Width Hero Media Stage */}
               <header className="space-y-6">
-                <div className="space-y-4">
+                <div className="p-6 sm:p-9 space-y-5" style={cardStyle}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span
-                      className="inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
+                      className="inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1 font-mono text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
                       style={{
-                        backgroundColor: palette.surface,
-                        color: palette.ink,
+                        backgroundColor: accent,
+                        color: accentInk,
                         borderColor: palette.border,
+                        boxShadow: `2px 2px 0 ${palette.border}`,
                       }}
                     >
                       <Sparkles className="h-3.5 w-3.5 shrink-0" />
@@ -201,10 +213,10 @@ export function ProjectDetailView({
                         rel="noopener noreferrer"
                         className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
                         style={{
-                          backgroundColor: accent,
-                          color: accentInk,
+                          backgroundColor: palette.ink,
+                          color: palette.surface,
                           borderColor: palette.border,
-                          boxShadow: `3px 3px 0 ${palette.border}`,
+                          boxShadow: `3px 3px 0 ${accent}`,
                         }}
                       >
                         Visit live project
@@ -214,7 +226,7 @@ export function ProjectDetailView({
                   </div>
 
                   <h1
-                    className="text-3xl sm:text-5xl font-extrabold leading-[1.12] tracking-tight"
+                    className="text-[clamp(1.85rem,1.35rem+2.2vw,3.25rem)] font-extrabold leading-[1.1] tracking-tight"
                     style={headingStyle}
                   >
                     {project.title}
@@ -227,6 +239,24 @@ export function ProjectDetailView({
                     >
                       {project.description}
                     </p>
+                  )}
+
+                  {project.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {project.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="rounded-full border-2 px-3 py-1 text-xs font-bold whitespace-nowrap"
+                          style={{
+                            backgroundColor: palette.surfaceAlt,
+                            color: palette.ink,
+                            borderColor: palette.border,
+                          }}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
                   )}
                 </div>
 
@@ -272,15 +302,12 @@ export function ProjectDetailView({
                       <div
                         className="border-t-2 px-5 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-2"
                         style={{
-                          backgroundColor: palette.surfaceAlt,
+                          backgroundColor: accent,
+                          color: accentInk,
                           borderColor: palette.border,
-                          borderLeft: `6px solid ${accent}`,
                         }}
                       >
-                        <span
-                          className="font-mono text-[11px] font-extrabold uppercase tracking-wider"
-                          style={{ color: palette.muted }}
-                        >
+                        <span className="font-mono text-[11px] font-extrabold uppercase tracking-wider">
                           Measured Outcome
                         </span>
                         <p className="text-sm sm:text-base font-extrabold">
@@ -290,27 +317,9 @@ export function ProjectDetailView({
                     )}
                   </div>
                 )}
-
-                {project.tags.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {project.tags.map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap"
-                        style={{
-                          backgroundColor: palette.surface,
-                          color: palette.ink,
-                          borderColor: palette.border,
-                        }}
-                      >
-                        {tag}
-                      </span>
-                    ))}
-                  </div>
-                )}
               </header>
 
-              {/* Structured Case Study Breakdown (01 Problem / 02 Process / 03 Solution / 04 Result) */}
+              {/* Structured Case Study Breakdown */}
               {caseStudyBlocks.length > 0 && (
                 <section aria-labelledby="case-study-heading" className="space-y-5">
                   <div>
@@ -331,22 +340,24 @@ export function ProjectDetailView({
 
                   <div className="grid gap-5 sm:grid-cols-2">
                     {caseStudyBlocks.map((block) => (
-                      <div key={block.label} className="p-6 sm:p-7 space-y-3" style={cardStyle}>
-                        <div className="flex items-center gap-2.5">
+                      <div
+                        key={block.label}
+                        className="p-6 sm:p-7 space-y-3"
+                        style={cardStyle}
+                      >
+                        <div className="flex items-center gap-3">
                           <span
-                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 font-mono text-xs font-extrabold tabular-nums"
+                            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 font-mono text-xs font-extrabold tabular-nums"
                             style={{
                               backgroundColor: accent,
                               color: accentInk,
                               borderColor: palette.border,
+                              boxShadow: `2px 2px 0 ${palette.border}`,
                             }}
                           >
                             {block.num}
                           </span>
-                          <h3
-                            className="text-lg font-extrabold"
-                            style={headingStyle}
-                          >
+                          <h3 className="text-lg font-extrabold" style={headingStyle}>
                             {block.label}
                           </h3>
                         </div>
@@ -381,10 +392,7 @@ export function ProjectDetailView({
 
             {/* Previous / Next Project Navigation */}
             {(prevProject || nextProject) && (
-              <nav
-                aria-label="More projects"
-                className="grid gap-4 sm:grid-cols-2"
-              >
+              <nav aria-label="More projects" className="grid gap-4 sm:grid-cols-2">
                 {prevProject ? (
                   <Link
                     href={`${backHref}/${prevProject.slug}`}
@@ -449,25 +457,31 @@ export function ProjectDetailView({
               </nav>
             )}
 
-            {/* Bottom Hire CTA */}
+            {/* Big Accent-Color Bottom Hire CTA */}
             <div
               className="flex flex-wrap items-center justify-between gap-4 p-6 sm:p-8"
-              style={cardStyle}
+              style={{
+                backgroundColor: accent,
+                color: accentInk,
+                border: `2px solid ${palette.border}`,
+                borderRadius: "24px",
+                boxShadow: `6px 6px 0 ${palette.border}`,
+              }}
             >
               <div>
-                <p className="text-xl font-extrabold" style={headingStyle}>
+                <p className="text-xl sm:text-2xl font-extrabold" style={headingStyle}>
                   Need something like this for your team?
                 </p>
-                <p className="text-sm mt-1" style={{ color: palette.muted }}>
+                <p className="text-sm font-semibold mt-1 opacity-90">
                   Reach out directly to {profile.display_name} by email.
                 </p>
               </div>
               <Link
                 href={`${backHref}#contact`}
-                className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-5 py-2.5 text-sm font-extrabold whitespace-nowrap"
+                className="folio-press inline-flex min-h-[48px] items-center gap-2 rounded-xl border-2 px-5 py-2.5 text-sm font-extrabold whitespace-nowrap"
                 style={{
-                  backgroundColor: accent,
-                  color: accentInk,
+                  backgroundColor: palette.surface,
+                  color: palette.ink,
                   borderColor: palette.border,
                   boxShadow: `3px 3px 0 ${palette.border}`,
                 }}
@@ -480,29 +494,37 @@ export function ProjectDetailView({
         )}
       </main>
 
-      <footer
-        className="mt-12 border-t-2 py-8 pb-24 md:pb-10"
-        style={{ borderColor: palette.border }}
-      >
-        <div className="folio-container flex flex-wrap items-center justify-between gap-4 text-xs">
-          <Link
-            href={backHref}
-            className="inline-flex min-h-[44px] items-center font-bold hover:underline"
-          >
-            ← Back to {profile.display_name}
-          </Link>
-          <Link
-            href="/"
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-2 font-bold whitespace-nowrap"
+      <footer className="mt-10 py-8 pb-28 md:pb-10">
+        <div className="folio-container">
+          <div
+            className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 text-xs"
             style={{
               backgroundColor: palette.surface,
-              color: palette.ink,
-              borderColor: palette.border,
+              border: `2px solid ${palette.border}`,
+              borderRadius: "20px",
+              boxShadow: `4px 4px 0 ${palette.border}`,
             }}
           >
-            <FolioLogo size={18} showWordmark={false} />
-            Made with Folio
-          </Link>
+            <Link
+              href={backHref}
+              className="inline-flex min-h-[44px] items-center gap-2 font-bold hover:underline"
+            >
+              <SmileMotif size={22} className="shrink-0" />
+              <span>← Back to {profile.display_name}</span>
+            </Link>
+            <Link
+              href="/"
+              className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-2 font-extrabold whitespace-nowrap"
+              style={{
+                backgroundColor: palette.surfaceAlt,
+                color: palette.ink,
+                borderColor: palette.border,
+              }}
+            >
+              <FolioLogo size={18} showWordmark={false} />
+              Made with Folio
+            </Link>
+          </div>
         </div>
       </footer>
 

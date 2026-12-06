@@ -8,9 +8,21 @@ import { Check, Copy, Mail, QrCode, Share2, X } from "lucide-react";
 interface ShareMenuProps {
   url: string;
   title: string;
+  /** Icon-only 44x44 Studio Block button for the floating portfolio header */
+  iconOnly?: boolean;
+  borderColor?: string;
+  surfaceColor?: string;
+  inkColor?: string;
 }
 
-export function ShareMenu({ url, title }: ShareMenuProps) {
+export function ShareMenu({
+  url,
+  title,
+  iconOnly = false,
+  borderColor,
+  surfaceColor,
+  inkColor,
+}: ShareMenuProps) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
@@ -77,7 +89,10 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
               </div>
 
               <div className="flex items-center gap-2 rounded-[14px] border-2 border-ink bg-white p-2">
-                <span title={url} className="flex-1 truncate px-2 font-mono text-xs text-ink">
+                <span
+                  title={url}
+                  className="flex-1 truncate px-2 font-mono text-xs text-ink"
+                >
                   {url}
                 </span>
                 <button
@@ -140,10 +155,21 @@ export function ShareMenu({ url, title }: ShareMenuProps) {
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Share portfolio"
-        className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 border-current/25 px-3 text-xs font-bold whitespace-nowrap cursor-pointer hover:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2"
+        title="Share portfolio"
+        className={
+          iconOnly
+            ? "folio-press inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border-2 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+            : "folio-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
+        }
+        style={{
+          borderColor: borderColor ?? "currentColor",
+          backgroundColor: surfaceColor ?? "transparent",
+          color: inkColor ?? "inherit",
+          boxShadow: borderColor ? `2px 2px 0 ${borderColor}` : undefined,
+        }}
       >
         <Share2 className="h-4 w-4 shrink-0" />
-        <span className="hidden sm:inline">Share</span>
+        {!iconOnly && <span className="hidden sm:inline">Share</span>}
       </button>
       {modal}
     </>

@@ -59,28 +59,44 @@ export function WorkGridSection({
     <section
       id="work"
       aria-labelledby="heading-work"
-      className="scroll-mt-24 space-y-6"
+      className="scroll-mt-28 space-y-6"
     >
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="flex items-start gap-3.5">
           {sectionNumber && (
+            <span
+              className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 font-mono text-xs font-extrabold tabular-nums"
+              style={{
+                backgroundColor: accent,
+                color: accentInk,
+                borderColor: palette.border,
+                boxShadow: `3px 3px 0 ${palette.border}`,
+              }}
+            >
+              {sectionNumber}
+            </span>
+          )}
+          <div>
             <p
-              className="font-mono text-xs font-extrabold uppercase tracking-widest tabular-nums"
+              className="font-mono text-[11px] font-extrabold uppercase tracking-widest"
               style={{ color: palette.muted }}
             >
-              {sectionNumber} · Selected Work
+              Portfolio
             </p>
-          )}
-          <h2
-            id="heading-work"
-            className="mt-1 text-2xl sm:text-3xl font-extrabold tracking-tight"
-            style={headingFontStyle}
-          >
-            Selected Work{" "}
-            <span className="text-lg font-bold tabular-nums" style={{ color: palette.muted }}>
-              ({filtered.length})
-            </span>
-          </h2>
+            <h2
+              id="heading-work"
+              className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight"
+              style={headingFontStyle}
+            >
+              Selected Work{" "}
+              <span
+                className="text-lg font-bold tabular-nums"
+                style={{ color: palette.muted }}
+              >
+                ({filtered.length})
+              </span>
+            </h2>
+          </div>
         </div>
 
         {/* Interactive tag filter bar */}
