@@ -4,70 +4,174 @@ import { SmileMotif } from "@/components/brand/SmileMotif";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { HeroCard } from "@/components/cards/HeroCard";
 import { PortfolioShowcase } from "@/components/landing/PortfolioShowcase";
 import { McpDemo } from "@/components/landing/McpDemo";
+import { STUDIO_THEME } from "@/lib/constants";
+import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
+import { getContrastInk } from "@/lib/utils";
 import {
   ArrowRight,
+  ArrowUpRight,
+  AudioLines,
   Bot,
+  Box,
   CheckCircle2,
-  Eye,
-  LayoutGrid,
+  ChevronDown,
+  Code2,
+  FileDown,
+  FileText,
+  Globe,
+  ImageIcon,
   Mail,
+  Play,
+  QrCode,
   Send,
+  Smartphone,
   Sparkles,
+  Tv,
   Upload,
 } from "lucide-react";
 
 const HOW_IT_WORKS = [
   {
     step: "01",
-    title: "Upload your best work",
-    body: "Claim your username, drop in projects with covers, galleries, video embeds, PDFs, or a downloadable CV. No template tinkering required.",
+    title: "Add your best work",
+    body: "Claim your username and drop in projects with covers, galleries, videos, PDFs, 3D models, code, or a downloadable CV.",
     icon: Upload,
   },
   {
     step: "02",
     title: "Share one confident link",
-    body: "Send buyers your crisp Studio Block link, QR code, or X card. They browse on phone or desktop and email you directly — zero logins.",
+    body: "Send clients one Studio Block URL, QR code, or OG share card. Buyers browse smoothly on any phone and email you directly.",
     icon: Send,
   },
   {
     step: "03",
     title: "Let your AI keep it fresh",
-    body: "Connect Claude or Cursor with a scoped MCP token to publish new drops, flip your availability, or check weekly views in one sentence.",
+    body: "Connect Claude or Cursor with a scoped MCP token to publish new projects, tweak style controls, or update availability in one prompt.",
     icon: Bot,
   },
 ];
 
+const MEDIA_FORMATS = [
+  { label: "Images & Before/After", icon: ImageIcon, note: "Responsive + drag slider" },
+  { label: "Video Clips", icon: Play, note: "Poster-first + transcripts" },
+  { label: "Audio Notes", icon: AudioLines, note: "Waveform player" },
+  { label: "PDF Decks", icon: FileText, note: "Inline viewer + download" },
+  { label: "3D Models", icon: Box, note: "GLB / glTF orbit viewer" },
+  { label: "Lottie Motion", icon: Sparkles, note: "Reduced-motion aware" },
+  { label: "Rich Embeds", icon: Tv, note: "YouTube, Figma, Loom" },
+  { label: "Syntax Code", icon: Code2, note: "Shiki highlighted blocks" },
+  { label: "Link Previews", icon: Globe, note: "Auto OG metadata cards" },
+  { label: "Downloadable Files", icon: FileDown, note: "Decks, ZIPs, CVs" },
+];
+
+const BUYER_BENEFITS = [
+  {
+    icon: Smartphone,
+    title: "Built for phones first",
+    body: "Most clients open your link from an email or DM on their phone. Every card, gallery, and CTA is 44px thumb-ready with zero clutter.",
+  },
+  {
+    icon: Mail,
+    title: "Zero login walls to hire you",
+    body: "Buyers message you straight through your email-first contact form or mailto link — plus optional booking calendar links you configure in Settings.",
+  },
+  {
+    icon: QrCode,
+    title: "Instant share cards & QR codes",
+    body: "Every portfolio and case study generates crisp Open Graph cards for X and email, plus a built-in QR code dialog ready for events and decks.",
+  },
+  {
+    icon: Bot,
+    title: "AI-readable via public llms.txt",
+    body: "Each published portfolio serves a clean /[username]/llms.txt summary so client AI assistants accurately cite your real work and rates.",
+  },
+];
+
+const FAQS = [
+  {
+    q: "Is Folio free to start?",
+    a: "Yes. You can claim your link, publish projects with all 10 media viewers, customize Studio Block style controls, receive buyer emails, and connect your personal MCP token for free.",
+  },
+  {
+    q: "Why one Studio Block system instead of 50 themes?",
+    a: "Template marketplaces waste hours and often break contrast or mobile spacing. Folio gives you one unmistakable Studio Block foundation with structured style controls (Light/Dark, WCAG-checked accents, 5 font pairings, shape, density, and hero layouts) so your page always looks cohesive.",
+  },
+  {
+    q: "How do buyers contact me?",
+    a: "Email-first by default: visitors submit the built-in contact form or tap your public email address without creating an account. You can also add a booking calendar, LinkedIn, or X handle in Settings.",
+  },
+  {
+    q: "What can my AI assistant edit through MCP?",
+    a: "Using a hashed personal API token from your dashboard, Claude or Cursor can create or publish projects, attach media, update your bio or availability, change style controls (get_design / set_design), and read analytics — all scoped strictly to your account and logged in Activity.",
+  },
+  {
+    q: "Are portfolio view counts public?",
+    a: "Off by default. You can opt in anytime from Design or Settings to display a subtle visit count in your portfolio footer.",
+  },
+];
+
+const HEADING_STYLE: React.CSSProperties = {
+  fontFamily: "var(--font-bricolage), system-ui, sans-serif",
+};
+
 export default function HomePage() {
+  const accent = STUDIO_THEME.defaultAccent;
+  const accentInk = getContrastInk(accent);
+
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
+      <a href="#main-content" className="folio-skip-link">
+        Skip to content
+      </a>
+
       {/* Persistent Top Nav */}
       <header className="sticky top-0 z-30 border-b-2 border-ink bg-canvas/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-10">
-          <Link href="/" aria-label="Folio home" className="inline-flex min-h-[44px] items-center shrink-0">
+          <Link
+            href="/"
+            aria-label="Folio home"
+            className="inline-flex min-h-[44px] items-center shrink-0"
+          >
             <FolioLogo size={38} />
           </Link>
 
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-4 lg:gap-6 text-sm font-bold text-ink"
+            className="hidden lg:flex items-center gap-5 text-sm font-bold text-ink"
           >
-            <a href="#how-it-works" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
+            <a
+              href="#how-it-works"
+              className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4"
+            >
               How it works
             </a>
-            <a href="#showcase" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
-              Live preview
+            <a
+              href="#formats"
+              className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4"
+            >
+              Formats
             </a>
-            <a href="#features" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
-              Features
+            <a
+              href="#customize"
+              className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4"
+            >
+              Style controls
             </a>
-            <a href="#mcp" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
+            <a
+              href="#mcp"
+              className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4"
+            >
               MCP for AI
             </a>
-            <Link href="/demo" className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4">
-              Live demo
-            </Link>
+            <a
+              href="#faq"
+              className="inline-flex min-h-[44px] items-center px-1.5 whitespace-nowrap hover:underline underline-offset-4"
+            >
+              FAQ
+            </a>
           </nav>
 
           <div className="flex items-center gap-2 shrink-0">
@@ -78,7 +182,7 @@ export default function HomePage() {
             </Link>
             <Link href="/signup" className="inline-flex">
               <Button variant="accent" size="sm">
-                Claim link
+                Create your Folio
                 <ArrowRight className="h-4 w-4 shrink-0" />
               </Button>
             </Link>
@@ -86,129 +190,96 @@ export default function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-10 sm:px-6 lg:px-10 sm:py-16 space-y-24">
-        {/* HERO — clear 3-part value pitch, ONE dominant CTA, polarity-inverted proof anchor */}
+      <main
+        id="main-content"
+        className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-10 sm:py-14 space-y-20 sm:space-y-24"
+      >
+        {/* HERO — clear promise + Create your Folio / See a live demo + Live HeroCard Demo */}
         <section
           aria-label="Hero"
-          className="folio-dot-grid folio-fade-up rounded-[28px] border-2 border-ink/15 p-5 sm:p-8 lg:p-11 grid gap-8 lg:grid-cols-12 lg:items-center"
+          className="folio-dot-grid folio-fade-up rounded-[28px] border-2 border-ink bg-surface/65 p-5 sm:p-8 lg:p-10 grid gap-8 lg:grid-cols-12 lg:items-center shadow-[6px_6px_0_#0A0A0A]"
         >
-          <div className="lg:col-span-7 space-y-6">
+          <div className="lg:col-span-6 space-y-6">
             <Badge tone="default">
-              <Sparkles className="h-3.5 w-3.5 text-ink" />
-              Hosted portfolio · One buyer link · Built-in AI MCP
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-ink" />
+              Hosted portfolio · One share link · AI MCP server
             </Badge>
 
-            <h1 className="font-heading text-4xl sm:text-6xl font-extrabold leading-[1.12] tracking-tight text-ink">
-              Show your freelance work. Send one link. Let AI keep it fresh.
+            <h1 className="font-heading text-[clamp(2.1rem,1.45rem+2.7vw,3.6rem)] font-extrabold leading-[1.08] tracking-tight text-ink">
+              Your freelance work. One sharp link. Managed with your AI.
             </h1>
 
-            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-muted">
-              Folio gives independent designers, developers, writers, and editors a
-              tactile Studio Block portfolio, direct email buyer contact, a toggleable
-              public views strip, and an MCP server your AI assistant can edit for you.
+            <p className="max-w-[54ch] text-base sm:text-lg leading-relaxed text-muted">
+              Folio is the Studio Block portfolio built to show real work — from
+              case studies and video clips to 3D models and PDFs — with email-first
+              buyer contact and a personal MCP server for Claude and Cursor.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link href="/signup">
                 <Button variant="accent" size="lg">
-                  Claim your Folio free
-                  <ArrowRight className="h-4 w-4" />
+                  Create your Folio
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </Button>
               </Link>
               <Link href="/demo">
                 <Button variant="secondary" size="lg">
-                  Explore live demo
+                  See a live demo
                 </Button>
               </Link>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-ink">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                Live in under 5 minutes
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                Free to start
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" />
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
                 Email-first buyer contact
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-700" />
-                19-tool MCP included
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-700" />
+                21-tool MCP included
               </span>
             </div>
           </div>
 
-          {/* Polarity-inverted focal proof card */}
-          <div className="lg:col-span-5 folio-fade-up folio-delay-1">
-            <div className="folio-anchor p-6 space-y-5">
-              <div className="flex items-center justify-between text-xs font-bold text-surface/85">
-                <span>What buyers see when they tap your link</span>
-                <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-extrabold text-accent-ink">
-                  Auto OG card
-                </span>
-              </div>
-
-              <div className="rounded-[18px] border-2 border-surface/25 bg-surface p-5 text-ink">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-ink bg-emerald-300 px-2.5 py-0.5 text-[11px] font-extrabold text-ink">
-                    Open to work
-                  </span>
-                  <FolioLogo size={24} showWordmark={false} />
-                </div>
-                <p className="mt-3 font-heading text-2xl font-extrabold leading-tight text-ink">
-                  Maya Lin
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-muted">
-                  Product &amp; Brand Designer · Kora Mobile Checkout (+34% conversion)
-                </p>
-                <div className="mt-4 flex items-center justify-between border-t border-ink/15 pt-2.5 font-mono text-[11px] font-bold text-muted">
-                  <span>folio.site/maya-lin</span>
-                  <span className="inline-flex items-center gap-1 text-ink tabular-nums">
-                    <Eye className="h-3.5 w-3.5" />
-                    1,248 views
-                  </span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5 text-center">
-                <div className="rounded-xl border border-surface/20 bg-white/5 p-3">
-                  <p className="font-heading text-xl font-extrabold tabular-nums text-surface">
-                    &lt; 5m
-                  </p>
-                  <p className="text-[11px] font-semibold text-surface/80">To go live</p>
-                </div>
-                <div className="rounded-xl border border-surface/20 bg-white/5 p-3">
-                  <p className="font-heading text-xl font-extrabold tabular-nums text-surface">
-                    19
-                  </p>
-                  <p className="text-[11px] font-semibold text-surface/80">MCP tools</p>
-                </div>
-                <div className="rounded-xl border border-surface/20 bg-white/5 p-3">
-                  <p className="font-heading text-xl font-extrabold tabular-nums text-surface">
-                    Email
-                  </p>
-                  <p className="text-[11px] font-semibold text-surface/80">Direct inbox</p>
-                </div>
-              </div>
-            </div>
+          {/* Live HeroCard Demo */}
+          <div className="lg:col-span-6 min-w-0">
+            <HeroCard
+              profile={DEMO_PORTFOLIO.profile}
+              projectsCount={DEMO_PORTFOLIO.projects.length}
+              experiences={DEMO_PORTFOLIO.experiences}
+              services={DEMO_PORTFOLIO.services}
+              skills={DEMO_PORTFOLIO.skills}
+              variant="light"
+              coverUrl="/demo/kora-checkout-cover.svg"
+              palette={STUDIO_THEME.light}
+              accent={accent}
+              accentInk={accentInk}
+              headingFontStyle={HEADING_STYLE}
+              contactHref="/demo#contact"
+              compact
+            />
           </div>
         </section>
 
-        {/* HOW IT WORKS — 3 crisp Studio Block steps */}
+        {/* 01 · HOW IT WORKS */}
         <section
           id="how-it-works"
           aria-labelledby="how-heading"
-          className="space-y-6 folio-fade-up folio-delay-1"
+          className="scroll-mt-24 space-y-6"
         >
           <div className="max-w-2xl">
             <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
-              How Folio works
+              01 · How it works
             </p>
             <h2
               id="how-heading"
-              className="mt-2 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
             >
-              From blank page to booked out, in three blocks.
+              From blank page to booked work in three steps.
             </h2>
           </div>
 
@@ -216,10 +287,13 @@ export default function HomePage() {
             {HOW_IT_WORKS.map((item) => {
               const Icon = item.icon;
               return (
-                <Card key={item.step} className="folio-card-hover flex flex-col justify-between gap-4">
+                <Card
+                  key={item.step}
+                  className="folio-card-hover flex flex-col justify-between gap-4"
+                >
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink shadow-[3px_3px_0_#0A0A0A]">
                         <Icon className="h-5 w-5" />
                       </span>
                       <span className="font-mono text-sm font-extrabold text-muted tabular-nums">
@@ -237,59 +311,131 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* SIGNATURE STUDIO BLOCK SHOWCASE */}
+        {/* 02 · WHAT YOU CAN SHOW (10 Media Formats Strip) */}
         <section
-          id="showcase"
-          aria-labelledby="showcase-heading"
-          className="space-y-6 folio-fade-up folio-delay-2"
+          id="formats"
+          aria-labelledby="formats-heading"
+          className="scroll-mt-24 space-y-6"
+        >
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-2xl">
+              <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+                02 · What you can show
+              </p>
+              <h2
+                id="formats-heading"
+                className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+              >
+                Ten native media viewers. Zero broken embeds.
+              </h2>
+              <p className="mt-2 text-sm sm:text-base text-muted">
+                Whether you design apps, cut video reels, write technical docs, or
+                build 3D scenes, every format opens inside one crisp Studio Block
+                lightbox.
+              </p>
+            </div>
+            <Link
+              href="/demo/kora-pay-checkout"
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-extrabold text-ink underline decoration-2 underline-offset-4 hover:opacity-75 whitespace-nowrap"
+            >
+              Inspect all 10 viewers in demo
+              <ArrowUpRight className="h-4 w-4 shrink-0" />
+            </Link>
+          </div>
+
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
+            {MEDIA_FORMATS.map((fmt) => {
+              const Icon = fmt.icon;
+              return (
+                <div
+                  key={fmt.label}
+                  className="folio-card-sm folio-card-hover p-4 flex flex-col justify-between gap-2.5"
+                >
+                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border-2 border-ink bg-surface-alt text-ink">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="font-heading text-sm font-extrabold text-ink leading-snug">
+                      {fmt.label}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">{fmt.note}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* 03 · CUSTOMIZATION STORY (Interactive Style Controls — NOT a theme grid) */}
+        <section
+          id="customize"
+          aria-labelledby="customize-heading"
+          className="scroll-mt-24 space-y-6"
         >
           <div className="max-w-2xl">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+              03 · Style controls
+            </p>
             <h2
-              id="showcase-heading"
-              className="font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+              id="customize-heading"
+              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
             >
-              One signature look. Zero template fatigue.
+              Make Studio Block yours — without breaking readability.
             </h2>
             <p className="mt-2 text-sm sm:text-base text-muted">
-              Every Folio portfolio uses our crisp Studio Block system so your work is
-              the hero on phones and desktops alike. Switch Light or Dark mode, filter
-              projects by tag, and toggle your public views counter anytime.
+              Switch Light or Dark, pick from 12 WCAG-checked accents or your own hex,
+              choose your hero layout, corners, outlines, and font pairing. Try it live
+              below.
             </p>
           </div>
           <PortfolioShowcase />
         </section>
 
-        {/* 2x2 DISCIPLINED FEATURE BENTO */}
-        <section id="features" aria-labelledby="features-heading" className="space-y-6">
-          <h2
-            id="features-heading"
-            className="font-heading text-3xl sm:text-4xl font-extrabold text-ink"
-          >
-            Everything a freelancer needs. Nothing they don&apos;t.
-          </h2>
+        {/* 04 · MCP FOR AI ASSISTANTS */}
+        <section
+          id="mcp"
+          aria-labelledby="mcp-heading"
+          className="scroll-mt-24 space-y-6"
+        >
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+              04 · Built-in MCP server
+            </p>
+            <h2
+              id="mcp-heading"
+              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+            >
+              Update your portfolio straight from Claude or Cursor.
+            </h2>
+            <p className="mt-2 text-sm sm:text-base text-muted">
+              Just shipped a project? Tell your AI assistant to publish it, tweak your
+              style controls, or check weekly views. Every call uses a hashed personal
+              token scoped strictly to your account.
+            </p>
+          </div>
+          <McpDemo />
+        </section>
+
+        {/* 05 · BUYER-SIDE BENEFITS */}
+        <section
+          id="buyers"
+          aria-labelledby="buyers-heading"
+          className="scroll-mt-24 space-y-6"
+        >
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+              05 · Built for buyers
+            </p>
+            <h2
+              id="buyers-heading"
+              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+            >
+              Designed so clients can say yes in 60 seconds.
+            </h2>
+          </div>
+
           <div className="grid gap-5 md:grid-cols-2">
-            {[
-              {
-                icon: LayoutGrid,
-                title: "Built to showcase real work",
-                body: "Publish case studies, zoomable image galleries, video embeds, inline PDF decks, and an optional downloadable CV — arranged in grid, masonry, or list view.",
-              },
-              {
-                icon: Mail,
-                title: "Email-first contact, extensible in Settings",
-                body: "Buyers reach you by email straight from your page with zero account friction. Add a booking calendar, LinkedIn, or X DM anytime in Settings.",
-              },
-              {
-                icon: Eye,
-                title: "Optional public views counter",
-                body: "Show a live, cookie-free visit count right on your portfolio to build instant buyer trust — or toggle it off in one click whenever you like.",
-              },
-              {
-                icon: Bot,
-                title: "Owner MCP + public llms.txt ready",
-                body: "Generate a hashed API token to edit projects from Claude or Cursor, and serve /[username]/llms.txt so buyer AI agents cite your real work.",
-              },
-            ].map((feat) => {
+            {BUYER_BENEFITS.map((feat) => {
               const Icon = feat.icon;
               return (
                 <Card
@@ -297,10 +443,10 @@ export default function HomePage() {
                   compact
                   className="folio-card-hover flex items-start gap-4"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] border-2 border-ink bg-accent text-accent-ink shadow-[3px_3px_0_#0A0A0A]">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-heading text-lg font-extrabold text-ink">
                       {feat.title}
                     </h3>
@@ -314,22 +460,97 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* INTERACTIVE MCP CONVERSATION + LIVE PROTOCOL DEMO */}
-        <section id="mcp" aria-labelledby="mcp-heading" className="space-y-6">
-          <div className="max-w-2xl">
-            <h2
-              id="mcp-heading"
-              className="font-heading text-3xl sm:text-4xl font-extrabold text-ink"
-            >
-              An MCP server that actually edits your portfolio.
-            </h2>
-            <p className="mt-2 text-sm sm:text-base text-muted">
-              Just shipped a project? Tell your AI assistant to publish it, update your
-              headline, or check your weekly views. Every action is scoped to your
-              account, rate-limited, and logged.
-            </p>
+        {/* 06 · HONEST PRICING TEASER (Free to start, zero fake plans) */}
+        <section
+          id="pricing"
+          aria-labelledby="pricing-heading"
+          className="scroll-mt-24"
+        >
+          <div className="folio-anchor p-7 sm:p-10 grid gap-8 lg:grid-cols-12 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/30 bg-white/10 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-surface">
+                06 · Pricing
+              </span>
+              <h2
+                id="pricing-heading"
+                className="font-heading text-3xl sm:text-4xl font-extrabold text-surface"
+              >
+                Free to start. No paywalled basics.
+              </h2>
+              <p className="text-sm sm:text-base text-surface/85 leading-relaxed">
+                Every core feature — Studio Block style controls, all 10 media viewers,
+                email-first buyer contact, custom case studies, QR sharing, and your
+                personal MCP server — is included in your free Folio account.
+              </p>
+            </div>
+
+            <div className="lg:col-span-5 rounded-[20px] border-2 border-surface/30 bg-surface p-6 text-ink shadow-[5px_5px_0_#FF5A36] space-y-4">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-heading text-2xl font-extrabold text-ink">
+                  Free Forever Core
+                </span>
+                <span className="font-heading text-3xl font-extrabold tabular-nums text-ink">
+                  $0
+                </span>
+              </div>
+              <ul className="space-y-2 text-xs sm:text-sm font-semibold text-ink">
+                {[
+                  "Hosted Studio Block portfolio & case studies",
+                  "All 10 media viewers + Cloudinary uploads",
+                  "Full Look, Layout & Content style controls",
+                  "Email-first buyer inbox & optional extra contacts",
+                  "Personal MCP server + public llms.txt",
+                ].map((pt) => (
+                  <li key={pt} className="flex items-start gap-2">
+                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
+                    <span>{pt}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link href="/signup" className="block pt-1">
+                <Button variant="accent" size="lg" className="w-full">
+                  Create your Folio
+                  <ArrowRight className="h-4 w-4 shrink-0" />
+                </Button>
+              </Link>
+            </div>
           </div>
-          <McpDemo />
+        </section>
+
+        {/* 07 · FAQ */}
+        <section
+          id="faq"
+          aria-labelledby="faq-heading"
+          className="scroll-mt-24 space-y-6"
+        >
+          <div className="max-w-2xl">
+            <p className="font-mono text-xs font-extrabold uppercase tracking-widest text-muted">
+              07 · Questions
+            </p>
+            <h2
+              id="faq-heading"
+              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+            >
+              Frequently asked questions
+            </h2>
+          </div>
+
+          <div className="space-y-3">
+            {FAQS.map((item) => (
+              <details
+                key={item.q}
+                className="group folio-card-sm overflow-hidden"
+              >
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-heading text-base font-extrabold text-ink [&::-webkit-details-marker]:hidden">
+                  <span>{item.q}</span>
+                  <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none" />
+                </summary>
+                <div className="border-t-2 border-ink/15 px-5 py-4 text-sm leading-relaxed text-muted">
+                  {item.a}
+                </div>
+              </details>
+            ))}
+          </div>
         </section>
 
         {/* FINAL CTA */}
@@ -340,19 +561,19 @@ export default function HomePage() {
               Your work deserves a sharper home.
             </h2>
             <p className="mt-2 max-w-md text-sm sm:text-base text-muted">
-              Claim your username now and go from signup to a live, phone-ready
-              portfolio in under 5 minutes.
+              Claim your username and publish a phone-ready Studio Block portfolio in
+              minutes.
             </p>
             <div className="mt-7 flex flex-wrap justify-center gap-3">
               <Link href="/signup">
                 <Button variant="accent" size="lg">
-                  Claim your Folio free
-                  <ArrowRight className="h-4 w-4" />
+                  Create your Folio
+                  <ArrowRight className="h-4 w-4 shrink-0" />
                 </Button>
               </Link>
               <Link href="/demo">
                 <Button variant="secondary" size="lg">
-                  See live demo
+                  See a live demo
                 </Button>
               </Link>
             </div>
@@ -367,19 +588,34 @@ export default function HomePage() {
             <span>Built by LONERXONE</span>
           </div>
           <div className="flex flex-wrap items-center gap-3 sm:gap-5">
-            <Link href="/demo" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
+            <Link
+              href="/demo"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline"
+            >
               Demo
             </Link>
-            <Link href="/terms" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
+            <Link
+              href="/terms"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline"
+            >
               Terms
             </Link>
-            <Link href="/privacy" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
+            <Link
+              href="/privacy"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline"
+            >
               Privacy
             </Link>
-            <Link href="/login" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
+            <Link
+              href="/login"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline"
+            >
               Log in
             </Link>
-            <Link href="/signup" className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline">
+            <Link
+              href="/signup"
+              className="inline-flex min-h-[44px] items-center px-1.5 text-ink whitespace-nowrap hover:underline"
+            >
               Sign up
             </Link>
           </div>
