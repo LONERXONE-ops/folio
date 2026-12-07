@@ -199,8 +199,8 @@ export default function HomePage() {
           aria-label="Hero"
           className="folio-dot-grid folio-fade-up rounded-[28px] border-2 border-ink bg-surface/65 p-5 sm:p-8 lg:p-10 grid gap-8 lg:grid-cols-12 lg:items-center shadow-[6px_6px_0_#0A0A0A]"
         >
-          <div className="lg:col-span-6 space-y-6">
-            <Badge tone="default">
+          <div className="lg:col-span-6 space-y-6 min-w-0">
+            <Badge tone="default" className="whitespace-normal max-w-full">
               <Sparkles className="h-3.5 w-3.5 shrink-0 text-ink" />
               Hosted portfolio · One share link · AI MCP server
             </Badge>

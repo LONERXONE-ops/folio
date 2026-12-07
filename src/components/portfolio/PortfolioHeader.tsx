@@ -222,7 +222,7 @@ export function PortfolioHeader({
 
           <span
             title={displayName}
-            className="truncate text-sm sm:text-[15px] font-extrabold tracking-tight"
+            className="hidden min-[400px]:inline truncate text-sm sm:text-[15px] font-extrabold tracking-tight"
             style={{ ...headingFontStyle, color: palette.ink }}
           >
             {displayName}
