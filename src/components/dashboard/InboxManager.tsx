@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { formatRelativeTime } from "@/lib/utils";
 import type { Message } from "@/types/folio";
@@ -67,22 +68,17 @@ export function InboxManager({ initialMessages }: InboxManagerProps) {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <Button
-            variant={filter === "all" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setFilter("all")}
-          >
-            All ({messages.length})
-          </Button>
-          <Button
-            variant={filter === "unread" ? "primary" : "secondary"}
-            size="sm"
-            onClick={() => setFilter("unread")}
-          >
-            Unread ({unreadCount})
-          </Button>
-        </div>
+        <SegmentedControl
+          ariaLabel="Filter inbox messages"
+          layout="wrap"
+          size="sm"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "All", badge: messages.length },
+            { value: "unread", label: "Unread", badge: unreadCount },
+          ]}
+        />
       </div>
 
       {visible.length === 0 ? (

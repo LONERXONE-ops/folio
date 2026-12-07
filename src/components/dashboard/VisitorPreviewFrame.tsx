@@ -5,8 +5,8 @@ import Link from "next/link";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
 import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { Button } from "@/components/ui/Button";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import type { PortfolioBundle } from "@/types/folio";
-import { cn } from "@/lib/utils";
 import {
   ArrowLeft,
   ExternalLink,
@@ -46,36 +46,17 @@ export function VisitorPreviewFrame({ bundle }: VisitorPreviewFrameProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-[14px] border-2 border-ink bg-canvas p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => setViewport("desktop")}
-              aria-pressed={viewport === "desktop"}
-              className={cn(
-                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
-                viewport === "desktop"
-                  ? "bg-ink text-surface"
-                  : "text-ink hover:bg-surface"
-              )}
-            >
-              <Monitor className="h-3.5 w-3.5 shrink-0" />
-              Desktop
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewport("mobile")}
-              aria-pressed={viewport === "mobile"}
-              className={cn(
-                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
-                viewport === "mobile"
-                  ? "bg-ink text-surface"
-                  : "text-ink hover:bg-surface"
-              )}
-            >
-              <Smartphone className="h-3.5 w-3.5 shrink-0" />
-              375px
-            </button>
-          </div>
+          <SegmentedControl
+            ariaLabel="Preview viewport"
+            layout="wrap"
+            size="sm"
+            value={viewport}
+            onChange={setViewport}
+            options={[
+              { value: "desktop", label: "Desktop", icon: <Monitor className="h-3.5 w-3.5" /> },
+              { value: "mobile", label: "375px", icon: <Smartphone className="h-3.5 w-3.5" /> },
+            ]}
+          />
 
           <Link href="/dashboard">
             <Button variant="secondary" size="sm">

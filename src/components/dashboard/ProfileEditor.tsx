@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -404,42 +405,18 @@ export function ProfileEditor({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Profile editor sections"
-          className="flex flex-wrap gap-2"
-        >
-          {tabs.map((t) => {
-            const active = tab === t.id;
-            return (
-              <button
-                key={t.id}
-                role="tab"
-                type="button"
-                aria-selected={active}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-[14px] border-2 border-ink px-4 py-2 text-sm font-bold cursor-pointer transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-                  active
-                    ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                    : "bg-surface text-ink hover:bg-surface-alt"
-                )}
-              >
-                <span>{t.label}</span>
-                {t.count !== undefined && (
-                  <span
-                    className={cn(
-                      "tabular-nums rounded-full px-1.5 py-0.2 text-[11px] font-extrabold",
-                      active ? "bg-accent text-accent-ink" : "bg-canvas text-ink"
-                    )}
-                  >
-                    {t.count}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        <SegmentedControl
+          ariaLabel="Profile editor sections"
+          roleMode="tablist"
+          layout="wrap"
+          value={tab}
+          onChange={setTab}
+          options={tabs.map((t) => ({
+            value: t.id,
+            label: t.label,
+            badge: t.count,
+          }))}
+        />
 
         {isDirty && (
           <Badge tone="accent" className="shrink-0">

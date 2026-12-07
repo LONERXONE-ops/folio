@@ -8,7 +8,7 @@ import {
   ensureAccessibleAccent,
 } from "@/lib/design-config";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
-import { cn } from "@/lib/utils";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { HeroCard } from "@/components/cards/HeroCard";
 import { FeaturedProjectCard } from "@/components/cards/FeaturedProjectCard";
 import type { HeroVariant, ThemeMode } from "@/types/folio";
@@ -54,71 +54,43 @@ export function PortfolioShowcase() {
     <div className="space-y-4">
       {/* Interactive Studio Block Style Controls Bar */}
       <div className="folio-card-sm p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Light / Dark */}
-          {(["light", "dark"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={cn(
-                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border-2 border-ink px-3.5 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all",
-                mode === m
-                  ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                  : "bg-white text-ink hover:bg-surface-alt"
-              )}
-            >
-              {m === "light" ? (
-                <Sun className="h-3.5 w-3.5 shrink-0" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 shrink-0" />
-              )}
-              {m === "light" ? "Light" : "Dark"}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            ariaLabel="Appearance mode"
+            layout="wrap"
+            size="sm"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "light", label: "Light", icon: <Sun className="h-3.5 w-3.5" /> },
+              { value: "dark", label: "Dark", icon: <Moon className="h-3.5 w-3.5" /> },
+            ]}
+          />
 
-          {/* Hero layout */}
-          {(
-            [
-              { id: "light", label: "Light card" },
-              { id: "full-bleed", label: "Full-bleed" },
-            ] as const
-          ).map((hv) => (
-            <button
-              key={hv.id}
-              type="button"
-              aria-pressed={heroVariant === hv.id}
-              onClick={() => setHeroVariant(hv.id)}
-              className={cn(
-                "inline-flex min-h-[44px] items-center gap-1.5 rounded-[12px] border-2 border-ink px-3.5 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-all",
-                heroVariant === hv.id
-                  ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                  : "bg-white text-ink hover:bg-surface-alt"
-              )}
-            >
-              <Layers className="h-3.5 w-3.5 shrink-0" />
-              {hv.label}
-            </button>
-          ))}
+          <SegmentedControl
+            ariaLabel="Hero layout"
+            layout="wrap"
+            size="sm"
+            value={heroVariant === "full-bleed" ? "full-bleed" : "light"}
+            onChange={(v) => setHeroVariant(v)}
+            options={[
+              { value: "light", label: "Light card", icon: <Layers className="h-3.5 w-3.5" /> },
+              { value: "full-bleed", label: "Full-bleed", icon: <Layers className="h-3.5 w-3.5" /> },
+            ]}
+          />
 
-          {/* Corners */}
-          <div className="inline-flex rounded-[12px] border-2 border-ink bg-canvas p-0.5 gap-0.5">
-            {(["sharp", "soft", "round"] as const).map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-pressed={corners === c}
-                onClick={() => setCorners(c)}
-                className={cn(
-                  "min-h-[40px] rounded-[9px] px-2.5 text-xs font-extrabold capitalize whitespace-nowrap cursor-pointer",
-                  corners === c ? "bg-ink text-surface" : "text-ink hover:bg-surface"
-                )}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            ariaLabel="Corner style"
+            layout="wrap"
+            size="sm"
+            value={corners}
+            onChange={setCorners}
+            options={[
+              { value: "sharp", label: "Sharp" },
+              { value: "soft", label: "Soft" },
+              { value: "round", label: "Round" },
+            ]}
+          />
         </div>
 
         {/* Curated WCAG-safe Accent Swatches */}

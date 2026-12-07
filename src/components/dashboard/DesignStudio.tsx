@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Input, Label, Select } from "@/components/ui/FormFields";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
@@ -369,64 +370,36 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         {/* Left Control Column (Look / Layout / Content) */}
         <div className="space-y-4 xl:col-span-5 min-w-0">
           {/* Grouped Panel Tabs */}
-          <div
-            role="tablist"
-            aria-label="Design control groups"
-            className="grid grid-cols-3 gap-2 rounded-[18px] border-2 border-ink bg-surface p-1.5 shadow-[4px_4px_0_#0A0A0A]"
-          >
-            {(
-              [
-                { id: "look", label: "Look", icon: Palette },
-                { id: "layout", label: "Layout", icon: LayoutTemplate },
-                { id: "content", label: "Content", icon: Type },
-              ] as const
-            ).map((tab) => {
-              const Icon = tab.icon;
-              const active = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={active}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[12px] border-2 px-2 text-xs sm:text-sm font-extrabold whitespace-nowrap cursor-pointer transition-colors",
-                    active
-                      ? "border-ink bg-ink text-surface"
-                      : "border-transparent bg-transparent text-ink hover:bg-surface-alt"
-                  )}
-                >
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel="Design control groups"
+            roleMode="tablist"
+            framed
+            minItemWidth={92}
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "look", label: "Look", icon: <Palette className="h-4 w-4" /> },
+              { value: "layout", label: "Layout", icon: <LayoutTemplate className="h-4 w-4" /> },
+              { value: "content", label: "Content", icon: <Type className="h-4 w-4" /> },
+            ]}
+          />
 
           {/* PANEL 1: LOOK */}
           {activeTab === "look" && (
             <Card compact className="space-y-5">
               <div>
                 <Label>Appearance</Label>
-                <div className="grid grid-cols-3 gap-2">
-                  {(["light", "dark", "auto"] as const).map((ap) => (
-                    <button
-                      key={ap}
-                      type="button"
-                      aria-pressed={design.appearance === ap}
-                      onClick={() => patchDesign({ appearance: ap })}
-                      className={cn(
-                        "min-h-[44px] rounded-[14px] border-2 border-ink px-2 text-xs sm:text-sm font-bold capitalize whitespace-nowrap cursor-pointer",
-                        design.appearance === ap
-                          ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                          : "bg-white text-ink hover:bg-surface-alt"
-                      )}
-                    >
-                      {ap}
-                    </button>
-                  ))}
-                </div>
+                <SegmentedControl
+                  ariaLabel="Portfolio appearance"
+                  minItemWidth={84}
+                  value={design.appearance}
+                  onChange={(ap) => patchDesign({ appearance: ap })}
+                  options={[
+                    { value: "light", label: "Light" },
+                    { value: "dark", label: "Dark" },
+                    { value: "auto", label: "Auto" },
+                  ]}
+                />
                 <label className="mt-2.5 flex min-h-[44px] items-center gap-2.5 text-xs font-bold text-ink cursor-pointer">
                   <input
                     type="checkbox"
@@ -531,94 +504,69 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                 </div>
               </div>
 
-              {/* Shape: Corners, Outlines, Shadow + Density */}
-              <div className="grid gap-4 sm:grid-cols-2">
+              {/* Shape: Corners, Outlines, Shadow + Density (stacked full-width so labels NEVER clip) */}
+              <div className="space-y-4">
                 <div>
                   <Label>Corners</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(["sharp", "soft", "round"] as const).map((c) => (
-                      <button
-                        key={c}
-                        type="button"
-                        aria-pressed={design.corners === c}
-                        onClick={() => patchDesign({ corners: c })}
-                        className={cn(
-                          "min-h-[44px] rounded-xl border-2 border-ink px-1.5 text-xs font-extrabold capitalize whitespace-nowrap cursor-pointer",
-                          design.corners === c
-                            ? "bg-accent text-accent-ink"
-                            : "bg-white text-ink"
-                        )}
-                      >
-                        {c}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Card corners"
+                    tone="accent"
+                    minItemWidth={88}
+                    value={design.corners}
+                    onChange={(c) => patchDesign({ corners: c })}
+                    options={[
+                      { value: "sharp", label: "Sharp" },
+                      { value: "soft", label: "Soft" },
+                      { value: "round", label: "Round" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <Label>Outlines</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(["hairline", "standard", "bold"] as const).map((o) => (
-                      <button
-                        key={o}
-                        type="button"
-                        aria-pressed={design.outlines === o}
-                        onClick={() => patchDesign({ outlines: o })}
-                        className={cn(
-                          "min-h-[44px] rounded-xl border-2 border-ink px-1.5 text-xs font-extrabold capitalize whitespace-nowrap cursor-pointer",
-                          design.outlines === o
-                            ? "bg-accent text-accent-ink"
-                            : "bg-white text-ink"
-                        )}
-                      >
-                        {o}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Border outlines"
+                    tone="accent"
+                    minItemWidth={96}
+                    value={design.outlines}
+                    onChange={(o) => patchDesign({ outlines: o })}
+                    options={[
+                      { value: "hairline", label: "Hairline" },
+                      { value: "standard", label: "Standard" },
+                      { value: "bold", label: "Bold" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <Label>Shadow</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        { id: "none", label: "None" },
-                        { id: "soft", label: "Soft" },
-                        { id: "hard", label: "Hard" },
-                      ] as const
-                    ).map((sh) => (
-                      <button
-                        key={sh.id}
-                        type="button"
-                        aria-pressed={design.shadow === sh.id}
-                        onClick={() => patchDesign({ shadow: sh.id })}
-                        className={cn(
-                          "min-h-[44px] rounded-xl border-2 border-ink px-1.5 text-xs font-extrabold whitespace-nowrap cursor-pointer",
-                          design.shadow === sh.id
-                            ? "bg-accent text-accent-ink"
-                            : "bg-white text-ink"
-                        )}
-                      >
-                        {sh.label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Block shadow"
+                    tone="accent"
+                    minItemWidth={88}
+                    value={design.shadow}
+                    onChange={(sh) => patchDesign({ shadow: sh })}
+                    options={[
+                      { value: "none", label: "None" },
+                      { value: "soft", label: "Soft" },
+                      { value: "hard", label: "Hard" },
+                    ]}
+                  />
                 </div>
 
                 <div>
                   <Label>Density</Label>
-                  <Select
+                  <SegmentedControl
+                    ariaLabel="Layout density"
+                    minItemWidth={102}
                     value={design.density}
-                    onChange={(e) =>
-                      patchDesign({
-                        density: e.target.value as DesignConfig["density"],
-                      })
-                    }
-                  >
-                    <option value="compact">Compact</option>
-                    <option value="comfortable">Comfortable (Default)</option>
-                    <option value="spacious">Spacious</option>
-                  </Select>
+                    onChange={(d) => patchDesign({ density: d })}
+                    options={[
+                      { value: "compact", label: "Compact" },
+                      { value: "comfortable", label: "Comfortable" },
+                      { value: "spacious", label: "Spacious" },
+                    ]}
+                  />
                 </div>
               </div>
             </Card>
@@ -630,30 +578,17 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
               <Card compact className="space-y-5">
                 <div>
                   <Label>Header style</Label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: "floating", label: "Floating" },
-                        { id: "full", label: "Full bar" },
-                        { id: "minimal", label: "Minimal" },
-                      ] as const
-                    ).map((hs) => (
-                      <button
-                        key={hs.id}
-                        type="button"
-                        aria-pressed={design.headerStyle === hs.id}
-                        onClick={() => patchDesign({ headerStyle: hs.id })}
-                        className={cn(
-                          "min-h-[44px] rounded-[12px] border-2 border-ink px-2 text-xs font-extrabold whitespace-nowrap cursor-pointer",
-                          design.headerStyle === hs.id
-                            ? "bg-ink text-surface"
-                            : "bg-white text-ink hover:bg-surface-alt"
-                        )}
-                      >
-                        {hs.label}
-                      </button>
-                    ))}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Header style"
+                    minItemWidth={92}
+                    value={design.headerStyle}
+                    onChange={(hs) => patchDesign({ headerStyle: hs })}
+                    options={[
+                      { value: "floating", label: "Floating" },
+                      { value: "full", label: "Full bar" },
+                      { value: "minimal", label: "Minimal" },
+                    ]}
+                  />
                 </div>
 
                 {/* Visual Hero Layout Thumbnail Picker */}
@@ -788,35 +723,18 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                       <Badge tone="accent">Fills entire hero card</Badge>
                     )}
                   </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {(
-                      [
-                        { id: "image", label: "Image" },
-                        { id: "gradient", label: "Gradient" },
-                        { id: "solid", label: "Solid" },
-                      ] as const
-                    ).map((cm) => {
-                      const active =
-                        design.coverMode === cm.id ||
-                        (cm.id === "gradient" && design.coverMode === "pattern");
-                      return (
-                        <button
-                          key={cm.id}
-                          type="button"
-                          aria-pressed={active}
-                          onClick={() => patchDesign({ coverMode: cm.id })}
-                          className={cn(
-                            "min-h-[44px] rounded-[12px] border-2 border-ink px-2.5 text-xs font-extrabold whitespace-nowrap cursor-pointer",
-                            active
-                              ? "bg-accent text-accent-ink shadow-[2px_2px_0_#0A0A0A]"
-                              : "bg-white text-ink hover:bg-surface-alt"
-                          )}
-                        >
-                          {cm.label}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel="Hero background type"
+                    tone="accent"
+                    minItemWidth={88}
+                    value={design.coverMode === "pattern" ? "gradient" : design.coverMode}
+                    onChange={(cm) => patchDesign({ coverMode: cm })}
+                    options={[
+                      { value: "image", label: "Image" },
+                      { value: "gradient", label: "Gradient" },
+                      { value: "solid", label: "Solid" },
+                    ]}
+                  />
 
                   {design.coverMode === "image" && (
                     <div className="space-y-2.5">
@@ -843,24 +761,18 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                           />
                         </label>
                       </div>
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {(["top", "center", "bottom"] as const).map((f) => (
-                          <button
-                            key={f}
-                            type="button"
-                            aria-pressed={design.coverFocal === f}
-                            onClick={() => patchDesign({ coverFocal: f })}
-                            className={cn(
-                              "min-h-[44px] rounded-xl border-2 border-ink px-2 text-xs font-bold capitalize whitespace-nowrap cursor-pointer",
-                              design.coverFocal === f
-                                ? "bg-ink text-surface"
-                                : "bg-white text-ink"
-                            )}
-                          >
-                            Focal: {f}
-                          </button>
-                        ))}
-                      </div>
+                      <SegmentedControl
+                        ariaLabel="Cover focal point"
+                        minItemWidth={92}
+                        size="sm"
+                        value={design.coverFocal}
+                        onChange={(f) => patchDesign({ coverFocal: f })}
+                        options={[
+                          { value: "top", label: "Focal: Top" },
+                          { value: "center", label: "Focal: Center" },
+                          { value: "bottom", label: "Focal: Bottom" },
+                        ]}
+                      />
                     </div>
                   )}
 
@@ -1015,19 +927,18 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
 
                   <div>
                     <Label>Work grid</Label>
-                    <Select
+                    <SegmentedControl
+                      ariaLabel="Work grid layout"
+                      minItemWidth={100}
                       value={design.gridLayout}
-                      onChange={(e) =>
-                        patchDesign({
-                          gridLayout: e.target.value as DesignConfig["gridLayout"],
-                        })
-                      }
-                    >
-                      <option value="2-col">2 columns</option>
-                      <option value="3-col">3 columns</option>
-                      <option value="masonry">Masonry</option>
-                      <option value="list">List</option>
-                    </Select>
+                      onChange={(g) => patchDesign({ gridLayout: g })}
+                      options={[
+                        { value: "2-col", label: "2 columns" },
+                        { value: "3-col", label: "3 columns" },
+                        { value: "masonry", label: "Masonry" },
+                        { value: "list", label: "List" },
+                      ]}
+                    />
                   </div>
                 </div>
               </Card>
@@ -1220,38 +1131,17 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                   Sample content
                 </label>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setViewport("desktop")}
-                  aria-label="Desktop preview"
-                  aria-pressed={viewport === "desktop"}
-                  className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-ink px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
-                    viewport === "desktop"
-                      ? "bg-ink text-surface"
-                      : "bg-surface text-ink hover:bg-canvas"
-                  )}
-                >
-                  <Monitor className="h-3.5 w-3.5 shrink-0" />
-                  Desktop
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewport("mobile")}
-                  aria-label="Mobile 375px preview"
-                  aria-pressed={viewport === "mobile"}
-                  className={cn(
-                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-ink px-3 text-xs font-bold whitespace-nowrap cursor-pointer transition-colors",
-                    viewport === "mobile"
-                      ? "bg-ink text-surface"
-                      : "bg-surface text-ink hover:bg-canvas"
-                  )}
-                >
-                  <Smartphone className="h-3.5 w-3.5 shrink-0" />
-                  375px
-                </button>
-              </div>
+              <SegmentedControl
+                ariaLabel="Preview viewport"
+                layout="wrap"
+                size="sm"
+                value={viewport}
+                onChange={setViewport}
+                options={[
+                  { value: "desktop", label: "Desktop", icon: <Monitor className="h-3.5 w-3.5" /> },
+                  { value: "mobile", label: "375px", icon: <Smartphone className="h-3.5 w-3.5" /> },
+                ]}
+              />
             </div>
 
             <ScaledPreviewFrame
