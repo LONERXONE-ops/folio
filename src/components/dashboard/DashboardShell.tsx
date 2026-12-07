@@ -263,7 +263,7 @@ export function DashboardShell({
           </div>
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        <nav className="folio-no-scrollbar flex-1 overflow-y-auto overflow-x-hidden px-3 py-3 space-y-4">
           {(["core", "tools", "account"] as const).map((group) => {
             const items = navItems.filter((n) => n.group === group);
             const heading =
