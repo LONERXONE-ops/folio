@@ -31,6 +31,8 @@ yarn-error.log*
 # env files (never commit secrets)
 .env
 .env*.local
+.env.test
+.env.test.*
 
 # vercel
 .vercel

@@ -1,6 +1,4 @@
-import { requireAuth } from "@/lib/auth-guard";
-import { getDb } from "@/lib/db";
-import { countUnreadMessages } from "@/lib/services/portfolio";
+import { getCachedUnreadMessages, requireAuth } from "@/lib/auth-guard";
 import { DashboardShell } from "@/components/dashboard/DashboardShell";
 import { SetupRequiredBanner } from "@/components/dashboard/SetupRequiredBanner";
 
@@ -14,7 +12,7 @@ export default async function DashboardLayout({
     return <SetupRequiredBanner />;
   }
 
-  const unreadCount = await countUnreadMessages(getDb(), auth.profile.id);
+  const unreadCount = await getCachedUnreadMessages(auth.profile.id);
 
   return (
     <DashboardShell

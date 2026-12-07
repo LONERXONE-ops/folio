@@ -16,6 +16,12 @@ const FRAME_SRC_ALLOWLIST = [
 ].join(" ");
 
 const nextConfig: NextConfig = {
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   images: {
     remotePatterns: [
       {

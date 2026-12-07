@@ -14,6 +14,7 @@ export default async function DashboardPreviewPage() {
 
   const bundle = await getPortfolioBundleByProfileId(getDb(), auth.profile.id, {
     publishedOnly: true,
+    existingProfile: auth.profile,
   });
   if (!bundle) return null;
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireAuth } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
-import { getPortfolioBundleByProfileId } from "@/lib/services/portfolio";
+import { getProfileEditorBundle } from "@/lib/services/portfolio";
 import { ProfileEditor } from "@/components/dashboard/ProfileEditor";
 
 export const metadata: Metadata = {
@@ -21,13 +21,14 @@ export default async function DashboardProfilePage({
 }: {
   searchParams: Promise<{ tab?: string }>;
 }) {
-  const auth = await requireAuth({ requireOnboarding: true });
+  const [auth, params] = await Promise.all([
+    requireAuth({ requireOnboarding: true }),
+    searchParams,
+  ]);
   if (!auth) return null;
 
-  const bundle = await getPortfolioBundleByProfileId(getDb(), auth.profile.id);
-  if (!bundle) return null;
+  const bundle = await getProfileEditorBundle(getDb(), auth.profile);
 
-  const params = await searchParams;
   const initialTab =
     params.tab && VALID_TABS.has(params.tab)
       ? (params.tab as

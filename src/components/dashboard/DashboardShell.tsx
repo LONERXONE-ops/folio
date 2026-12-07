@@ -283,7 +283,7 @@ export function DashboardShell({
                       <li key={item.href} className="relative group">
                         <Link
                           href={item.href}
-                          prefetch
+                          prefetch={true}
                           aria-current={active ? "page" : undefined}
                           title={collapsed ? item.label : undefined}
                           className={cn(

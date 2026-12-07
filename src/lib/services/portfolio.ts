@@ -598,9 +598,9 @@ export async function setDesignConfig(
 export async function getPortfolioBundleByProfileId(
   db: Kysely<Database>,
   profileId: string,
-  options: { publishedOnly?: boolean } = {}
+  options: { publishedOnly?: boolean; existingProfile?: Profile } = {}
 ): Promise<PortfolioBundle | null> {
-  const profile = await getProfileById(db, profileId);
+  const profile = options.existingProfile ?? (await getProfileById(db, profileId));
   if (!profile) return null;
 
   let projectsQuery = db
@@ -699,6 +699,190 @@ export async function getPortfolioBundleByProfileId(
     services: servicesRows.map((sv) => ({ ...sv, created_at: toIso(sv.created_at) })),
     testimonials: testRows.map((t) => ({ ...t, created_at: toIso(t.created_at) })),
     totalViews,
+  };
+}
+
+/**
+ * Lean parallel loader for /dashboard Overview (selects only summary counts & analytics,
+ * avoiding full project_media, experience, service, testimonial, and message body reads).
+ */
+export async function getDashboardOverviewData(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<{
+  totalProjects: number;
+  publishedProjects: number;
+  skillsCount: number;
+  totalMessages: number;
+  activeTokensCount: number;
+  analytics: AnalyticsSummary;
+}> {
+  const [projectRows, skillRow, msgRow, tokenRow, analytics] = await Promise.all([
+    db
+      .selectFrom("projects")
+      .select(["id", "status"])
+      .where("profile_id", "=", profileId)
+      .execute(),
+    db
+      .selectFrom("skills")
+      .select(sql<number>`count(*)::int`.as("cnt"))
+      .where("profile_id", "=", profileId)
+      .executeTakeFirst(),
+    db
+      .selectFrom("messages")
+      .select(sql<number>`count(*)::int`.as("cnt"))
+      .where("profile_id", "=", profileId)
+      .executeTakeFirst(),
+    db
+      .selectFrom("api_tokens")
+      .select(sql<number>`count(*)::int`.as("cnt"))
+      .where("profile_id", "=", profileId)
+      .where("revoked", "=", false)
+      .executeTakeFirst(),
+    getAnalyticsSummary(db, profileId),
+  ]);
+
+  return {
+    totalProjects: projectRows.length,
+    publishedProjects: projectRows.filter((p) => p.status === "published").length,
+    skillsCount: skillRow?.cnt ?? 0,
+    totalMessages: msgRow?.cnt ?? 0,
+    activeTokensCount: tokenRow?.cnt ?? 0,
+    analytics,
+  };
+}
+
+/**
+ * Lean loader for /dashboard/projects (only projects + project_media; 2 queries instead of 8).
+ */
+export async function listProjectsWithMedia(
+  db: Kysely<Database>,
+  profileId: string
+): Promise<Project[]> {
+  const projectsRows = await db
+    .selectFrom("projects")
+    .select(PROJECT_SAFE_COLS)
+    .where("profile_id", "=", profileId)
+    .orderBy("position", "asc")
+    .orderBy("created_at", "desc")
+    .execute();
+
+  const projects = projectsRows.map(mapProject);
+  if (projects.length === 0) return projects;
+
+  const projectIds = projects.map((p) => p.id);
+  const allMedia = await db
+    .selectFrom("project_media")
+    .selectAll()
+    .where("project_id", "in", projectIds)
+    .orderBy("position", "asc")
+    .execute();
+
+  const mediaMap = new Map<string, ProjectMedia[]>();
+  for (const m of allMedia) {
+    const list = mediaMap.get(m.project_id) ?? [];
+    list.push(mapProjectMedia(m));
+    mediaMap.set(m.project_id, list);
+  }
+  for (const p of projects) {
+    p.media = mediaMap.get(p.id) ?? [];
+  }
+  return projects;
+}
+
+/**
+ * Lean parallel loader for /dashboard/profile (reuses auth.profile; skips projects/sections/media).
+ */
+export async function getProfileEditorBundle(
+  db: Kysely<Database>,
+  profile: Profile
+): Promise<PortfolioBundle> {
+  const [skillsRows, expRows, servicesRows, testRows] = await Promise.all([
+    db
+      .selectFrom("skills")
+      .selectAll()
+      .where("profile_id", "=", profile.id)
+      .orderBy("position", "asc")
+      .execute(),
+    db
+      .selectFrom("experiences")
+      .selectAll()
+      .where("profile_id", "=", profile.id)
+      .orderBy("position", "asc")
+      .execute(),
+    db
+      .selectFrom("services")
+      .selectAll()
+      .where("profile_id", "=", profile.id)
+      .orderBy("position", "asc")
+      .execute(),
+    db
+      .selectFrom("testimonials")
+      .selectAll()
+      .where("profile_id", "=", profile.id)
+      .orderBy("position", "asc")
+      .execute(),
+  ]);
+
+  return {
+    profile,
+    sections: [],
+    projects: [],
+    skills: skillsRows.map((s) => ({ ...s, created_at: toIso(s.created_at) })),
+    experiences: expRows.map((e) => ({ ...e, created_at: toIso(e.created_at) })),
+    services: servicesRows.map((sv) => ({ ...sv, created_at: toIso(sv.created_at) })),
+    testimonials: testRows.map((t) => ({ ...t, created_at: toIso(t.created_at) })),
+    totalViews: 0,
+  };
+}
+
+/**
+ * Parallel loader for /dashboard/design (reuses auth.profile and runs ensureDefaultSections
+ * in parallel with projects/skills/experiences/services/testimonials instead of sequentially).
+ */
+export async function getDesignStudioBundle(
+  db: Kysely<Database>,
+  profile: Profile
+): Promise<PortfolioBundle> {
+  const [sections, projects, skillsRows, expRows, servicesRows, testRows] =
+    await Promise.all([
+      ensureDefaultSections(db, profile.id),
+      listProjectsWithMedia(db, profile.id),
+      db
+        .selectFrom("skills")
+        .selectAll()
+        .where("profile_id", "=", profile.id)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("experiences")
+        .selectAll()
+        .where("profile_id", "=", profile.id)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("services")
+        .selectAll()
+        .where("profile_id", "=", profile.id)
+        .orderBy("position", "asc")
+        .execute(),
+      db
+        .selectFrom("testimonials")
+        .selectAll()
+        .where("profile_id", "=", profile.id)
+        .orderBy("position", "asc")
+        .execute(),
+    ]);
+
+  return {
+    profile,
+    sections,
+    projects,
+    skills: skillsRows.map((s) => ({ ...s, created_at: toIso(s.created_at) })),
+    experiences: expRows.map((e) => ({ ...e, created_at: toIso(e.created_at) })),
+    services: servicesRows.map((sv) => ({ ...sv, created_at: toIso(sv.created_at) })),
+    testimonials: testRows.map((t) => ({ ...t, created_at: toIso(t.created_at) })),
+    totalViews: 0,
   };
 }
 

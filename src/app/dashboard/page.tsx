@@ -1,13 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireAuth } from "@/lib/auth-guard";
+import { getCachedUnreadMessages, requireAuth } from "@/lib/auth-guard";
 import { getDb } from "@/lib/db";
-import {
-  getAnalyticsSummary,
-  getPortfolioBundleByProfileId,
-  listApiTokens,
-  listMessages,
-} from "@/lib/services/portfolio";
+import { getDashboardOverviewData } from "@/lib/services/portfolio";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
@@ -36,18 +31,11 @@ export default async function DashboardOverviewPage() {
   if (!auth) return null;
 
   const db = getDb();
-  const [bundle, analytics, messages, tokens] = await Promise.all([
-    getPortfolioBundleByProfileId(db, auth.profile.id),
-    getAnalyticsSummary(db, auth.profile.id),
-    listMessages(db, auth.profile.id),
-    listApiTokens(db, auth.profile.id),
+  const [overview, unreadCount] = await Promise.all([
+    getDashboardOverviewData(db, auth.profile.id),
+    getCachedUnreadMessages(auth.profile.id),
   ]);
-
-  const publishedProjects = (bundle?.projects ?? []).filter(
-    (p) => p.status === "published"
-  );
-  const unreadMessages = messages.filter((m) => !m.read);
-  const activeTokens = tokens.filter((t) => !t.revoked);
+  const { analytics } = overview;
 
   const checklist = [
     {
@@ -69,14 +57,14 @@ export default async function DashboardOverviewPage() {
     {
       id: "skills",
       label: "List at least 2 skills or tools",
-      done: (bundle?.skills.length ?? 0) >= 2,
+      done: overview.skillsCount >= 2,
       href: "/dashboard/profile?tab=skills",
       cta: "Add skills",
     },
     {
       id: "project",
       label: "Publish your first showcase project",
-      done: publishedProjects.length > 0,
+      done: overview.publishedProjects > 0,
       href: "/dashboard/projects?new=1",
       cta: "Add project",
     },
@@ -90,7 +78,7 @@ export default async function DashboardOverviewPage() {
     {
       id: "mcp",
       label: "Connect your AI assistant via MCP (optional)",
-      done: activeTokens.length > 0,
+      done: overview.activeTokensCount > 0,
       href: "/dashboard/integrations",
       cta: "Get token",
     },
@@ -104,7 +92,7 @@ export default async function DashboardOverviewPage() {
     <div className="space-y-6">
       <GuidedTour
         username={auth.profile.username ?? ""}
-        isNewUser={publishedProjects.length === 0}
+        isNewUser={overview.publishedProjects === 0}
       />
 
       <section
@@ -141,10 +129,10 @@ export default async function DashboardOverviewPage() {
             <FolderKanban className="h-4 w-4 text-ink" />
           </div>
           <p className="mt-3 font-heading text-4xl font-extrabold tabular-nums text-ink">
-            {publishedProjects.length}
+            {overview.publishedProjects}
           </p>
           <p className="mt-1 text-xs text-muted tabular-nums">
-            {(bundle?.projects.length ?? 0) - publishedProjects.length} draft(s) saved
+            {overview.totalProjects - overview.publishedProjects} draft(s) saved
           </p>
         </Card>
 
@@ -154,10 +142,10 @@ export default async function DashboardOverviewPage() {
             <Inbox className="h-4 w-4 text-ink" />
           </div>
           <p className="mt-3 font-heading text-4xl font-extrabold tabular-nums text-ink">
-            {unreadMessages.length}
+            {unreadCount}
           </p>
           <p className="mt-1 text-xs text-muted tabular-nums">
-            {messages.length} total inquiry(s)
+            {overview.totalMessages} total inquiry(s)
           </p>
         </Card>
       </section>

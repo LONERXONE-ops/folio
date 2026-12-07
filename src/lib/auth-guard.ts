@@ -3,7 +3,10 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { getDb, isDatabaseConfigured } from "@/lib/db";
-import { ensureProfileForUser } from "@/lib/services/portfolio";
+import {
+  countUnreadMessages,
+  ensureProfileForUser,
+} from "@/lib/services/portfolio";
 import type { Profile } from "@/types/folio";
 
 export interface SessionUser {
@@ -83,3 +86,13 @@ export async function requireAuth(options?: {
 export async function getApiAuth(): Promise<AuthContext | null> {
   return getCachedAuthContext();
 }
+
+/**
+ * Deduplicated per-request unread message count for DashboardLayout + Overview.
+ */
+export const getCachedUnreadMessages = cache(
+  async (profileId: string): Promise<number> => {
+    if (!isDatabaseConfigured()) return 0;
+    return countUnreadMessages(getDb(), profileId);
+  }
+);
