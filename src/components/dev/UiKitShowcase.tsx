@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { Combobox } from "@/components/ui/Combobox";
+import { ColorPicker } from "@/components/ui/ColorPicker";
+import { ActionMenu } from "@/components/ui/ActionMenu";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -22,6 +27,10 @@ export function UiKitShowcase() {
   const [tab, setTab] = useState<"look" | "layout" | "content">("look");
   const [longOpt, setLongOpt] = useState<"a" | "b" | "c">("a");
   const [vp, setVp] = useState<"desktop" | "mobile">("desktop");
+  const [selectVal, setSelectVal] = useState("contact_form");
+  const [comboVal, setComboVal] = useState("typescript");
+  const [pickedColor, setPickedColor] = useState("#FF5A36");
+  const confirm = useConfirm();
 
   return (
     <div className={dark ? "dark min-h-screen bg-canvas text-ink p-4 sm:p-8" : "min-h-screen bg-canvas text-ink p-4 sm:p-8"}>
@@ -139,6 +148,73 @@ export function UiKitShowcase() {
                 <Button variant="primary" size="sm">Save &amp; Publish Portfolio</Button>
                 <Button variant="secondary" size="sm">Preview as Visitor</Button>
                 <Badge tone="accent">WCAG 6.4:1 AA+</Badge>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>Custom Select (Radix)</Label>
+                  <CustomSelect
+                    ariaLabel="Custom select sample"
+                    value={selectVal}
+                    onValueChange={setSelectVal}
+                    options={[
+                      { value: "contact_form", label: "Scroll to contact form" },
+                      { value: "email", label: "Open direct email (mailto)" },
+                      { value: "calendar", label: "External booking calendar" },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <Label>Searchable Combobox (Radix)</Label>
+                  <Combobox
+                    ariaLabel="Searchable combobox sample"
+                    value={comboVal}
+                    onValueChange={setComboVal}
+                    options={[
+                      { value: "typescript", label: "TypeScript" },
+                      { value: "python", label: "Python" },
+                      { value: "rust", label: "Rust" },
+                      { value: "go", label: "Go" },
+                    ]}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="flex-1 min-w-[200px]">
+                  <Label>Custom Color Picker (Radix)</Label>
+                  <ColorPicker
+                    ariaLabel="Sample color picker"
+                    value={pickedColor}
+                    onChange={setPickedColor}
+                  />
+                </div>
+                <ActionMenu
+                  ariaLabel="Sample actions"
+                  trigger={
+                    <Button variant="secondary" size="sm">
+                      Actions menu
+                    </Button>
+                  }
+                  items={[
+                    { id: "dup", label: "Duplicate item", onSelect: () => {} },
+                    { id: "del", label: "Delete item", danger: true, onSelect: () => {} },
+                  ]}
+                />
+                <Button
+                  variant="danger"
+                  size="sm"
+                  onClick={() =>
+                    void confirm({
+                      title: "Delete sample item?",
+                      description: "This uses the accessible Studio Block ConfirmDialog.",
+                      confirmLabel: "Delete",
+                      tone: "danger",
+                    })
+                  }
+                >
+                  Open Confirm Dialog
+                </Button>
               </div>
             </div>
           </Card>

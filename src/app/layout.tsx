@@ -10,6 +10,7 @@ import {
 import "./globals.css";
 import { getSiteUrl } from "@/lib/utils";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { ConfirmDialogProvider } from "@/components/ui/ConfirmDialog";
 
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -85,7 +86,9 @@ export default function RootLayout({
       className={`${bricolage.variable} ${inter.variable} ${space.variable} ${serif.variable} ${mono.variable} ${classic.variable}`}
     >
       <body className="min-h-screen bg-canvas text-ink antialiased selection:bg-accent selection:text-accent-ink">
-        <ToastProvider>{children}</ToastProvider>
+        <ToastProvider>
+          <ConfirmDialogProvider>{children}</ConfirmDialogProvider>
+        </ToastProvider>
       </body>
     </html>
   );

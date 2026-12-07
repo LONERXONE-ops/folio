@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { formatRelativeTime } from "@/lib/utils";
 import type { Message } from "@/types/folio";
 import { Check, Mail, MailOpen, Reply, Trash2 } from "lucide-react";
@@ -17,6 +18,7 @@ interface InboxManagerProps {
 
 export function InboxManager({ initialMessages }: InboxManagerProps) {
   const router = useRouter();
+  const confirm = useConfirm();
   const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [filter, setFilter] = useState<"all" | "unread">("all");
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -48,7 +50,14 @@ export function InboxManager({ initialMessages }: InboxManagerProps) {
   }
 
   async function handleDelete(msg: Message) {
-    if (!window.confirm(`Delete inquiry from ${msg.sender_name}?`)) return;
+    const ok = await confirm({
+      title: "Delete inquiry?",
+      description: `Permanently delete the message from ${msg.sender_name}? This cannot be undone.`,
+      confirmLabel: "Delete",
+      cancelLabel: "Cancel",
+      tone: "danger",
+    });
+    if (!ok) return;
     setMessages((prev) => prev.filter((m) => m.id !== msg.id));
     await fetch(`/api/messages/${msg.id}`, { method: "DELETE" });
     router.refresh();

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/FormFields";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/Badge";
 import { MCP_TOOLS } from "@/lib/mcp/tool-defs";
 import { formatRelativeTime } from "@/lib/utils";
@@ -30,6 +31,7 @@ export function IntegrationsManager({
   mcpEndpoint,
   llmsTxtUrl,
 }: IntegrationsManagerProps) {
+  const confirm = useConfirm();
   const [tokens, setTokens] = useState<ApiToken[]>(initialTokens);
   const [name, setName] = useState("");
   const [creating, setCreating] = useState(false);
@@ -78,9 +80,15 @@ export function IntegrationsManager({
   }
 
   async function handleRevoke(token: ApiToken) {
-    if (!window.confirm(`Revoke "${token.name}"? Any client using it will stop working.`)) {
-      return;
-    }
+    const ok = await confirm({
+      title: `Revoke "${token.name}"?`,
+      description:
+        "Any AI assistant or MCP client using this token will lose access immediately.",
+      confirmLabel: "Revoke token",
+      cancelLabel: "Keep token",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/tokens?id=${encodeURIComponent(token.id)}`, {
       method: "DELETE",
     });

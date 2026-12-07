@@ -4,7 +4,8 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
+import { Input, Label, Textarea } from "@/components/ui/FormFields";
+import { CustomSelect } from "@/components/ui/CustomSelect";
 import { Badge } from "@/components/ui/Badge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -31,7 +32,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { cn, getContrastInk } from "@/lib/utils";
+import { getContrastInk } from "@/lib/utils";
 import { uploadCompressedImage } from "@/lib/client-upload";
 import { getCloudinaryUrl } from "@/lib/media-url";
 
@@ -476,16 +477,18 @@ export function ProfileEditor({
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
                   <Label htmlFor="p-availability">Availability badge</Label>
-                  <Select
+                  <CustomSelect
                     id="p-availability"
+                    ariaLabel="Availability badge"
                     value={availability}
-                    onChange={(e) =>
-                      setAvailability(e.target.value as AvailabilityStatus)
+                    onValueChange={(val) =>
+                      setAvailability(val as AvailabilityStatus)
                     }
-                  >
-                    <option value="open">Open to work</option>
-                    <option value="busy">Busy / Booked</option>
-                  </Select>
+                    options={[
+                      { value: "open", label: "Open to work" },
+                      { value: "busy", label: "Busy / Booked" },
+                    ]}
+                  />
                 </div>
                 <div>
                   <Label htmlFor="p-contact-email">Public contact email</Label>
@@ -745,16 +748,18 @@ export function ProfileEditor({
               </div>
               <div>
                 <Label htmlFor="sk-level">Proficiency level</Label>
-                <Select
+                <CustomSelect
                   id="sk-level"
+                  ariaLabel="Proficiency level"
                   value={newSkillLevel}
-                  onChange={(e) => setNewSkillLevel(e.target.value as SkillLevel)}
-                >
-                  <option value="expert">Expert</option>
-                  <option value="proficient">Proficient</option>
-                  <option value="intermediate">Intermediate</option>
-                  <option value="beginner">Beginner</option>
-                </Select>
+                  onValueChange={(val) => setNewSkillLevel(val as SkillLevel)}
+                  options={[
+                    { value: "expert", label: "Expert" },
+                    { value: "proficient", label: "Proficient" },
+                    { value: "intermediate", label: "Intermediate" },
+                    { value: "beginner", label: "Beginner" },
+                  ]}
+                />
               </div>
               <div>
                 <Label htmlFor="sk-cat">Category</Label>

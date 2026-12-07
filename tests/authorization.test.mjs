@@ -280,6 +280,28 @@ test("Design controls & MCP get_design/set_design enforce strict Zod validation 
   assert.match(mcpDefsSrc, /additionalProperties: false/);
 });
 
+test("No native <select>, <datalist>, type=color, or window.alert/confirm/prompt remain in src/", () => {
+  const srcDir = path.resolve(process.cwd(), "src");
+  const walk = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      return entry.isDirectory() ? walk(full) : [full];
+    });
+  const violations = [];
+  for (const file of walk(srcDir)) {
+    if (!/\.(ts|tsx)$/.test(file)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const rel = path.relative(process.cwd(), file);
+    if (/<select[\s>]/i.test(text)) violations.push(`${rel}: contains native <select>`);
+    if (/<datalist[\s>]/i.test(text)) violations.push(`${rel}: contains native <datalist>`);
+    if (/type=["']color["']/i.test(text)) violations.push(`${rel}: contains native type="color"`);
+    if (/window\.(alert|confirm|prompt)\s*\(/.test(text)) {
+      violations.push(`${rel}: contains native window.alert/confirm/prompt`);
+    }
+  }
+  assert.deepEqual(violations, [], `Found forbidden native UI controls:\n${violations.join("\n")}`);
+});
+
 test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABASE_URL is configured)", async (t) => {
   const url = process.env.DATABASE_URL?.trim();
   if (!url || url.includes("ep-example-pooler")) {

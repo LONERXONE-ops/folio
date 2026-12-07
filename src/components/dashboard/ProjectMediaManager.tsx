@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
+import { Input, Label, Textarea } from "@/components/ui/FormFields";
+import { Combobox } from "@/components/ui/Combobox";
 import { useToast } from "@/components/ui/ToastProvider";
 import { STUDIO_THEME } from "@/lib/constants";
 import { getContrastInk } from "@/lib/utils";
@@ -684,23 +685,26 @@ export function ProjectMediaManager({
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <Label htmlFor="code-lang">Language</Label>
-                <Select
+                <Combobox
                   id="code-lang"
+                  ariaLabel="Code snippet language"
+                  searchPlaceholder="Search language..."
                   value={codeLang}
-                  onChange={(e) => setCodeLang(e.target.value)}
-                >
-                  <option value="typescript">TypeScript</option>
-                  <option value="tsx">TSX / React</option>
-                  <option value="javascript">JavaScript</option>
-                  <option value="python">Python</option>
-                  <option value="css">CSS</option>
-                  <option value="html">HTML</option>
-                  <option value="sql">SQL</option>
-                  <option value="rust">Rust</option>
-                  <option value="go">Go</option>
-                  <option value="bash">Bash</option>
-                  <option value="json">JSON</option>
-                </Select>
+                  onValueChange={setCodeLang}
+                  options={[
+                    { value: "typescript", label: "TypeScript", keywords: "ts" },
+                    { value: "tsx", label: "TSX / React", keywords: "jsx react" },
+                    { value: "javascript", label: "JavaScript", keywords: "js node" },
+                    { value: "python", label: "Python", keywords: "py" },
+                    { value: "css", label: "CSS", keywords: "styles tailwind" },
+                    { value: "html", label: "HTML", keywords: "markup" },
+                    { value: "sql", label: "SQL", keywords: "postgres" },
+                    { value: "rust", label: "Rust", keywords: "rs" },
+                    { value: "go", label: "Go", keywords: "golang" },
+                    { value: "bash", label: "Bash", keywords: "shell sh" },
+                    { value: "json", label: "JSON", keywords: "config" },
+                  ]}
+                />
               </div>
               <div>
                 <Label htmlFor="code-file">Filename</Label>

@@ -6,7 +6,9 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { Input, Label, Select } from "@/components/ui/FormFields";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { ColorPicker } from "@/components/ui/ColorPicker";
+import { Input, Label } from "@/components/ui/FormFields";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
@@ -451,22 +453,11 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                     );
                   })}
                 </div>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    aria-label="Custom accent color picker"
-                    value={accentCheck.accent}
-                    onChange={(e) => patchDesign({ accent: e.target.value })}
-                    className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-white p-1"
-                  />
-                  <Input
-                    value={design.accent}
-                    onChange={(e) => patchDesign({ accent: e.target.value })}
-                    placeholder="#FF5A36"
-                    maxLength={7}
-                    className="font-mono"
-                  />
-                </div>
+                <ColorPicker
+                  ariaLabel="Custom accent color"
+                  value={design.accent}
+                  onChange={(hex) => patchDesign({ accent: hex })}
+                />
               </div>
 
               {/* 5 Curated Font Pairings */}
@@ -827,23 +818,12 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                     });
                     return (
                       <div className="space-y-2.5">
-                        <div className="flex items-center gap-2">
-                          <input
-                            type="color"
-                            aria-label="Cover solid color"
+                        <div className="flex flex-wrap items-center gap-2">
+                          <ColorPicker
+                            ariaLabel="Hero solid background color"
                             value={design.coverColor}
-                            onChange={(e) =>
-                              patchDesign({ coverColor: e.target.value })
-                            }
-                            className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-white p-1"
-                          />
-                          <Input
-                            value={design.coverColor}
-                            onChange={(e) =>
-                              patchDesign({ coverColor: e.target.value })
-                            }
-                            maxLength={7}
-                            className="font-mono"
+                            onChange={(hex) => patchDesign({ coverColor: hex })}
+                            className="flex-1 min-w-0"
                           />
                           <Badge
                             tone={bgCheck.passesAA ? "success" : "accent"}
@@ -1031,19 +1011,17 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
 
               <div>
                 <Label htmlFor="cta-target">Primary CTA action</Label>
-                <Select
+                <CustomSelect
                   id="cta-target"
+                  ariaLabel="Primary CTA action"
                   value={design.ctaTarget}
-                  onChange={(e) =>
-                    patchDesign({
-                      ctaTarget: e.target.value as DesignConfig["ctaTarget"],
-                    })
-                  }
-                >
-                  <option value="contact_form">Scroll to contact form</option>
-                  <option value="email">Open direct email (mailto)</option>
-                  <option value="calendar">External booking / calendar link</option>
-                </Select>
+                  onValueChange={(val) => patchDesign({ ctaTarget: val })}
+                  options={[
+                    { value: "contact_form", label: "Scroll to contact form" },
+                    { value: "email", label: "Open direct email (mailto)" },
+                    { value: "calendar", label: "External booking / calendar link" },
+                  ]}
+                />
               </div>
 
               {design.ctaTarget === "calendar" && (

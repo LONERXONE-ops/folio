@@ -4,7 +4,9 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
-import { Input, Label, Select, Textarea } from "@/components/ui/FormFields";
+import { Input, Label, Textarea } from "@/components/ui/FormFields";
+import { CustomSelect } from "@/components/ui/CustomSelect";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useToast } from "@/components/ui/ToastProvider";
@@ -130,6 +132,7 @@ export function ProjectsManager({
 }: ProjectsManagerProps) {
   const router = useRouter();
   const toast = useToast();
+  const confirm = useConfirm();
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [editor, setEditor] = useState<EditorState | null>(() =>
     startNew ? emptyEditor() : null
@@ -154,12 +157,17 @@ export function ProjectsManager({
     setEditorBaseline(JSON.stringify(next));
   }
 
-  function closeEditor() {
-    if (
-      isEditorDirty &&
-      !window.confirm("You have unsaved project changes. Discard them?")
-    ) {
-      return;
+  async function closeEditor() {
+    if (isEditorDirty) {
+      const ok = await confirm({
+        title: "Discard unsaved project changes?",
+        description:
+          "Your edits to this project have not been saved yet. Discard them and return to the list?",
+        confirmLabel: "Discard changes",
+        cancelLabel: "Keep editing",
+        tone: "danger",
+      });
+      if (!ok) return;
     }
     setEditor(null);
     setEditorBaseline("");
@@ -259,7 +267,15 @@ export function ProjectsManager({
   }
 
   async function handleDelete(p: Project) {
-    if (!window.confirm(`Delete "${p.title}" permanently?`)) return;
+    const ok = await confirm({
+      title: `Delete "${p.title}"?`,
+      description:
+        "This permanently removes the project and its attached media. This cannot be undone.",
+      confirmLabel: "Delete project",
+      cancelLabel: "Cancel",
+      tone: "danger",
+    });
+    if (!ok) return;
     const res = await fetch(`/api/projects/${p.id}`, { method: "DELETE" });
     if (!res.ok) return flash("err", "Could not delete project.");
     setProjects((prev) => prev.filter((item) => item.id !== p.id));
@@ -553,33 +569,37 @@ export function ProjectsManager({
             <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <Label htmlFor="pr-status">Status</Label>
-                <Select
+                <CustomSelect
                   id="pr-status"
+                  ariaLabel="Project status"
                   value={editor.status}
-                  onChange={(e) =>
-                    setEditor({ ...editor, status: e.target.value as ProjectStatus })
+                  onValueChange={(val) =>
+                    setEditor({ ...editor, status: val as ProjectStatus })
                   }
-                >
-                  <option value="published">Published</option>
-                  <option value="draft">Draft</option>
-                </Select>
+                  options={[
+                    { value: "published", label: "Published" },
+                    { value: "draft", label: "Draft" },
+                  ]}
+                />
               </div>
               <div>
                 <Label htmlFor="pr-vis">Visibility</Label>
-                <Select
+                <CustomSelect
                   id="pr-vis"
+                  ariaLabel="Project visibility"
                   value={editor.visibility}
-                  onChange={(e) =>
+                  onValueChange={(val) =>
                     setEditor({
                       ...editor,
-                      visibility: e.target.value as ProjectVisibility,
+                      visibility: val as ProjectVisibility,
                     })
                   }
-                >
-                  <option value="public">Public (listed on portfolio)</option>
-                  <option value="unlisted">Unlisted (direct link only)</option>
-                  <option value="password">Password protected (NDA)</option>
-                </Select>
+                  options={[
+                    { value: "public", label: "Public (listed on portfolio)" },
+                    { value: "unlisted", label: "Unlisted (direct link only)" },
+                    { value: "password", label: "Password protected (NDA)" },
+                  ]}
+                />
               </div>
               <div>
                 <Label htmlFor="pr-ext">Live link (optional)</Label>
