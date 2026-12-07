@@ -1,4 +1,9 @@
 import { getCloudinaryUrl } from "@/lib/media-url";
+import {
+  buildHeroGradientCss,
+  getHeroBackgroundReadability,
+  type HeroGradientId,
+} from "@/lib/design-config";
 import type {
   Experience,
   HeroVariant,
@@ -42,7 +47,8 @@ export interface HeroCardProps {
   variant?: HeroVariant;
   coverUrl?: string | null;
   coverFocal?: string;
-  coverMode?: "image" | "pattern" | "solid";
+  coverMode?: "image" | "gradient" | "solid" | "pattern";
+  coverGradient?: HeroGradientId;
   coverColor?: string | null;
   palette: CardPalette;
   accent: string;
@@ -109,6 +115,7 @@ export function HeroCard({
   coverUrl,
   coverFocal = "center",
   coverMode = "image",
+  coverGradient = "accent-mesh",
   coverColor = null,
   palette,
   accent,
@@ -134,7 +141,7 @@ export function HeroCard({
     null;
 
   const stats: Array<{
-    icon: React.ComponentType<{ className?: string }>;
+    icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
     value: string;
     label: string;
   }> = [];
@@ -213,24 +220,46 @@ export function HeroCard({
     </div>
   );
 
+  const readability = getHeroBackgroundReadability({
+    coverMode,
+    coverGradient,
+    coverColor,
+    accent,
+    hasCoverImage: Boolean(resolvedCover),
+  });
+  const fbLight = isFullBleed && readability.isLightSurface;
+
   const generatedPatternStyle: React.CSSProperties =
     coverMode === "solid" && coverColor
       ? { backgroundColor: coverColor }
-      : {
-          backgroundColor: isFullBleed ? "#141412" : palette.surfaceAlt,
-          backgroundImage: isFullBleed
-            ? `radial-gradient(${accent}66 1.5px, transparent 1.5px), linear-gradient(135deg, #101010 0%, #1F1F1C 58%, #2B2420 100%)`
-            : `radial-gradient(${palette.border}24 1.25px, transparent 1.25px)`,
-          backgroundSize: isFullBleed ? "22px 22px, 100% 100%" : "18px 18px",
-        };
+      : coverMode === "gradient"
+        ? {
+            backgroundColor: readability.isLightSurface ? "#F5F5F2" : "#141412",
+            backgroundImage: buildHeroGradientCss(coverGradient, accent),
+          }
+        : {
+            backgroundColor: isFullBleed ? "#141412" : palette.surfaceAlt,
+            backgroundImage: isFullBleed
+              ? buildHeroGradientCss("accent-mesh", accent)
+              : `radial-gradient(${palette.border}24 1.25px, transparent 1.25px)`,
+            backgroundSize: isFullBleed ? "100% 100%" : "18px 18px",
+          };
 
   const cardDotOverlay: React.CSSProperties = {
     backgroundImage: `radial-gradient(${palette.border}14 1px, transparent 1px)`,
     backgroundSize: "20px 20px",
   };
 
-  // ── VARIANT: Full-bleed cover (bright vivid artwork up top, crisp bottom scrim for AAA text)
+  // ── VARIANT: Full-bleed background (entire HeroCard filled by image/gradient/solid; auto light/dark text)
   if (isFullBleed) {
+    const scrimBackground = resolvedCover
+      ? "linear-gradient(180deg, rgba(10,10,10,0.06) 0%, rgba(10,10,10,0.22) 34%, rgba(10,10,10,0.80) 66%, rgba(10,10,10,0.94) 100%)"
+      : readability.needsScrim
+        ? fbLight
+          ? "linear-gradient(180deg, rgba(245,245,242,0.08) 0%, rgba(245,245,242,0.72) 100%)"
+          : "linear-gradient(180deg, rgba(10,10,10,0.04) 0%, rgba(10,10,10,0.52) 100%)"
+        : "none";
+
     return (
       <div
         className="relative overflow-hidden"
@@ -238,7 +267,7 @@ export function HeroCard({
           border: `2px solid ${palette.border}`,
           borderRadius: "var(--folio-card-radius, 24px)",
           boxShadow: `var(--folio-card-shadow, 6px 6px 0) ${palette.border}`,
-          color: "#F5F5F2",
+          color: readability.textColor,
           ...generatedPatternStyle,
         }}
       >
@@ -255,22 +284,20 @@ export function HeroCard({
           />
         )}
 
-        {/* Light top so artwork shines vividly; strong dark scrim ONLY behind bottom text */}
-        <div
-          aria-hidden="true"
-          className="absolute inset-0"
-          style={{
-            background: resolvedCover
-              ? "linear-gradient(180deg, rgba(10,10,10,0.06) 0%, rgba(10,10,10,0.20) 32%, rgba(10,10,10,0.82) 62%, rgba(10,10,10,0.96) 100%)"
-              : "linear-gradient(180deg, rgba(10,10,10,0.12) 0%, rgba(10,10,10,0.86) 100%)",
-          }}
-        />
+        {/* Protective gradient scrim ONLY where needed for WCAG AA readability */}
+        {scrimBackground !== "none" && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-0"
+            style={{ background: scrimBackground }}
+          />
+        )}
 
         <div
           className={
             compact
-              ? "relative z-10 p-5 pt-24 space-y-5"
-              : "relative z-10 p-6 pt-32 sm:p-10 sm:pt-44 space-y-6"
+              ? "relative z-10 p-5 pt-20 space-y-5"
+              : "relative z-10 p-5 pt-24 sm:p-10 sm:pt-36 space-y-6"
           }
         >
           {/* Sticker avatar + availability + location */}
@@ -279,13 +306,17 @@ export function HeroCard({
               {avatarNode}
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full border-2 border-white/85 bg-black/75 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap text-white"
+                  className={
+                    fbLight
+                      ? "inline-flex items-center gap-1.5 rounded-full border-2 border-ink bg-white/90 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap text-ink"
+                      : "inline-flex items-center gap-1.5 rounded-full border-2 border-white/85 bg-black/75 backdrop-blur-md px-3.5 py-1.5 text-xs font-extrabold whitespace-nowrap text-white"
+                  }
                   style={{ boxShadow: "3px 3px 0 #0A0A0A" }}
                 >
                   {profile.availability === "open" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-300" />
+                    <CheckCircle2 className={fbLight ? "h-3.5 w-3.5 shrink-0 text-emerald-700" : "h-3.5 w-3.5 shrink-0 text-emerald-300"} />
                   ) : (
-                    <Clock className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+                    <Clock className={fbLight ? "h-3.5 w-3.5 shrink-0 text-amber-700" : "h-3.5 w-3.5 shrink-0 text-amber-300"} />
                   )}
                   {profile.availability === "open"
                     ? "Open to work"
@@ -293,8 +324,14 @@ export function HeroCard({
                 </span>
 
                 {profile.location.trim() && (
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-black/65 backdrop-blur-md px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white/95">
-                    <MapPin className="h-3.5 w-3.5 shrink-0 text-accent" />
+                  <span
+                    className={
+                      fbLight
+                        ? "inline-flex items-center gap-1.5 rounded-full border border-ink/25 bg-white/80 backdrop-blur-md px-3 py-1.5 text-xs font-bold whitespace-nowrap text-ink"
+                        : "inline-flex items-center gap-1.5 rounded-full border border-white/35 bg-black/65 backdrop-blur-md px-3 py-1.5 text-xs font-bold whitespace-nowrap text-white/95"
+                    }
+                  >
+                    <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
                     {formatShortLocation(profile.location)}
                   </span>
                 )}
@@ -306,7 +343,11 @@ export function HeroCard({
                 href={profile.cv_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-white/75 bg-black/70 backdrop-blur-md px-4 text-xs font-extrabold whitespace-nowrap text-white hover:bg-black/85 transition-colors"
+                className={
+                  fbLight
+                    ? "folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-ink bg-white/90 backdrop-blur-md px-4 text-xs font-extrabold whitespace-nowrap text-ink hover:bg-white transition-colors"
+                    : "folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-white/75 bg-black/70 backdrop-blur-md px-4 text-xs font-extrabold whitespace-nowrap text-white hover:bg-black/85 transition-colors"
+                }
               >
                 <Download className="h-3.5 w-3.5 shrink-0" />
                 Download CV
@@ -319,10 +360,10 @@ export function HeroCard({
             <h1
               className={
                 compact
-                  ? "text-2xl font-extrabold leading-[1.12] tracking-tight text-white"
-                  : "text-[clamp(2rem,1.4rem+2.6vw,3.5rem)] font-extrabold leading-[1.08] tracking-tight text-white"
+                  ? "text-xl sm:text-2xl font-extrabold leading-[1.12] tracking-tight"
+                  : "text-[clamp(1.65rem,1.1rem+2.5vw,3.35rem)] font-extrabold leading-[1.08] tracking-tight"
               }
-              style={headingFontStyle}
+              style={{ ...headingFontStyle, color: readability.textColor }}
             >
               {profile.display_name}
             </h1>
@@ -330,9 +371,10 @@ export function HeroCard({
               <p
                 className={
                   compact
-                    ? "mt-2 text-sm leading-relaxed text-white/90"
-                    : "mt-3 max-w-[60ch] text-base sm:text-xl leading-relaxed text-white/90"
+                    ? "mt-2 text-sm leading-relaxed"
+                    : "mt-3 max-w-[60ch] text-base sm:text-xl leading-relaxed"
                 }
+                style={{ color: readability.mutedColor }}
               >
                 {profile.headline}
               </p>
@@ -341,23 +383,37 @@ export function HeroCard({
 
           {/* Real Stat Block Tiles */}
           {stats.length > 0 && (
-            <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <dl
+              className={
+                compact
+                  ? "grid grid-cols-2 gap-2.5"
+                  : "grid grid-cols-2 sm:grid-cols-4 gap-3"
+              }
+            >
               {stats.slice(0, 4).map((st) => {
                 const Icon = st.icon;
                 return (
                   <div
                     key={st.label}
-                    className="min-w-0 rounded-2xl border-2 border-white/25 bg-black/55 backdrop-blur-md px-4 py-3"
+                    className={
+                      fbLight
+                        ? "min-w-0 rounded-2xl border-2 border-ink/25 bg-white/80 backdrop-blur-md px-3.5 py-3"
+                        : "min-w-0 rounded-2xl border-2 border-white/25 bg-black/50 backdrop-blur-md px-3.5 py-3"
+                    }
                   >
-                    <dt className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-white/75">
-                      <Icon className="h-3.5 w-3.5 shrink-0 text-accent" />
+                    <dt
+                      className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider"
+                      style={{ color: readability.mutedColor }}
+                    >
+                      <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
                       <span title={st.label} className="truncate">
                         {st.label}
                       </span>
                     </dt>
                     <dd
                       title={st.value}
-                      className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums text-white"
+                      className="mt-1 truncate font-heading text-lg sm:text-xl font-extrabold tabular-nums"
+                      style={{ color: readability.textColor }}
                     >
                       {st.value}
                     </dd>
@@ -373,7 +429,11 @@ export function HeroCard({
               {topSkills.map((sk) => (
                 <span
                   key={sk.id}
-                  className="inline-flex items-center rounded-full border border-white/30 bg-white/12 px-3 py-1 text-xs font-bold whitespace-nowrap text-white"
+                  className={
+                    fbLight
+                      ? "inline-flex items-center rounded-full border-2 border-ink/30 bg-white/80 px-3 py-1 text-xs font-bold whitespace-nowrap text-ink"
+                      : "inline-flex items-center rounded-full border border-white/35 bg-white/15 backdrop-blur-sm px-3 py-1 text-xs font-bold whitespace-nowrap text-white"
+                  }
                 >
                   {sk.name}
                 </span>
@@ -392,7 +452,11 @@ export function HeroCard({
                     href={link.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-white/35 bg-black/55 backdrop-blur-md px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
+                    className={
+                      fbLight
+                        ? "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-ink bg-white/90 backdrop-blur-md px-3.5 py-2 text-xs font-bold whitespace-nowrap text-ink hover:bg-white transition-colors"
+                        : "inline-flex min-h-[44px] items-center gap-1.5 rounded-full border-2 border-white/35 bg-black/55 backdrop-blur-md px-3.5 py-2 text-xs font-bold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
+                    }
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
                     <span>{link.label}</span>
@@ -403,7 +467,7 @@ export function HeroCard({
             </div>
           )}
 
-          {/* Max 2 CTAs: Primary Pill + Optional "View work" */}
+          {/* Max 2 CTAs: Crisp white pill CTA with circular arrow (matches reference!) */}
           <div className="flex flex-wrap items-center gap-3 pt-1">
             <a
               href={contactHref}
@@ -413,11 +477,18 @@ export function HeroCard({
                   ? "noopener noreferrer"
                   : undefined
               }
-              className="folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[220px] items-center justify-between gap-4 rounded-full border-2 border-ink bg-surface p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap text-ink shadow-[4px_4px_0_#0A0A0A]"
+              className={
+                fbLight
+                  ? "folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[220px] items-center justify-between gap-4 rounded-full border-2 border-ink bg-ink p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap text-surface shadow-[4px_4px_0_#0A0A0A]"
+                  : "folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[220px] items-center justify-between gap-4 rounded-full border-2 border-ink bg-[#F5F5F2] p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap text-[#0A0A0A] shadow-[4px_4px_0_#0A0A0A]"
+              }
             >
               <span
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
-                style={{ backgroundColor: accent, color: accentInk }}
+                style={{
+                  backgroundColor: fbLight ? accent : "#0A0A0A",
+                  color: fbLight ? accentInk : "#F5F5F2",
+                }}
               >
                 <ArrowRight className="h-4 w-4" />
               </span>
@@ -427,7 +498,11 @@ export function HeroCard({
             {projectsCount > 0 && !compact && (
               <a
                 href="#work"
-                className="folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 border-white/60 bg-black/60 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
+                className={
+                  fbLight
+                    ? "folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 border-ink bg-white/90 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-white transition-colors"
+                    : "folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 border-white/60 bg-black/60 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
+                }
               >
                 View work
                 <ArrowUpRight className="h-4 w-4 shrink-0" />

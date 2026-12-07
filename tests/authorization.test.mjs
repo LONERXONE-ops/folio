@@ -249,6 +249,8 @@ test("Design controls & MCP get_design/set_design enforce strict Zod validation 
   assert.match(designSrc, /designConfigPatchSchema = designConfigSchema\.partial\(\)\.strict\(\)/);
   assert.match(designSrc, /ensureAccessibleAccent/);
   assert.match(designSrc, /blackRatio >= 4\.5 \|\| whiteRatio >= 4\.5/);
+  assert.match(designSrc, /HERO_GRADIENT_PRESETS/);
+  assert.match(designSrc, /getHeroBackgroundReadability/);
 
   const serviceSrc = fs.readFileSync(
     path.resolve(process.cwd(), "src/lib/services/portfolio.ts"),

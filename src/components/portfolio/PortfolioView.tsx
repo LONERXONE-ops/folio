@@ -354,6 +354,7 @@ export function PortfolioView({
                   coverUrl={design.coverUrl ?? null}
                   coverFocal={design.coverFocal}
                   coverMode={design.coverMode}
+                  coverGradient={design.coverGradient}
                   coverColor={design.coverColor}
                   palette={palette}
                   accent={accent}

@@ -13,9 +13,12 @@ import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { uploadCompressedImage } from "@/lib/client-upload";
 import { DEFAULT_SECTIONS, FONT_PAIRINGS } from "@/lib/constants";
 import {
+  buildHeroGradientCss,
   CURATED_ACCENTS,
   DEFAULT_DESIGN_CONFIG,
   ensureAccessibleAccent,
+  getHeroBackgroundReadability,
+  HERO_GRADIENT_PRESETS,
   resolveDesignConfig,
   type DesignConfig,
 } from "@/lib/design-config";
@@ -28,6 +31,7 @@ import type {
 } from "@/types/folio";
 import { cn } from "@/lib/utils";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   Check,
@@ -652,55 +656,166 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                   </div>
                 </div>
 
+                {/* Visual Hero Layout Thumbnail Picker */}
                 <div>
                   <Label>Hero layout</Label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-2 gap-2.5">
                     {(
                       [
-                        { id: "light", label: "Light card" },
-                        { id: "full-bleed", label: "Full-bleed" },
-                        { id: "split", label: "Split" },
-                        { id: "text-only", label: "Text only" },
+                        {
+                          id: "light",
+                          label: "Light card",
+                          desc: "Top banner + surface body",
+                        },
+                        {
+                          id: "full-bleed",
+                          label: "Full-bleed",
+                          desc: "Background fills entire card",
+                        },
+                        {
+                          id: "split",
+                          label: "Split",
+                          desc: "Two-column text & artwork",
+                        },
+                        {
+                          id: "text-only",
+                          label: "Text only",
+                          desc: "Clean typographic block",
+                        },
                       ] as const
-                    ).map((hv) => (
-                      <button
-                        key={hv.id}
-                        type="button"
-                        aria-pressed={design.heroVariant === hv.id}
-                        onClick={() => patchDesign({ heroVariant: hv.id })}
-                        className={cn(
-                          "min-h-[44px] rounded-[12px] border-2 border-ink px-3 text-xs font-extrabold whitespace-nowrap cursor-pointer",
-                          design.heroVariant === hv.id
-                            ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
-                            : "bg-white text-ink hover:bg-surface-alt"
-                        )}
-                      >
-                        {hv.label}
-                      </button>
-                    ))}
+                    ).map((hv) => {
+                      const active = design.heroVariant === hv.id;
+                      const previewBg =
+                        design.coverMode === "solid"
+                          ? { backgroundColor: design.coverColor }
+                          : {
+                              backgroundImage: buildHeroGradientCss(
+                                design.coverGradient,
+                                accentCheck.accent
+                              ),
+                            };
+                      return (
+                        <button
+                          key={hv.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => patchDesign({ heroVariant: hv.id })}
+                          className={cn(
+                            "flex flex-col items-stretch rounded-[14px] border-2 border-ink p-2.5 text-left cursor-pointer transition-all",
+                            active
+                              ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                              : "bg-white text-ink hover:bg-surface-alt"
+                          )}
+                        >
+                          {/* Mini visual thumbnail */}
+                          <div
+                            aria-hidden="true"
+                            className="mb-2 h-14 w-full overflow-hidden rounded-[9px] border-2 border-ink bg-surface relative"
+                          >
+                            {hv.id === "light" && (
+                              <div className="flex h-full flex-col">
+                                <div className="h-6 w-full border-b border-ink/40" style={previewBg} />
+                                <div className="relative flex-1 bg-surface p-1.5">
+                                  <div
+                                    className="-mt-3.5 h-4 w-4 rounded-md border border-ink"
+                                    style={{ backgroundColor: accentCheck.accent }}
+                                  />
+                                  <div className="mt-1 h-1.5 w-12 rounded-full bg-ink/75" />
+                                </div>
+                              </div>
+                            )}
+                            {hv.id === "full-bleed" && (
+                              <div
+                                className="relative flex h-full flex-col justify-between p-1.5"
+                                style={previewBg}
+                              >
+                                <div className="h-3.5 w-3.5 rounded-md border border-white/80 bg-white/25" />
+                                <div className="space-y-1">
+                                  <div className="h-1.5 w-14 rounded-full bg-white/95" />
+                                  <div className="h-2.5 w-10 rounded-full border border-ink bg-[#F5F5F2]" />
+                                </div>
+                              </div>
+                            )}
+                            {hv.id === "split" && (
+                              <div className="grid h-full grid-cols-12 bg-surface">
+                                <div className="col-span-7 flex flex-col justify-center gap-1 p-1.5">
+                                  <div className="h-1.5 w-10 rounded-full bg-ink/80" />
+                                  <div className="h-1 w-8 rounded-full bg-ink/35" />
+                                  <div
+                                    className="mt-0.5 h-2 w-8 rounded-full border border-ink"
+                                    style={{ backgroundColor: accentCheck.accent }}
+                                  />
+                                </div>
+                                <div
+                                  className="col-span-5 h-full border-l border-ink/40"
+                                  style={previewBg}
+                                />
+                              </div>
+                            )}
+                            {hv.id === "text-only" && (
+                              <div className="flex h-full flex-col justify-center gap-1 bg-surface p-2">
+                                <div className="h-2 w-14 rounded-full bg-ink/85" />
+                                <div className="h-1.5 w-20 rounded-full bg-ink/35" />
+                                <div
+                                  className="mt-1 h-2.5 w-10 rounded-full border border-ink"
+                                  style={{ backgroundColor: accentCheck.accent }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                          <span className="text-xs font-extrabold leading-tight">
+                            {hv.label}
+                          </span>
+                          <span
+                            className={cn(
+                              "mt-0.5 text-[11px] leading-snug",
+                              active ? "text-surface/80" : "text-muted"
+                            )}
+                          >
+                            {hv.desc}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                {/* Cover Mode, Focal Point, Image Upload or Solid Color */}
+                {/* Hero Background Control: Image / Gradient / Solid + WCAG AA Guard */}
                 <div className="space-y-3">
-                  <Label>Hero cover</Label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Label className="mb-0">Hero background</Label>
+                    {design.heroVariant === "full-bleed" && (
+                      <Badge tone="accent">Fills entire hero card</Badge>
+                    )}
+                  </div>
                   <div className="grid grid-cols-3 gap-2">
-                    {(["image", "pattern", "solid"] as const).map((cm) => (
-                      <button
-                        key={cm}
-                        type="button"
-                        aria-pressed={design.coverMode === cm}
-                        onClick={() => patchDesign({ coverMode: cm })}
-                        className={cn(
-                          "min-h-[44px] rounded-[12px] border-2 border-ink px-2 text-xs font-extrabold capitalize whitespace-nowrap cursor-pointer",
-                          design.coverMode === cm
-                            ? "bg-accent text-accent-ink"
-                            : "bg-white text-ink"
-                        )}
-                      >
-                        {cm}
-                      </button>
-                    ))}
+                    {(
+                      [
+                        { id: "image", label: "Image" },
+                        { id: "gradient", label: "Gradient" },
+                        { id: "solid", label: "Solid" },
+                      ] as const
+                    ).map((cm) => {
+                      const active =
+                        design.coverMode === cm.id ||
+                        (cm.id === "gradient" && design.coverMode === "pattern");
+                      return (
+                        <button
+                          key={cm.id}
+                          type="button"
+                          aria-pressed={active}
+                          onClick={() => patchDesign({ coverMode: cm.id })}
+                          className={cn(
+                            "min-h-[44px] rounded-[12px] border-2 border-ink px-2.5 text-xs font-extrabold whitespace-nowrap cursor-pointer",
+                            active
+                              ? "bg-accent text-accent-ink shadow-[2px_2px_0_#0A0A0A]"
+                              : "bg-white text-ink hover:bg-surface-alt"
+                          )}
+                        >
+                          {cm.label}
+                        </button>
+                      );
+                    })}
                   </div>
 
                   {design.coverMode === "image" && (
@@ -749,46 +864,155 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                     </div>
                   )}
 
-                  {design.coverMode === "solid" && (
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="color"
-                        aria-label="Cover solid color"
-                        value={design.coverColor}
-                        onChange={(e) =>
-                          patchDesign({ coverColor: e.target.value })
-                        }
-                        className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-white p-1"
-                      />
-                      <Input
-                        value={design.coverColor}
-                        onChange={(e) =>
-                          patchDesign({ coverColor: e.target.value })
-                        }
-                        maxLength={7}
-                        className="font-mono"
-                      />
+                  {(design.coverMode === "gradient" || design.coverMode === "pattern") && (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted">
+                        Accent mesh adapts live to your accent color, or choose from 8 curated presets.
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {HERO_GRADIENT_PRESETS.map((preset) => {
+                          const selected = design.coverGradient === preset.id;
+                          return (
+                            <button
+                              key={preset.id}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() =>
+                                patchDesign({
+                                  coverMode: "gradient",
+                                  coverGradient: preset.id,
+                                })
+                              }
+                              className={cn(
+                                "flex flex-col items-stretch rounded-[12px] border-2 border-ink p-1.5 text-left cursor-pointer transition-all",
+                                selected
+                                  ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                                  : "bg-white text-ink hover:bg-surface-alt"
+                              )}
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="mb-1.5 block h-9 w-full rounded-[7px] border border-ink/40"
+                                style={{
+                                  backgroundImage: preset.css(accentCheck.accent),
+                                }}
+                              />
+                              <span className="text-[11px] font-extrabold leading-tight">
+                                {preset.name}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   )}
+
+                  {design.coverMode === "solid" && (() => {
+                    const bgCheck = getHeroBackgroundReadability({
+                      coverMode: "solid",
+                      coverColor: design.coverColor,
+                      accent: accentCheck.accent,
+                    });
+                    return (
+                      <div className="space-y-2.5">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="color"
+                            aria-label="Cover solid color"
+                            value={design.coverColor}
+                            onChange={(e) =>
+                              patchDesign({ coverColor: e.target.value })
+                            }
+                            className="h-11 w-12 shrink-0 cursor-pointer rounded-xl border-2 border-ink bg-white p-1"
+                          />
+                          <Input
+                            value={design.coverColor}
+                            onChange={(e) =>
+                              patchDesign({ coverColor: e.target.value })
+                            }
+                            maxLength={7}
+                            className="font-mono"
+                          />
+                          <Badge
+                            tone={bgCheck.passesAA ? "success" : "accent"}
+                            className="shrink-0 tabular-nums"
+                          >
+                            {bgCheck.ratio.toFixed(1)}:1 {bgCheck.isLightSurface ? "Dark ink" : "Light ink"}
+                          </Badge>
+                        </div>
+                        {bgCheck.warning && (
+                          <p
+                            role="status"
+                            className="flex items-start gap-2 rounded-xl border-2 border-amber-700 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-950"
+                          >
+                            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
+                            <span>{bgCheck.warning}</span>
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
-                {/* Project Cards + Work Grid */}
-                <div className="grid gap-4 sm:grid-cols-2">
+                {/* Visual Project Card Style Thumbnail Picker */}
+                <div className="space-y-3">
                   <div>
-                    <Label>Project cards</Label>
-                    <Select
-                      value={design.cardStyle}
-                      onChange={(e) =>
-                        patchDesign({
-                          cardStyle: e.target.value as DesignConfig["cardStyle"],
-                        })
-                      }
-                    >
-                      <option value="expandable">Expandable (Default)</option>
-                      <option value="classic">Classic (Always open)</option>
-                      <option value="minimal">Minimal (Compact)</option>
-                    </Select>
+                    <Label>Project card style</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { id: "expandable", label: "Expandable" },
+                          { id: "classic", label: "Classic" },
+                          { id: "minimal", label: "Minimal" },
+                        ] as const
+                      ).map((cs) => {
+                        const active = design.cardStyle === cs.id;
+                        return (
+                          <button
+                            key={cs.id}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => patchDesign({ cardStyle: cs.id })}
+                            className={cn(
+                              "flex flex-col items-stretch rounded-[12px] border-2 border-ink p-2 text-left cursor-pointer transition-all",
+                              active
+                                ? "bg-ink text-surface shadow-[3px_3px_0_#FF5A36]"
+                                : "bg-white text-ink hover:bg-surface-alt"
+                            )}
+                          >
+                            <div
+                              aria-hidden="true"
+                              className="mb-1.5 h-11 w-full overflow-hidden rounded-[7px] border border-ink/50 bg-surface p-1 flex flex-col justify-between"
+                            >
+                              <div className="h-5 w-full rounded-[4px] bg-ink/15" />
+                              {cs.id === "expandable" && (
+                                <div className="flex items-center justify-between">
+                                  <div className="h-1.5 w-8 rounded-full bg-ink/70" />
+                                  <div
+                                    className="h-2.5 w-2.5 rounded-full"
+                                    style={{ backgroundColor: accentCheck.accent }}
+                                  />
+                                </div>
+                              )}
+                              {cs.id === "classic" && (
+                                <div className="space-y-1">
+                                  <div className="h-1.5 w-10 rounded-full bg-ink/80" />
+                                  <div className="h-1 w-full rounded-full bg-ink/30" />
+                                </div>
+                              )}
+                              {cs.id === "minimal" && (
+                                <div className="h-1.5 w-9 rounded-full bg-ink/75" />
+                              )}
+                            </div>
+                            <span className="text-[11px] font-extrabold leading-tight">
+                              {cs.label}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
+
                   <div>
                     <Label>Work grid</Label>
                     <Select

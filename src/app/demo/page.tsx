@@ -3,6 +3,7 @@ import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
 import { ShareMenu } from "@/components/portfolio/ShareMenu";
 import { getSiteUrl } from "@/lib/utils";
+import { HERO_GRADIENT_IDS, type HeroGradientId } from "@/lib/design-config";
 import type { HeroVariant, PortfolioBundle, ThemeMode } from "@/types/folio";
 
 export const metadata: Metadata = {
@@ -31,6 +32,8 @@ export default async function DemoPortfolioPage({
     mode?: string;
     views?: string;
     hero?: string;
+    bg?: string;
+    gradient?: string;
     empty?: string;
     stress?: string;
   }>;
@@ -46,6 +49,17 @@ export default async function DemoPortfolioPage({
         : sp.hero === "text-only"
           ? "text-only"
           : "light";
+  const coverMode =
+    sp.bg === "gradient" || sp.bg === "solid" || sp.bg === "image"
+      ? sp.bg
+      : heroVariant === "full-bleed"
+        ? "gradient"
+        : "image";
+  const coverGradient: HeroGradientId = HERO_GRADIENT_IDS.includes(
+    sp.gradient as HeroGradientId
+  )
+    ? (sp.gradient as HeroGradientId)
+    : "emerald-silk";
   const isEmptyPreview = sp.empty === "1";
   const isStressPreview = sp.stress === "long";
 
@@ -68,6 +82,14 @@ export default async function DemoPortfolioPage({
       theme: "studio",
       mode,
       show_views: showViews,
+      design: {
+        ...(baseProfile.design ?? {}),
+        appearance: mode,
+        heroVariant,
+        coverMode,
+        coverGradient,
+        showViews,
+      },
     },
     projects: isEmptyPreview
       ? []

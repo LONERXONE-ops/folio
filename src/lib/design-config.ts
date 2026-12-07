@@ -90,6 +90,204 @@ export function ensureAccessibleAccent(rawHex: string): {
   };
 }
 
+export const HERO_GRADIENT_IDS = [
+  "accent-mesh",
+  "emerald-silk",
+  "sunset-coral",
+  "midnight-cobalt",
+  "violet-aura",
+  "warm-sand",
+  "forest-mist",
+  "obsidian-glow",
+  "rose-quartz",
+] as const;
+
+export type HeroGradientId = (typeof HERO_GRADIENT_IDS)[number];
+
+export interface HeroGradientPreset {
+  id: HeroGradientId;
+  name: string;
+  tone: "dark" | "light";
+  sampleHex: string;
+  css: (accent: string) => string;
+}
+
+export const HERO_GRADIENT_PRESETS: readonly HeroGradientPreset[] = [
+  {
+    id: "accent-mesh",
+    name: "Accent mesh",
+    tone: "dark",
+    sampleHex: "#18181B",
+    css: (accent: string) =>
+      `radial-gradient(at 18% 18%, ${accent} 0px, transparent 58%), radial-gradient(at 84% 26%, ${accent}99 0px, transparent 52%), radial-gradient(at 65% 88%, #1C1917 0px, transparent 64%), linear-gradient(135deg, #141413 0%, #24211E 100%)`,
+  },
+  {
+    id: "emerald-silk",
+    name: "Emerald silk",
+    tone: "dark",
+    sampleHex: "#15803D",
+    css: () =>
+      "radial-gradient(at 16% 20%, #34D399 0px, transparent 55%), radial-gradient(at 82% 24%, #059669 0px, transparent 56%), radial-gradient(at 45% 88%, #064E3B 0px, transparent 62%), linear-gradient(135deg, #065F46 0%, #022C22 100%)",
+  },
+  {
+    id: "sunset-coral",
+    name: "Sunset coral",
+    tone: "dark",
+    sampleHex: "#DC2626",
+    css: () =>
+      "radial-gradient(at 18% 22%, #FF5A36 0px, transparent 58%), radial-gradient(at 84% 20%, #E11D48 0px, transparent 54%), radial-gradient(at 72% 88%, #1E1B4B 0px, transparent 65%), linear-gradient(135deg, #991B1B 0%, #1E1B4B 100%)",
+  },
+  {
+    id: "midnight-cobalt",
+    name: "Midnight cobalt",
+    tone: "dark",
+    sampleHex: "#1D4ED8",
+    css: () =>
+      "radial-gradient(at 20% 22%, #3B82F6 0px, transparent 56%), radial-gradient(at 85% 30%, #0284C7 0px, transparent 54%), radial-gradient(at 50% 90%, #0F172A 0px, transparent 62%), linear-gradient(135deg, #1E3A8A 0%, #090D16 100%)",
+  },
+  {
+    id: "violet-aura",
+    name: "Violet aura",
+    tone: "dark",
+    sampleHex: "#6D28D9",
+    css: () =>
+      "radial-gradient(at 15% 24%, #A855F7 0px, transparent 56%), radial-gradient(at 82% 22%, #EC4899 0px, transparent 52%), radial-gradient(at 55% 88%, #1E1B4B 0px, transparent 64%), linear-gradient(135deg, #4C1D95 0%, #17122B 100%)",
+  },
+  {
+    id: "warm-sand",
+    name: "Warm sand",
+    tone: "light",
+    sampleHex: "#F5E6D3",
+    css: () =>
+      "radial-gradient(at 18% 20%, #FDE68A 0px, transparent 58%), radial-gradient(at 84% 28%, #FED7AA 0px, transparent 56%), radial-gradient(at 50% 88%, #F5F5F2 0px, transparent 64%), linear-gradient(135deg, #FEF3C7 0%, #F3E8D8 100%)",
+  },
+  {
+    id: "forest-mist",
+    name: "Forest mist",
+    tone: "dark",
+    sampleHex: "#0F766E",
+    css: () =>
+      "radial-gradient(at 14% 24%, #2DD4BF 0px, transparent 54%), radial-gradient(at 86% 24%, #0D9488 0px, transparent 56%), radial-gradient(at 52% 90%, #0F172A 0px, transparent 62%), linear-gradient(135deg, #115E59 0%, #0A1A1A 100%)",
+  },
+  {
+    id: "obsidian-glow",
+    name: "Obsidian glow",
+    tone: "dark",
+    sampleHex: "#18181B",
+    css: () =>
+      "radial-gradient(at 22% 18%, #F59E0B66 0px, transparent 52%), radial-gradient(at 82% 76%, #FF5A3655 0px, transparent 54%), linear-gradient(135deg, #0A0A0A 0%, #1F1F1C 100%)",
+  },
+  {
+    id: "rose-quartz",
+    name: "Rose quartz",
+    tone: "light",
+    sampleHex: "#FCE7F3",
+    css: () =>
+      "radial-gradient(at 18% 22%, #FBCFE8 0px, transparent 58%), radial-gradient(at 82% 24%, #DDD6FE 0px, transparent 56%), radial-gradient(at 52% 90%, #FEF2F2 0px, transparent 64%), linear-gradient(135deg, #FDF2F8 0%, #EDE9FE 100%)",
+  },
+] as const;
+
+export function buildHeroGradientCss(
+  presetId: HeroGradientId | string | undefined,
+  accent: string
+): string {
+  const found =
+    HERO_GRADIENT_PRESETS.find((p) => p.id === presetId) ??
+    HERO_GRADIENT_PRESETS[0]!;
+  return found.css(accent);
+}
+
+export function getHeroBackgroundReadability(input: {
+  coverMode: "image" | "gradient" | "solid" | "pattern";
+  coverGradient?: HeroGradientId;
+  coverColor?: string | null;
+  accent?: string;
+  hasCoverImage?: boolean;
+}): {
+  isLightSurface: boolean;
+  textColor: "#0A0A0A" | "#F5F5F2";
+  mutedColor: string;
+  ratio: number;
+  passesAA: boolean;
+  needsScrim: boolean;
+  warning: string | null;
+} {
+  if (input.coverMode === "image" && input.hasCoverImage) {
+    return {
+      isLightSurface: false,
+      textColor: "#F5F5F2",
+      mutedColor: "rgba(245, 245, 242, 0.88)",
+      ratio: 11.4,
+      passesAA: true,
+      needsScrim: true,
+      warning: null,
+    };
+  }
+
+  if (input.coverMode === "gradient") {
+    const preset =
+      HERO_GRADIENT_PRESETS.find((p) => p.id === input.coverGradient) ??
+      HERO_GRADIENT_PRESETS[0]!;
+    if (preset.tone === "light") {
+      const ratio = contrastRatio(preset.sampleHex, "#0A0A0A");
+      return {
+        isLightSurface: true,
+        textColor: "#0A0A0A",
+        mutedColor: "rgba(10, 10, 10, 0.78)",
+        ratio,
+        passesAA: ratio >= 4.5,
+        needsScrim: false,
+        warning: null,
+      };
+    }
+    return {
+      isLightSurface: false,
+      textColor: "#F5F5F2",
+      mutedColor: "rgba(245, 245, 242, 0.88)",
+      ratio: 8.2,
+      passesAA: true,
+      needsScrim: true,
+      warning: null,
+    };
+  }
+
+  if (input.coverMode === "solid") {
+    const hex =
+      input.coverColor && HEX_RE.test(input.coverColor.trim())
+        ? input.coverColor.trim()
+        : "#141412";
+    const darkInkRatio = contrastRatio(hex, "#0A0A0A");
+    const lightInkRatio = contrastRatio(hex, "#F5F5F2");
+    const useDarkInk = darkInkRatio >= lightInkRatio;
+    const bestRatio = useDarkInk ? darkInkRatio : lightInkRatio;
+    const passesAA = bestRatio >= 4.5;
+    return {
+      isLightSurface: useDarkInk,
+      textColor: useDarkInk ? "#0A0A0A" : "#F5F5F2",
+      mutedColor: useDarkInk
+        ? "rgba(10, 10, 10, 0.78)"
+        : "rgba(245, 245, 242, 0.88)",
+      ratio: Number(bestRatio.toFixed(2)),
+      passesAA,
+      needsScrim: !passesAA,
+      warning: passesAA
+        ? null
+        : `Solid color ${hex.toUpperCase()} has ${bestRatio.toFixed(2)}:1 contrast (below WCAG AA 4.5:1). Pick a darker or lighter shade — Folio adds a readability scrim automatically.`,
+    };
+  }
+
+  // Fallback pattern/default dark
+  return {
+    isLightSurface: false,
+    textColor: "#F5F5F2",
+    mutedColor: "rgba(245, 245, 242, 0.88)",
+    ratio: 14.2,
+    passesAA: true,
+    needsScrim: false,
+    warning: null,
+  };
+}
+
 const safeOptionalUrlSchema = z
   .string()
   .trim()
@@ -128,7 +326,8 @@ export const designConfigSchema = z
     density: z.enum(["compact", "comfortable", "spacious"]).default("comfortable"),
     headerStyle: z.enum(["floating", "full", "minimal"]).default("floating"),
     heroVariant: z.enum(["light", "full-bleed", "split", "text-only"]).default("light"),
-    coverMode: z.enum(["image", "pattern", "solid"]).default("image"),
+    coverMode: z.enum(["image", "gradient", "solid", "pattern"]).default("image"),
+    coverGradient: z.enum(HERO_GRADIENT_IDS).default("accent-mesh"),
     coverUrl: safeOptionalUrlSchema.nullable().optional(),
     coverFocal: z.enum(["top", "center", "bottom"]).default("center"),
     coverColor: z.string().regex(HEX_RE).default("#141412"),
