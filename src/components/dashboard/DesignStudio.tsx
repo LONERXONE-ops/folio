@@ -9,6 +9,7 @@ import { Input, Label, Select } from "@/components/ui/FormFields";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
+import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { uploadCompressedImage } from "@/lib/client-upload";
 import { DEFAULT_SECTIONS, FONT_PAIRINGS } from "@/lib/constants";
 import {
@@ -1029,17 +1030,17 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
               </div>
             </div>
 
-            {viewport === "desktop" ? (
-              <div className="max-h-[76vh] overflow-y-auto overflow-x-hidden">
-                <PortfolioView bundle={previewBundle} previewMode />
-              </div>
-            ) : (
-              <div className="max-h-[76vh] overflow-y-auto bg-canvas/70 p-4 flex justify-center">
-                <div className="w-full max-w-[375px] overflow-hidden rounded-[20px] border-2 border-ink shadow-[4px_4px_0_#0A0A0A] isolate">
-                  <PortfolioView bundle={previewBundle} previewMode />
-                </div>
-              </div>
-            )}
+            <ScaledPreviewFrame
+              mode={viewport}
+              maxHeightClass="max-h-[76vh]"
+              deviceLabel={
+                viewport === "mobile"
+                  ? `/${bundle.profile.username} · Mobile 375px`
+                  : `/${bundle.profile.username} · Desktop 1280px`
+              }
+            >
+              <PortfolioView bundle={previewBundle} previewMode />
+            </ScaledPreviewFrame>
           </div>
         </div>
       </div>

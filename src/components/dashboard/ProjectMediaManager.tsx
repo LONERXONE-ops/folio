@@ -665,7 +665,7 @@ export function ProjectMediaManager({
                 value={pastedUrl}
                 onChange={(e) => setPastedUrl(e.target.value)}
                 placeholder="https://www.youtube.com/watch?v=... or https://www.figma.com/design/..."
-                className="flex-1 min-w-[220px]"
+                className="w-full sm:w-auto sm:flex-1 min-w-0"
               />
               <Button
                 type="button"
@@ -850,7 +850,7 @@ export function ProjectMediaManager({
 
             {(draft.kind === "video" || draft.kind === "model3d" || draft.kind === "embed") && (
               <div className="flex flex-wrap items-end gap-2">
-                <div className="flex-1 min-w-[200px]">
+                <div className="w-full sm:w-auto sm:flex-1 min-w-0">
                   <Label htmlFor="draft-poster">Poster image URL (optional)</Label>
                   <Input
                     id="draft-poster"

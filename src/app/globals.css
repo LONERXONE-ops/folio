@@ -28,12 +28,12 @@
   --space-12: 48px;
   --space-16: 64px;
 
-  /* Fluid typography scale */
-  --text-display: clamp(2rem, 1.45rem + 2.6vw, 3.5rem);
-  --text-h1: clamp(1.75rem, 1.35rem + 1.8vw, 3rem);
-  --text-h2: clamp(1.375rem, 1.15rem + 1vw, 2.125rem);
-  --text-h3: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
-  --text-body: clamp(0.9375rem, 0.9rem + 0.2vw, 1rem);
+  /* Fluid typography scale (scales cleanly down to 320px/360px & up to 200% zoom) */
+  --text-display: clamp(1.625rem, 1.1rem + 2.6vw, 3.35rem);
+  --text-h1: clamp(1.45rem, 1.08rem + 1.8vw, 2.75rem);
+  --text-h2: clamp(1.25rem, 1rem + 1vw, 2rem);
+  --text-h3: clamp(1.0625rem, 0.96rem + 0.45vw, 1.325rem);
+  --text-body: clamp(0.9375rem, 0.875rem + 0.25vw, 1rem);
   --text-sm: 0.875rem;
   --text-xs: 0.75rem;
 
@@ -187,6 +187,29 @@ p {
   border: 2px solid var(--folio-border);
   border-radius: var(--folio-radius-md);
   box-shadow: 4px 4px 0 var(--folio-shadow);
+}
+
+@media (max-width: 420px) {
+  .folio-card {
+    border-radius: 18px;
+    box-shadow: 4px 4px 0 var(--folio-shadow);
+  }
+  .folio-card-sm {
+    border-radius: 14px;
+    box-shadow: 3px 3px 0 var(--folio-shadow);
+  }
+}
+
+/* Hide visible scrollbars while preserving wheel, touch, and keyboard scrolling */
+.folio-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.folio-no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 /* Tactile hover lift for interactive cards */

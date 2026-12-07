@@ -649,7 +649,7 @@ export function SettingsManager({
         )}
 
         <form onSubmit={handleChangeEmail} className="flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[220px]">
+          <div className="w-full sm:w-auto sm:flex-1 min-w-0">
             <Label htmlFor="change-email">Change sign-in email</Label>
             <Input
               id="change-email"
@@ -741,7 +741,7 @@ export function SettingsManager({
           analytics, and MCP tokens. This cannot be undone.
         </p>
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <div className="flex-1 min-w-[200px]">
+          <div className="w-full sm:w-auto sm:flex-1 min-w-0">
             <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
             <Input
               id="delete-confirm"

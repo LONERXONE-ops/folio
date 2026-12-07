@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { PortfolioView } from "@/components/portfolio/PortfolioView";
+import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { Button } from "@/components/ui/Button";
 import type { PortfolioBundle } from "@/types/folio";
 import { cn } from "@/lib/utils";
@@ -91,16 +92,19 @@ export function VisitorPreviewFrame({ bundle }: VisitorPreviewFrameProps) {
         </div>
       </div>
 
-      {/* Single-radius clipping viewport frame (zero double rounded corners) */}
-      <div className="flex justify-center">
-        <div
-          className={cn(
-            "w-full overflow-hidden rounded-[22px] border-2 border-ink shadow-[6px_6px_0_#0A0A0A] isolate transition-[max-width] duration-200",
-            viewport === "mobile" ? "max-w-[375px]" : "max-w-full"
-          )}
+      {/* Proportionally scaled preview frame (1280px desktop or 375px phone bezel) */}
+      <div className="folio-card overflow-hidden isolate">
+        <ScaledPreviewFrame
+          mode={viewport}
+          maxHeightClass="max-h-[78vh]"
+          deviceLabel={
+            viewport === "mobile"
+              ? `/${username} · Mobile 375px`
+              : `/${username} · Desktop 1280px`
+          }
         >
           <PortfolioView bundle={bundle} previewMode />
-        </div>
+        </ScaledPreviewFrame>
       </div>
     </div>
   );

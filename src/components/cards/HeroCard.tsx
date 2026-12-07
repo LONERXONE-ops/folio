@@ -413,7 +413,7 @@ export function HeroCard({
                   ? "noopener noreferrer"
                   : undefined
               }
-              className="folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[260px] items-center justify-between gap-4 rounded-full border-2 border-ink bg-surface p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap text-ink shadow-[4px_4px_0_#0A0A0A]"
+              className="folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[220px] items-center justify-between gap-4 rounded-full border-2 border-ink bg-surface p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap text-ink shadow-[4px_4px_0_#0A0A0A]"
             >
               <span
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
@@ -809,8 +809,8 @@ export function HeroCard({
           <h1
             className={
               compact
-                ? "text-2xl font-extrabold leading-[1.12] tracking-tight"
-                : "text-[clamp(2rem,1.4rem+2.6vw,3.5rem)] font-extrabold leading-[1.08] tracking-tight"
+                ? "text-xl sm:text-2xl font-extrabold leading-[1.12] tracking-tight"
+                : "text-[clamp(1.65rem,1.1rem+2.5vw,3.35rem)] font-extrabold leading-[1.08] tracking-tight"
             }
             style={headingFontStyle}
           >
@@ -901,7 +901,7 @@ export function HeroCard({
                 ? "noopener noreferrer"
                 : undefined
             }
-            className="folio-press group inline-flex min-h-[52px] w-full sm:w-auto sm:min-w-[260px] items-center justify-between gap-4 rounded-full border-2 p-1.5 pr-6 text-sm font-extrabold whitespace-nowrap"
+            className="folio-press group inline-flex min-h-[48px] sm:min-h-[52px] w-full sm:w-auto sm:min-w-[220px] items-center justify-between gap-3 sm:gap-4 rounded-full border-2 p-1.5 pr-5 sm:pr-6 text-sm font-extrabold whitespace-nowrap"
             style={{
               backgroundColor: accent,
               color: accentInk,
