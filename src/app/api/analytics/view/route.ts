@@ -1,7 +1,9 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { getSession } from "@/lib/auth-guard";
 import { getOptionalDb } from "@/lib/db";
 import { recordPageView } from "@/lib/services/portfolio";
+import { classifyViewerRequest } from "@/lib/analytics-filter";
 import { buildVisitorHash, checkRateLimit } from "@/lib/security";
 import { extractHostname } from "@/lib/utils";
 
@@ -9,6 +11,7 @@ const viewSchema = z.object({
   username: z.string().trim().min(2).max(40),
   project_id: z.string().uuid().nullable().optional(),
   referrer: z.string().max(500).optional(),
+  engaged_ms: z.number().int().min(0).max(3_600_000).optional(),
 });
 
 export async function POST(request: Request) {
@@ -19,8 +22,24 @@ export async function POST(request: Request) {
   }
 
   const ua = request.headers.get("user-agent") ?? "";
-  if (/bot|crawl|spider|slurp|facebookexternalhit/i.test(ua)) {
-    return NextResponse.json({ ok: true, skipped: true });
+  const classification = classifyViewerRequest({
+    userAgent: ua,
+    secPurpose: request.headers.get("sec-purpose"),
+    purpose: request.headers.get("purpose"),
+    nextPrefetch:
+      request.headers.get("next-router-prefetch") ||
+      request.headers.get("x-middleware-prefetch"),
+    origin: request.headers.get("origin"),
+    host: request.headers.get("host"),
+    engagedMs: parsed.data.engaged_ms,
+  });
+
+  if (!classification.isViewer) {
+    return NextResponse.json({
+      ok: true,
+      counted: false,
+      reason: classification.reason,
+    });
   }
 
   const ip =
@@ -29,19 +48,24 @@ export async function POST(request: Request) {
     "0.0.0.0";
 
   const visitorHash = buildVisitorHash(ip, ua);
+  // Fast in-memory dedupe (1 hit per 5 minutes per visitor + route)
   const rate = checkRateLimit(
-    `view:${visitorHash}:${parsed.data.username}:${parsed.data.project_id ?? "home"}`,
-    3,
-    60_000
+    `view:${visitorHash}:${parsed.data.username.toLowerCase()}:${parsed.data.project_id ?? "home"}`,
+    1,
+    5 * 60_000
   );
   if (!rate.allowed) {
-    return NextResponse.json({ ok: true, deduped: true });
+    return NextResponse.json({ ok: true, counted: false, reason: "deduped" });
   }
 
   const db = getOptionalDb();
   if (!db) {
-    return NextResponse.json({ ok: true, local: true });
+    return NextResponse.json({ ok: true, counted: false, local: true });
   }
+
+  // Check if the request comes from the signed-in owner so self-views are excluded
+  const session = await getSession();
+  const viewerUserId = session?.user.id ?? null;
 
   const country =
     request.headers.get("x-vercel-ip-country") ||
@@ -61,11 +85,12 @@ export async function POST(request: Request) {
         visitor_hash: visitorHash,
         referrer: cleanReferrer,
         country,
+        viewer_user_id: viewerUserId,
       });
     } catch {
       // Non-fatal analytics failure
     }
   });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, counted: true });
 }

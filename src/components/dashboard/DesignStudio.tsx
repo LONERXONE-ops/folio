@@ -42,11 +42,9 @@ import {
   EyeOff,
   GripVertical,
   LayoutTemplate,
-  Monitor,
   Palette,
   RotateCcw,
   Save,
-  Smartphone,
   Type,
   Upload,
 } from "lucide-react";
@@ -86,7 +84,6 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
   const [activeTab, setActiveTab] = useState<PanelTab>("look");
   const [design, setDesign] = useState<DesignConfig>(initialDesign);
   const [sections, setSections] = useState<Section[]>(initialSections);
-  const [viewport, setViewport] = useState<"desktop" | "mobile">("desktop");
   const [useSampleData, setUseSampleData] = useState(
     bundle.projects.length === 0
   );
@@ -1092,10 +1089,10 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
         <div className="xl:col-span-7 xl:sticky xl:top-20 min-w-0">
           <div className="folio-card overflow-hidden isolate">
             <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink bg-surface-alt px-4 py-3">
-              <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-3 w-full min-w-0">
                 <span
                   title={`/${bundle.profile.username}`}
-                  className="font-mono text-xs font-bold text-ink truncate max-w-[180px]"
+                  className="font-mono text-xs font-bold text-ink truncate max-w-[220px]"
                 >
                   /{bundle.profile.username}
                 </span>
@@ -1109,28 +1106,9 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                   Sample content
                 </label>
               </div>
-              <SegmentedControl
-                ariaLabel="Preview viewport"
-                layout="wrap"
-                size="sm"
-                value={viewport}
-                onChange={setViewport}
-                options={[
-                  { value: "desktop", label: "Desktop", icon: <Monitor className="h-3.5 w-3.5" /> },
-                  { value: "mobile", label: "375px", icon: <Smartphone className="h-3.5 w-3.5" /> },
-                ]}
-              />
             </div>
 
-            <ScaledPreviewFrame
-              mode={viewport}
-              maxHeightClass="max-h-[76vh]"
-              deviceLabel={
-                viewport === "mobile"
-                  ? `/${bundle.profile.username} · Mobile 375px`
-                  : `/${bundle.profile.username} · Desktop 1280px`
-              }
-            >
+            <ScaledPreviewFrame maxHeightClass="max-h-[76vh]">
               <PortfolioView bundle={previewBundle} previewMode />
             </ScaledPreviewFrame>
           </div>

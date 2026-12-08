@@ -23,8 +23,8 @@ export default async function DashboardAnalyticsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-sm text-muted">
-            Privacy-first portfolio traffic for the last 30 days — zero cookies and zero
-            third-party trackers.
+            Privacy-first buyer traffic for the last 30 days — automatically filters out your
+            own visits, bots, prefetch hits, and repeat refreshes within 30 minutes.
           </p>
         </div>
         <Badge tone="default">

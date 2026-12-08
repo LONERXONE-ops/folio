@@ -302,6 +302,42 @@ test("No native <select>, <datalist>, type=color, or window.alert/confirm/prompt
   assert.deepEqual(violations, [], `Found forbidden native UI controls:\n${violations.join("\n")}`);
 });
 
+test("Viewer vs non-viewer analytics filter blocks bots, prefetchers, owner self-views, and rapid refreshes", () => {
+  const filterSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/analytics-filter.ts"),
+    "utf8"
+  );
+  assert.match(filterSrc, /NON_VIEWER_UA_RE/);
+  assert.match(filterSrc, /headless\|playwright\|puppeteer/);
+  assert.match(filterSrc, /secPurpose\.includes\("prefetch"\)/);
+  assert.match(filterSrc, /engagedMs < 800/);
+
+  const routeSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/api/analytics/view/route.ts"),
+    "utf8"
+  );
+  assert.match(routeSrc, /classifyViewerRequest/);
+  assert.match(routeSrc, /getSession\(\)/);
+  assert.match(routeSrc, /viewer_user_id: viewerUserId/);
+
+  const trackerSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/portfolio/ViewTracker.tsx"),
+    "utf8"
+  );
+  assert.match(trackerSrc, /navigator\.webdriver/);
+  assert.match(trackerSrc, /visibilityState !== "visible"/);
+  assert.match(trackerSrc, /MIN_DWELL_MS = 1500/);
+  assert.match(trackerSrc, /sessionStorage/);
+
+  const serviceSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/services/portfolio.ts"),
+    "utf8"
+  );
+  assert.match(serviceSrc, /profile\.user_id === input\.viewer_user_id/);
+  assert.match(serviceSrc, /skipped: "owner"/);
+  assert.match(serviceSrc, /skipped: "deduped"/);
+});
+
 test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABASE_URL is configured)", async (t) => {
   const url = process.env.DATABASE_URL?.trim();
   if (!url || url.includes("ep-example-pooler")) {

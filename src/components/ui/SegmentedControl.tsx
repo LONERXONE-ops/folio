@@ -57,10 +57,27 @@ export function SegmentedControl<T extends string>({
 }: SegmentedControlProps<T>) {
   const isTablist = roleMode === "tablist";
 
+  // Guarantee the grid column minimum can hold the longest whole word without mid-word splitting
+  const longestWordLen = Math.max(
+    0,
+    ...options.flatMap((o) =>
+      o.label
+        .trim()
+        .split(/\s+/)
+        .map((w) => w.length)
+    )
+  );
+  const hasIcon = options.some((o) => Boolean(o.icon));
+  const hasBadge = options.some((o) => o.badge !== undefined);
+  const autoMinWidth = Math.max(
+    minItemWidth,
+    longestWordLen * 8 + 30 + (hasIcon ? 20 : 0) + (hasBadge ? 26 : 0)
+  );
+
   const containerStyle: React.CSSProperties | undefined =
     layout === "grid"
       ? {
-          gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${minItemWidth}px), 1fr))`,
+          gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${autoMinWidth}px), 1fr))`,
         }
       : undefined;
 
@@ -89,8 +106,8 @@ export function SegmentedControl<T extends string>({
             aria-pressed={!isTablist ? active : undefined}
             onClick={() => onChange(opt.value)}
             className={cn(
-              "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-[12px] border-2 px-3 py-2 text-center font-extrabold leading-snug whitespace-normal break-words transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
-              size === "sm" ? "text-xs" : "text-xs sm:text-sm",
+              "inline-flex min-h-[44px] min-w-0 items-center justify-center gap-1.5 rounded-[12px] border-2 px-2.5 py-2 text-center font-extrabold leading-snug whitespace-normal break-normal transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+              size === "sm" ? "text-xs" : "text-xs sm:text-[13px]",
               layout === "wrap" && "flex-1 basis-auto",
               active
                 ? tone === "accent"
@@ -106,7 +123,7 @@ export function SegmentedControl<T extends string>({
                 {opt.icon}
               </span>
             )}
-            <span className="min-w-0 break-words">{opt.label}</span>
+            <span className="min-w-0 break-normal">{opt.label}</span>
             {opt.badge !== undefined && (
               <span
                 className={cn(

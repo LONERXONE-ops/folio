@@ -2335,16 +2335,22 @@ export async function recordPageView(
     visitor_hash: string;
     referrer: string;
     country: string;
+    viewer_user_id?: string | null;
   }
-): Promise<{ ok: boolean }> {
+): Promise<{ ok: boolean; skipped?: "owner" | "deduped" }> {
   const profile = await db
     .selectFrom("profiles")
-    .select("id")
+    .select(["id", "user_id"])
     .where("username", "=", input.username.toLowerCase())
     .where("onboarding_completed", "=", true)
     .executeTakeFirst();
 
   if (!profile) return { ok: false };
+
+  // Never count the portfolio owner's own visits as buyer views
+  if (input.viewer_user_id && profile.user_id === input.viewer_user_id) {
+    return { ok: true, skipped: "owner" };
+  }
 
   let validProjectId: string | null = null;
   if (input.project_id) {
@@ -2355,6 +2361,24 @@ export async function recordPageView(
       .where("profile_id", "=", profile.id)
       .executeTakeFirst();
     validProjectId = proj?.id ?? null;
+  }
+
+  // DB-backed 30-minute deduplication per visitor + page across refreshes & serverless instances
+  const thirtyMinAgo = new Date(Date.now() - 30 * 60_000);
+  let dupQuery = db
+    .selectFrom("page_views")
+    .select("id")
+    .where("profile_id", "=", profile.id)
+    .where("visitor_hash", "=", input.visitor_hash)
+    .where("created_at", ">=", thirtyMinAgo);
+
+  dupQuery = validProjectId
+    ? dupQuery.where("project_id", "=", validProjectId)
+    : dupQuery.where("project_id", "is", null);
+
+  const recentDup = await dupQuery.limit(1).executeTakeFirst();
+  if (recentDup) {
+    return { ok: true, skipped: "deduped" };
   }
 
   await db
