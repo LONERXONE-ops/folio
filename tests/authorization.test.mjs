@@ -456,7 +456,7 @@ test("Free/Pro plans, custom domains API, middleware routing, and weekly digest 
     "utf8"
   );
   assert.match(plansSrc, /priceMonthlyUsd:\s*0/);
-  assert.match(plansSrc, /priceMonthlyUsd:\s*9/);
+  assert.match(plansSrc, /priceMonthlyUsd:\s*10/);
   assert.match(plansSrc, /normalizeCustomDomain/);
   assert.match(plansSrc, /cleaned\.endsWith\("\.vercel\.app"\)/);
 

@@ -36,7 +36,7 @@ export const PLANS: Record<PlanTier, PlanEntitlements> = {
   pro: {
     id: "pro",
     name: "Pro",
-    priceMonthlyUsd: 9,
+    priceMonthlyUsd: 10,
     tagline: "For established freelancers who want their own domain and brand.",
     customDomain: true,
     canHideBadge: true,

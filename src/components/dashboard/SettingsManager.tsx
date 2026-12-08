@@ -695,7 +695,9 @@ export function SettingsManager({
             </div>
           </div>
           <Badge tone={isPro ? "success" : "accent"}>
-            {isPro ? "Pro · $9/mo" : "Free · $0"}
+            {isPro
+              ? `Pro · $${PLANS.pro.priceMonthlyUsd}/mo`
+              : `Free · $${PLANS.free.priceMonthlyUsd}`}
           </Badge>
         </div>
 
@@ -806,8 +808,11 @@ export function SettingsManager({
               </>
             ) : (
               <p>
-                Custom domains require <strong className="text-ink">Folio Pro ($9/mo)</strong>.
-                Once Pro is active on your account, enter your domain here and point DNS to
+                Custom domains require{" "}
+                <strong className="text-ink">
+                  Folio Pro (${PLANS.pro.priceMonthlyUsd}/mo)
+                </strong>
+                . Once Pro is active on your account, enter your domain here and point DNS to
                 Vercel for instant HTTPS routing to{" "}
                 <code className="font-mono text-ink">/{username}</code>.
               </p>

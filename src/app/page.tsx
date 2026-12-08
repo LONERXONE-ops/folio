@@ -474,7 +474,7 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 06 · PRICING (Free $0 + Pro $9/mo) */}
+        {/* 06 · PRICING (Free $0 + Pro $10/mo) */}
         <section
           id="pricing"
           aria-labelledby="pricing-heading"
