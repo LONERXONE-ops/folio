@@ -338,6 +338,16 @@ test("Viewer vs non-viewer analytics filter blocks bots, prefetchers, owner self
   assert.match(serviceSrc, /skipped: "deduped"/);
 });
 
+test("RichMarkdown renderer is XSS-safe (no dangerouslySetInnerHTML, strict link protocol allowlist)", () => {
+  const mdSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/components/ui/RichMarkdown.tsx"),
+    "utf8"
+  );
+  assert.doesNotMatch(mdSrc, /dangerouslySetInnerHTML/);
+  assert.match(mdSrc, /isSafeLinkHref/);
+  assert.match(mdSrc, /startsWith\("https:\/\/"\)/);
+});
+
 test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABASE_URL is configured)", async (t) => {
   const url = process.env.DATABASE_URL?.trim();
   if (!url || url.includes("ep-example-pooler")) {

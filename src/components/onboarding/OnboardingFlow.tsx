@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input, Label, PrefixedInput } from "@/components/ui/FormFields";
 import { Badge } from "@/components/ui/Badge";
+import { PortfolioImporter } from "@/components/dashboard/PortfolioImporter";
 import { PROFESSIONS, STUDIO_THEME } from "@/lib/constants";
 import type { ProfessionId, ThemeMode } from "@/types/folio";
 import {
@@ -342,6 +343,17 @@ export function OnboardingFlow({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="pt-1">
+                  <PortfolioImporter
+                    compact
+                    onApplied={(draft) => {
+                      if (draft.display_name && !displayName.trim()) {
+                        setDisplayName(draft.display_name);
+                      }
+                    }}
+                  />
                 </div>
 
                 <div className="pt-2 flex items-center justify-between gap-3">

@@ -9,6 +9,7 @@ import { ShareMenu } from "./ShareMenu";
 import { PasswordGate } from "./PasswordGate";
 import { ProjectGallery } from "./ProjectGallery";
 import { MobileHireBar } from "./MobileHireBar";
+import { RichMarkdown } from "@/components/ui/RichMarkdown";
 import {
   ArrowLeft,
   ArrowRight,
@@ -361,12 +362,13 @@ export function ProjectDetailView({
                             {block.label}
                           </h3>
                         </div>
-                        <p
-                          className="whitespace-pre-line text-sm sm:text-[15px] leading-relaxed"
-                          style={{ color: palette.muted }}
-                        >
-                          {block.body}
-                        </p>
+                        <RichMarkdown
+                          content={block.body ?? ""}
+                          inkColor={palette.ink}
+                          mutedColor={palette.muted}
+                          accentColor={accent}
+                          borderColor={palette.border}
+                        />
                       </div>
                     ))}
                   </div>

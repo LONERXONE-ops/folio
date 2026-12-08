@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { STUDIO_THEME } from "@/lib/constants";
 import { HeroCard } from "@/components/cards/HeroCard";
+import { PortfolioImporter } from "@/components/dashboard/PortfolioImporter";
 import type {
   AvailabilityStatus,
   Experience,
@@ -427,6 +428,19 @@ export function ProfileEditor({
       </div>
 
       {tab === "basics" && (
+        <div className="space-y-6">
+          <PortfolioImporter
+            compact
+            onApplied={(draft) => {
+              if (draft.display_name) setDisplayName(draft.display_name);
+              if (draft.headline) setHeadline(draft.headline);
+              if (draft.bio) setBio(draft.bio);
+              if (draft.location) setLocation(draft.location);
+              if (draft.avatar_url && !avatarUrl) setAvatarUrl(draft.avatar_url);
+              if (draft.contact_email && !contactEmail) setContactEmail(draft.contact_email);
+            }}
+          />
+
         <div className="grid gap-6 xl:grid-cols-12 items-start">
           <Card className="xl:col-span-7">
             <form onSubmit={saveBasics} className="space-y-5">
@@ -728,6 +742,7 @@ export function ProfileEditor({
               </div>
             </div>
           </div>
+        </div>
         </div>
       )}
 

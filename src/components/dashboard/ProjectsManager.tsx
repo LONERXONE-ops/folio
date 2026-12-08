@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Textarea } from "@/components/ui/FormFields";
+import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { CustomSelect } from "@/components/ui/CustomSelect";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Badge } from "@/components/ui/Badge";
@@ -658,46 +659,51 @@ export function ProjectsManager({
             </div>
 
             {editor.caseStudyEnabled && (
-              <div className="grid gap-4 rounded-[16px] border-2 border-ink bg-surface-alt p-4 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="cs-problem">Problem</Label>
-                  <Textarea
-                    id="cs-problem"
-                    rows={3}
-                    value={editor.problem}
-                    onChange={(e) => setEditor({ ...editor, problem: e.target.value })}
-                    placeholder="What challenge was the client facing?"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="cs-process">Process</Label>
-                  <Textarea
-                    id="cs-process"
-                    rows={3}
-                    value={editor.process}
-                    onChange={(e) => setEditor({ ...editor, process: e.target.value })}
-                    placeholder="Research, iterations, and key decisions."
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="cs-solution">Solution</Label>
-                  <Textarea
-                    id="cs-solution"
-                    rows={3}
-                    value={editor.solution}
-                    onChange={(e) => setEditor({ ...editor, solution: e.target.value })}
-                    placeholder="What you shipped and how it works."
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="cs-result">Result</Label>
-                  <Textarea
-                    id="cs-result"
-                    rows={3}
-                    value={editor.result}
-                    onChange={(e) => setEditor({ ...editor, result: e.target.value })}
-                    placeholder="Metrics, client feedback, and business impact."
-                  />
+              <div className="space-y-4 rounded-[16px] border-2 border-ink bg-surface-alt p-4">
+                <p className="text-xs font-semibold text-muted">
+                  Supports Markdown formatting: headings, **bold**, *italic*, bullet/numbered lists, quotes, and links.
+                </p>
+                <div className="grid gap-4 lg:grid-cols-2">
+                  <div>
+                    <Label htmlFor="cs-problem">01 · Problem</Label>
+                    <MarkdownEditor
+                      id="cs-problem"
+                      rows={4}
+                      value={editor.problem}
+                      onChange={(val) => setEditor({ ...editor, problem: val })}
+                      placeholder="What challenge was the client facing?"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cs-process">02 · Process</Label>
+                    <MarkdownEditor
+                      id="cs-process"
+                      rows={4}
+                      value={editor.process}
+                      onChange={(val) => setEditor({ ...editor, process: val })}
+                      placeholder="Research, iterations, and key decisions."
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cs-solution">03 · Solution</Label>
+                    <MarkdownEditor
+                      id="cs-solution"
+                      rows={4}
+                      value={editor.solution}
+                      onChange={(val) => setEditor({ ...editor, solution: val })}
+                      placeholder="What you shipped and how it works."
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="cs-result">04 · Result</Label>
+                    <MarkdownEditor
+                      id="cs-result"
+                      rows={4}
+                      value={editor.result}
+                      onChange={(val) => setEditor({ ...editor, result: val })}
+                      placeholder="Metrics, client feedback, and business impact."
+                    />
+                  </div>
                 </div>
               </div>
             )}
