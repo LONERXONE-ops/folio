@@ -34,6 +34,10 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
     accent: "#FF5A36",
     font: "bricolage-inter",
     mode: "light",
+    design: {
+      coverMode: "gradient",
+      coverGradient: "emerald-silk",
+    },
     public_mcp_enabled: true,
     onboarding_completed: true,
     created_at: "2026-01-10T09:00:00.000Z",
@@ -49,7 +53,7 @@ export const DEMO_PORTFOLIO: PortfolioBundle = {
       s.type === "work_grid"
         ? { layout: "grid" }
         : s.type === "hero"
-          ? { heroVariant: "light", heroCoverUrl: "/demo/kora-checkout-cover.svg" }
+          ? { heroVariant: "light", heroCoverUrl: null }
           : {},
     created_at: "2026-01-10T09:00:00.000Z",
   })),

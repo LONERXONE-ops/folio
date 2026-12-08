@@ -1,24 +1,72 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
-  <rect width="1200" height="750" fill="#DADADA"/>
-  <rect x="70" y="70" width="1060" height="610" rx="32" fill="#0A0A0A"/>
-  <rect x="60" y="60" width="1060" height="610" rx="32" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="6"/>
-  <rect x="110" y="110" width="220" height="44" rx="22" fill="#FF5A36" stroke="#0A0A0A" stroke-width="4"/>
-  <text x="220" y="139" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="20" fill="#0A0A0A">KORA PAY · 2026</text>
-  <text x="110" y="245" font-family="system-ui, sans-serif" font-weight="800" font-size="60" fill="#0A0A0A">One-tap Mobile</text>
-  <text x="110" y="315" font-family="system-ui, sans-serif" font-weight="800" font-size="60" fill="#0A0A0A">Invoice Checkout</text>
-  <text x="110" y="375" font-family="system-ui, sans-serif" font-weight="600" font-size="26" fill="#474742">5 steps collapsed into 1 transparent sheet</text>
-  <rect x="110" y="435" width="380" height="170" rx="22" fill="#0A0A0A"/>
-  <text x="145" y="495" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#FF5A36">MEASURED OUTCOME</text>
-  <text x="145" y="560" font-family="system-ui, sans-serif" font-weight="800" font-size="56" fill="#F5F5F2">+34% Lift</text>
-  <rect x="680" y="120" width="380" height="495" rx="36" fill="#0A0A0A"/>
-  <rect x="670" y="110" width="380" height="495" rx="36" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="6"/>
-  <rect x="705" y="155" width="310" height="72" rx="18" fill="#ECECE7" stroke="#0A0A0A" stroke-width="3"/>
-  <text x="730" y="188" font-family="system-ui, sans-serif" font-weight="800" font-size="18" fill="#474742">TOTAL DUE</text>
-  <text x="730" y="216" font-family="system-ui, sans-serif" font-weight="800" font-size="26" fill="#0A0A0A">$2,450.00 · Clear fee</text>
-  <rect x="705" y="255" width="310" height="58" rx="16" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="3"/>
-  <text x="730" y="291" font-family="system-ui, sans-serif" font-weight="700" font-size="19" fill="#0A0A0A">Bank Transfer · Instant</text>
-  <rect x="705" y="335" width="310" height="58" rx="16" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="3"/>
-  <text x="730" y="371" font-family="system-ui, sans-serif" font-weight="700" font-size="19" fill="#0A0A0A">Card · Apple Pay</text>
-  <rect x="705" y="485" width="310" height="72" rx="20" fill="#FF5A36" stroke="#0A0A0A" stroke-width="4"/>
-  <text x="860" y="530" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="24" fill="#0A0A0A">Confirm &amp; Pay $2,450</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#141413"/>
+      <stop offset="55%" stop-color="#1E1E1B"/>
+      <stop offset="100%" stop-color="#0E0E0D"/>
+    </linearGradient>
+    <radialGradient id="glow1" cx="76%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#FF5A36" stop-opacity="0.52"/>
+      <stop offset="100%" stop-color="#FF5A36" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="28%" cy="22%" r="42%">
+      <stop offset="0%" stop-color="#34D399" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#34D399" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.4" fill="#F5F5F2" fill-opacity="0.1"/>
+    </pattern>
+  </defs>
+
+  <!-- Studio Block dark canvas with subtle tactile dot grid & warm radial glow -->
+  <rect width="1200" height="750" fill="url(#bg)"/>
+  <rect width="1200" height="750" fill="url(#dots)"/>
+  <rect width="1200" height="750" fill="url(#glow1)"/>
+  <rect width="1200" height="750" fill="url(#glow2)"/>
+
+  <!-- Abstract secondary studio card (background depth) -->
+  <g transform="translate(500 110) rotate(-4)">
+    <rect x="10" y="10" width="320" height="220" rx="26" fill="#0A0A0A"/>
+    <rect width="320" height="220" rx="26" fill="#262623" stroke="#F5F5F2" stroke-opacity="0.35" stroke-width="3"/>
+    <rect x="28" y="30" width="96" height="14" rx="7" fill="#F5F5F2" fill-opacity="0.22"/>
+    <rect x="28" y="60" width="180" height="28" rx="10" fill="#F5F5F2" fill-opacity="0.85"/>
+    <rect x="28" y="114" width="264" height="34" rx="12" fill="#181816" stroke="#F5F5F2" stroke-opacity="0.2" stroke-width="2"/>
+    <rect x="28" y="162" width="140" height="24" rx="12" fill="#34D399" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Clean iconic mobile checkout sheet silhouette (upper-right focal composition, zero text clutter) -->
+  <g transform="translate(690 74) rotate(3)">
+    <!-- Hard Studio Block shadow -->
+    <rect x="14" y="14" width="360" height="468" rx="34" fill="#0A0A0A"/>
+    <!-- Device shell -->
+    <rect width="360" height="468" rx="34" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="4"/>
+    <!-- Speaker pill -->
+    <rect x="146" y="18" width="68" height="8" rx="4" fill="#0A0A0A" fill-opacity="0.2"/>
+    <!-- Coral header block -->
+    <rect x="24" y="46" width="312" height="104" rx="22" fill="#FF5A36" stroke="#0A0A0A" stroke-width="3"/>
+    <circle cx="64" cy="98" r="20" fill="#0A0A0A"/>
+    <path d="M57 98l5 5 10-11" stroke="#F5F5F2" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="100" y="76" width="110" height="14" rx="7" fill="#0A0A0A" fill-opacity="0.28"/>
+    <rect x="100" y="102" width="168" height="22" rx="8" fill="#0A0A0A"/>
+
+    <!-- Payment method pills -->
+    <rect x="24" y="172" width="312" height="60" rx="18" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="3"/>
+    <circle cx="56" cy="202" r="12" fill="#34D399" stroke="#0A0A0A" stroke-width="2.5"/>
+    <rect x="82" y="194" width="150" height="16" rx="8" fill="#0A0A0A"/>
+    <rect x="272" y="192" width="44" height="20" rx="10" fill="#ECECE7" stroke="#0A0A0A" stroke-width="2"/>
+
+    <rect x="24" y="248" width="312" height="60" rx="18" fill="#ECECE7" stroke="#0A0A0A" stroke-width="2.5"/>
+    <circle cx="56" cy="278" r="12" fill="#F5F5F2" stroke="#0A0A0A" stroke-width="2.5"/>
+    <rect x="82" y="270" width="128" height="16" rx="8" fill="#474742"/>
+
+    <!-- Summary divider & CTA button -->
+    <line x1="24" y1="334" x2="336" y2="334" stroke="#0A0A0A" stroke-opacity="0.18" stroke-width="2" stroke-dasharray="6 6"/>
+    <rect x="24" y="352" width="112" height="14" rx="7" fill="#474742" fill-opacity="0.5"/>
+    <rect x="234" y="350" width="102" height="18" rx="8" fill="#0A0A0A"/>
+
+    <rect x="24" y="390" width="312" height="54" rx="27" fill="#0A0A0A"/>
+    <circle cx="52" cy="417" r="17" fill="#FF5A36"/>
+    <path d="M47 417h10m-4-4l4 4-4 4" stroke="#0A0A0A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="118" y="410" width="126" height="14" rx="7" fill="#F5F5F2"/>
+  </g>
 </svg>

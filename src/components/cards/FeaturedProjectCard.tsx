@@ -43,15 +43,15 @@ export function FeaturedProjectCard({
       style={{
         backgroundColor: palette.surface,
         border: `2px solid ${palette.border}`,
-        borderRadius: "24px",
-        boxShadow: `6px 6px 0 ${palette.border}`,
+        borderRadius: "var(--folio-card-radius, 24px)",
+        boxShadow: `var(--folio-card-shadow, 6px 6px 0) ${palette.border}`,
         color: palette.ink,
       }}
     >
       {/* Inset Full-Bleed Image Stage */}
       <div className="p-3 sm:p-3.5 pb-0">
         <div
-          className="relative aspect-[16/10] sm:aspect-[16/9] w-full overflow-hidden rounded-[18px] border-2"
+          className="relative aspect-[16/11] sm:aspect-[16/10] min-h-[250px] w-full overflow-hidden rounded-[18px] border-2"
           style={{
             backgroundColor: "#141412",
             borderColor: palette.border,
@@ -81,7 +81,7 @@ export function FeaturedProjectCard({
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(180deg, rgba(10,10,10,0.18) 0%, rgba(10,10,10,0.45) 55%, rgba(10,10,10,0.92) 100%)",
+                "linear-gradient(180deg, rgba(10,10,10,0.06) 0%, rgba(10,10,10,0.34) 45%, rgba(10,10,10,0.94) 100%)",
             }}
           />
 
@@ -98,29 +98,31 @@ export function FeaturedProjectCard({
             Featured Case Study
           </span>
 
-          {/* Bottom overlay bar: Title + subtle frosted "View case study" button */}
-          <div className="absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-4 p-4 sm:p-6">
-            <div className="min-w-0 flex-1">
+          {/* Bottom overlay bar: Title + frosted "View case study" pill */}
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-4 sm:p-5">
+            <div className="min-w-0">
               {(project.client || project.year) && (
-                <p className="text-xs font-bold uppercase tracking-wider text-white/80 tabular-nums">
+                <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/80 tabular-nums">
                   {[project.client, project.year].filter(Boolean).join(" · ")}
                 </p>
               )}
               <h3
-                className="mt-1 text-2xl sm:text-3xl font-extrabold leading-tight text-white"
+                className="mt-1 text-xl sm:text-2xl font-extrabold leading-tight text-white"
                 style={headingFontStyle}
               >
                 {project.title}
               </h3>
             </div>
 
-            <Link
-              href={href}
-              className="folio-press inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border-2 border-white/80 bg-black/55 backdrop-blur-md px-4 py-2 text-xs sm:text-sm font-extrabold text-white hover:bg-black/75 transition-colors"
-            >
-              View case study
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
+            <div>
+              <Link
+                href={href}
+                className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-white/85 bg-black/65 backdrop-blur-md px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/85 transition-colors"
+              >
+                View case study
+                <ArrowUpRight className="h-4 w-4 shrink-0" />
+              </Link>
+            </div>
           </div>
         </div>
       </div>

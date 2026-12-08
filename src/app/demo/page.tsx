@@ -52,9 +52,7 @@ export default async function DemoPortfolioPage({
   const coverMode =
     sp.bg === "gradient" || sp.bg === "solid" || sp.bg === "image"
       ? sp.bg
-      : heroVariant === "full-bleed"
-        ? "gradient"
-        : "image";
+      : "gradient";
   const coverGradient: HeroGradientId = HERO_GRADIENT_IDS.includes(
     sp.gradient as HeroGradientId
   )

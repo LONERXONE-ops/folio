@@ -42,7 +42,6 @@ export function PortfolioShowcase() {
 
   const featuredProject =
     DEMO_PORTFOLIO.projects.find((p) => p.featured) ?? DEMO_PORTFOLIO.projects[0];
-  const heroSection = DEMO_PORTFOLIO.sections.find((s) => s.type === "hero");
 
   const radiusVal =
     corners === "sharp" ? "8px" : corners === "round" ? "30px" : "22px";
@@ -166,11 +165,8 @@ export function PortfolioShowcase() {
                 services={DEMO_PORTFOLIO.services}
                 skills={DEMO_PORTFOLIO.skills}
                 variant={heroVariant}
-                coverUrl={
-                  heroVariant === "full-bleed"
-                    ? "/demo/northstar-identity.svg"
-                    : heroSection?.config?.heroCoverUrl ?? null
-                }
+                coverMode="gradient"
+                coverGradient={heroVariant === "full-bleed" ? "emerald-silk" : "accent-mesh"}
                 palette={palette}
                 accent={accentCheck.accent}
                 accentInk={accentCheck.ink}

@@ -254,7 +254,8 @@ export default function HomePage() {
               services={DEMO_PORTFOLIO.services}
               skills={DEMO_PORTFOLIO.skills}
               variant="light"
-              coverUrl="/demo/kora-checkout-cover.svg"
+              coverMode="gradient"
+              coverGradient="emerald-silk"
               palette={STUDIO_THEME.light}
               accent={accent}
               accentInk={accentInk}
