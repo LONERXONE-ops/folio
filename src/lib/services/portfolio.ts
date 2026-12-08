@@ -117,6 +117,9 @@ function mapProfile(row: {
   font: string;
   mode: "light" | "dark";
   design?: unknown;
+  plan?: "free" | "pro" | string;
+  custom_domain?: string | null;
+  custom_domain_verified?: boolean;
   public_mcp_enabled: boolean;
   onboarding_completed: boolean;
   created_at: Date | string;
@@ -150,6 +153,9 @@ function mapProfile(row: {
       row.design && typeof row.design === "object" && !Array.isArray(row.design)
         ? (row.design as Record<string, unknown>)
         : null,
+    plan: row.plan === "pro" ? "pro" : "free",
+    custom_domain: row.custom_domain ?? null,
+    custom_domain_verified: Boolean(row.custom_domain_verified),
     public_mcp_enabled: row.public_mcp_enabled,
     onboarding_completed: row.onboarding_completed,
     created_at: toIso(row.created_at),
@@ -479,7 +485,7 @@ export async function completeOnboarding(
 export async function getDesignConfig(
   db: Kysely<Database>,
   profileId: string
-): Promise<{ design?: DesignConfig; error?: string }> {
+): Promise<{ design?: DesignConfig; plan?: "free" | "pro"; error?: string }> {
   const [profile, heroSection] = await Promise.all([
     getProfileById(db, profileId),
     db
@@ -501,7 +507,10 @@ export async function getDesignConfig(
         created_at: toIso(heroSection.created_at),
       }
     : null;
-  return { design: resolveDesignConfig(profile, mappedHero) };
+  return {
+    design: resolveDesignConfig(profile, mappedHero),
+    plan: profile.plan === "pro" ? "pro" : "free",
+  };
 }
 
 export async function setDesignConfig(
@@ -527,6 +536,7 @@ export async function setDesignConfig(
     patch.accent ?? currentRes.design.accent
   );
 
+  const canHideBadge = currentRes.plan === "pro";
   const nextDesign: DesignConfig = {
     ...currentRes.design,
     ...patch,
@@ -536,7 +546,9 @@ export async function setDesignConfig(
         ? { ...(currentRes.design.sectionTitles ?? {}), ...patch.sectionTitles }
         : currentRes.design.sectionTitles,
     version: 1,
-    showMadeWithFolio: true,
+    showMadeWithFolio: canHideBadge
+      ? (patch.showMadeWithFolio ?? currentRes.design.showMadeWithFolio ?? true)
+      : true,
   };
 
   const legacyMode: "light" | "dark" =

@@ -97,6 +97,9 @@ export interface Profile {
   font: FontPairingId | string;
   mode: ThemeMode;
   design?: Record<string, unknown> | null;
+  plan?: "free" | "pro";
+  custom_domain?: string | null;
+  custom_domain_verified?: boolean;
   public_mcp_enabled: boolean;
   onboarding_completed: boolean;
   created_at: string;

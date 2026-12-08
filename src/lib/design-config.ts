@@ -346,7 +346,7 @@ export const designConfigSchema = z
       )
       .default(""),
     showViews: z.boolean().default(false),
-    showMadeWithFolio: z.literal(true).default(true),
+    showMadeWithFolio: z.boolean().default(true),
   })
   .strict();
 
@@ -400,7 +400,8 @@ export function resolveDesignConfig(
         : profile.show_views === true,
     ...raw,
     version: DESIGN_CONFIG_VERSION,
-    showMadeWithFolio: true as const,
+    showMadeWithFolio:
+      profile.plan === "pro" ? raw.showMadeWithFolio !== false : true,
   };
 
   const parsed = designConfigSchema.safeParse(merged);

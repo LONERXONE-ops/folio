@@ -10,17 +10,21 @@ import { Input, Label, PrefixedInput } from "@/components/ui/FormFields";
 import { useToast } from "@/components/ui/ToastProvider";
 import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { getSiteHost } from "@/lib/utils";
+import { PLANS, type PlanTier } from "@/lib/plans";
 import type { ExtraContact } from "@/types/folio";
 import {
   AlertCircle,
   CheckCircle2,
+  Crown,
   Eye,
+  Globe,
   KeyRound,
   Loader2,
   LogOut,
   Mail,
   MailCheck,
   Plus,
+  RefreshCw,
   Save,
   Send,
   Trash2,
@@ -35,6 +39,9 @@ interface SettingsManagerProps {
   initialExtraContacts: ExtraContact[];
   initialShowViews: boolean;
   initialPublicMcp: boolean;
+  initialPlan?: PlanTier;
+  initialCustomDomain?: string;
+  initialCustomDomainVerified?: boolean;
 }
 
 export function SettingsManager({
@@ -46,6 +53,9 @@ export function SettingsManager({
   initialExtraContacts,
   initialShowViews,
   initialPublicMcp,
+  initialPlan = "free",
+  initialCustomDomain = "",
+  initialCustomDomainVerified = false,
 }: SettingsManagerProps) {
   const router = useRouter();
   const toast = useToast();
@@ -122,6 +132,59 @@ export function SettingsManager({
   const [signingOut, setSigningOut] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState("");
   const [deleting, setDeleting] = useState(false);
+
+  // Plan & custom domain
+  const isPro = initialPlan === "pro";
+  const [customDomain, setCustomDomain] = useState(initialCustomDomain);
+  const [domainVerified, setDomainVerified] = useState(initialCustomDomainVerified);
+  const [domainBusy, setDomainBusy] = useState<"save" | "verify" | "remove" | null>(
+    null
+  );
+
+  async function handleDomainAction(action: "save" | "verify" | "remove") {
+    setDomainBusy(action);
+    try {
+      const res = await fetch("/api/domains", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          domain: action === "remove" ? undefined : customDomain,
+        }),
+      });
+      const data = (await res.json()) as {
+        error?: string;
+        domain?: string | null;
+        verified?: boolean;
+        detail?: string;
+      };
+      if (!res.ok) {
+        toast.error(data.error ?? "Custom domain update failed.");
+        return;
+      }
+      if (action === "remove") {
+        setCustomDomain("");
+        setDomainVerified(false);
+        toast.success("Custom domain removed.");
+      } else if (action === "save") {
+        setCustomDomain(data.domain ?? "");
+        setDomainVerified(false);
+        toast.success("Custom domain saved! Add your DNS record and click Verify DNS.");
+      } else {
+        setDomainVerified(Boolean(data.verified));
+        if (data.verified) {
+          toast.success(data.detail ?? "Custom domain verified!");
+        } else {
+          toast.error(data.detail ?? "DNS record not detected yet.");
+        }
+      }
+      router.refresh();
+    } catch {
+      toast.error("Network error updating custom domain.");
+    } finally {
+      setDomainBusy(null);
+    }
+  }
 
   // Track saved snapshot for unsaved-changes guard
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
@@ -612,6 +675,146 @@ export function SettingsManager({
           </div>
         </Card>
       </form>
+
+      {/* Plan & Custom Domain */}
+      <Card id="plan" className="space-y-5 scroll-mt-24">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border-2 border-ink bg-accent text-accent-ink">
+              <Crown className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="font-heading text-xl font-extrabold">
+                Plan &amp; custom domain
+              </h2>
+              <p className="mt-0.5 text-xs text-muted">
+                {isPro
+                  ? "You are on Folio Pro — custom domain, badge removal, and 365-day analytics are unlocked."
+                  : "You are on Folio Free. Everything core is included; upgrade to Pro for your own domain and brand control."}
+              </p>
+            </div>
+          </div>
+          <Badge tone={isPro ? "success" : "accent"}>
+            {isPro ? "Pro · $9/mo" : "Free · $0"}
+          </Badge>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {(["free", "pro"] as const).map((tierId) => {
+            const tier = PLANS[tierId];
+            const active = initialPlan === tierId;
+            return (
+              <div
+                key={tierId}
+                className={`rounded-[16px] border-2 border-ink p-4 space-y-2.5 ${
+                  active
+                    ? "bg-surface shadow-[4px_4px_0_#0A0A0A]"
+                    : "bg-surface-alt/70"
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-heading text-base font-extrabold text-ink">
+                    {tier.name}
+                  </span>
+                  <span className="font-heading text-xl font-extrabold tabular-nums text-ink">
+                    ${tier.priceMonthlyUsd}
+                    <span className="text-xs font-semibold text-muted">/mo</span>
+                  </span>
+                </div>
+                <ul className="space-y-1.5 text-xs text-ink">
+                  {tier.highlights.slice(0, 4).map((item) => (
+                    <li key={item} className="flex items-start gap-1.5">
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0 mt-0.5 text-emerald-700" />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Custom domain controls */}
+        <div className="space-y-3 border-t-2 border-ink/15 pt-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 font-heading text-base font-extrabold text-ink">
+              <Globe className="h-4 w-4 text-accent" />
+              Custom domain
+            </span>
+            {customDomain && (
+              <Badge tone={domainVerified ? "success" : "default"}>
+                {domainVerified ? "DNS verified" : "Pending DNS"}
+              </Badge>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-end gap-2.5">
+            <div className="w-full sm:w-auto sm:flex-1 min-w-0">
+              <Label htmlFor="set-custom-domain">Your domain (bare host)</Label>
+              <Input
+                id="set-custom-domain"
+                value={customDomain}
+                onChange={(e) => setCustomDomain(e.target.value)}
+                placeholder="maya.design or studio.yourname.com"
+                disabled={!isPro || domainBusy !== null}
+              />
+            </div>
+            <Button
+              type="button"
+              variant="accent"
+              disabled={!isPro || domainBusy !== null || !customDomain.trim()}
+              onClick={() => handleDomainAction("save")}
+            >
+              {domainBusy === "save" ? "Saving..." : "Save domain"}
+            </Button>
+            {isPro && customDomain && (
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={domainBusy !== null}
+                  onClick={() => handleDomainAction("verify")}
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {domainBusy === "verify" ? "Checking..." : "Verify DNS"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Remove custom domain"
+                  disabled={domainBusy !== null}
+                  onClick={() => handleDomainAction("remove")}
+                >
+                  <Trash2 className="h-4 w-4 text-red-700" />
+                </Button>
+              </>
+            )}
+          </div>
+
+          <div className="rounded-[14px] border-2 border-ink/25 bg-surface-alt/70 p-3.5 text-xs text-muted space-y-1.5">
+            {isPro ? (
+              <>
+                <p className="font-bold text-ink">DNS setup instructions</p>
+                <p>
+                  Point a subdomain (<code className="font-mono text-ink">CNAME</code> →{" "}
+                  <code className="font-mono text-ink">cname.vercel-dns.com</code>) or apex
+                  domain (<code className="font-mono text-ink">A</code> →{" "}
+                  <code className="font-mono text-ink">76.76.21.21</code>), then click{" "}
+                  <strong className="text-ink">Verify DNS</strong>.
+                </p>
+              </>
+            ) : (
+              <p>
+                Custom domains require <strong className="text-ink">Folio Pro ($9/mo)</strong>.
+                Once Pro is active on your account, enter your domain here and point DNS to
+                Vercel for instant HTTPS routing to{" "}
+                <code className="font-mono text-ink">/{username}</code>.
+              </p>
+            )}
+          </div>
+        </div>
+      </Card>
 
       {/* Account email verification & Change email */}
       <Card className="space-y-4">

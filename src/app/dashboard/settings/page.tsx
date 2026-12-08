@@ -24,6 +24,9 @@ export default async function DashboardSettingsPage() {
       }
       initialShowViews={auth.profile.show_views !== false}
       initialPublicMcp={auth.profile.public_mcp_enabled}
+      initialPlan={auth.profile.plan === "pro" ? "pro" : "free"}
+      initialCustomDomain={auth.profile.custom_domain ?? ""}
+      initialCustomDomainVerified={Boolean(auth.profile.custom_domain_verified)}
     />
   );
 }

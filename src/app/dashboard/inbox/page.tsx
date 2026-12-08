@@ -13,5 +13,20 @@ export default async function DashboardInboxPage() {
   if (!auth) return null;
 
   const messages = await listMessages(getDb(), auth.profile.id);
-  return <InboxManager initialMessages={messages} />;
+  const bookingLink =
+    auth.profile.extra_contacts.find((c) =>
+      /cal\.com|calendly|book|call|schedule/i.test(`${c.label} ${c.url ?? c.value}`)
+    )?.url ??
+    auth.profile.links.find((l) =>
+      /cal\.com|calendly|book|schedule/i.test(`${l.label} ${l.url}`)
+    )?.url ??
+    "";
+
+  return (
+    <InboxManager
+      initialMessages={messages}
+      freelancerName={auth.profile.display_name}
+      bookingUrl={bookingLink}
+    />
+  );
 }

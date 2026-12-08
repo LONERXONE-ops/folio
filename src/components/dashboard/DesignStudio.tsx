@@ -1078,9 +1078,37 @@ export function DesignStudio({ bundle }: DesignStudioProps) {
                 </span>
               </label>
 
-              <p className="text-xs text-muted">
-                &ldquo;Made with Folio&rdquo; badge stays on for free portfolios.
-              </p>
+              {bundle.profile.plan === "pro" ? (
+                <label className="flex items-start gap-3 rounded-[14px] border-2 border-ink bg-white p-3.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={design.showMadeWithFolio !== false}
+                    onChange={(e) =>
+                      patchDesign({ showMadeWithFolio: e.target.checked })
+                    }
+                    className="mt-1 h-4 w-4 accent-ink"
+                  />
+                  <span>
+                    <span className="flex items-center gap-2 text-sm font-bold text-ink">
+                      Show &ldquo;Made with Folio&rdquo; badge
+                      <Badge tone="accent">Pro</Badge>
+                    </span>
+                    <span className="mt-0.5 block text-xs text-muted">
+                      Uncheck to remove the Folio footer badge on your public portfolio.
+                    </span>
+                  </span>
+                </label>
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-[14px] border-2 border-dashed border-ink/35 bg-surface-alt/70 px-3.5 py-3">
+                  <p className="text-xs text-muted">
+                    Remove the &ldquo;Made with Folio&rdquo; footer badge and connect a
+                    custom domain on <strong className="text-ink">Folio Pro</strong>.
+                  </p>
+                  <Badge tone="accent" className="shrink-0">
+                    Pro
+                  </Badge>
+                </div>
+              )}
             </Card>
           )}
         </div>

@@ -1149,18 +1149,20 @@ export function PortfolioView({
               )}
             </div>
 
-            <Link
-              href="/"
-              className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-2 font-extrabold whitespace-nowrap"
-              style={{
-                backgroundColor: palette.surfaceAlt,
-                color: palette.ink,
-                borderColor: palette.border,
-              }}
-            >
-              <FolioLogo size={18} showWordmark={false} />
-              Made with Folio
-            </Link>
+            {design.showMadeWithFolio !== false && (
+              <Link
+                href="/"
+                className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 px-4 py-2 font-extrabold whitespace-nowrap"
+                style={{
+                  backgroundColor: palette.surfaceAlt,
+                  color: palette.ink,
+                  borderColor: palette.border,
+                }}
+              >
+                <FolioLogo size={18} showWordmark={false} />
+                Made with Folio
+              </Link>
+            )}
           </div>
         </div>
       </footer>

@@ -449,3 +449,40 @@ test("Live Neon Postgres cross-tenant authorization isolation (runs when DATABAS
     await pool.end();
   }
 });
+
+test("Free/Pro plans, custom domains API, middleware routing, and weekly digest cron enforce strict security gates", () => {
+  const plansSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/plans.ts"),
+    "utf8"
+  );
+  assert.match(plansSrc, /priceMonthlyUsd:\s*0/);
+  assert.match(plansSrc, /priceMonthlyUsd:\s*9/);
+  assert.match(plansSrc, /normalizeCustomDomain/);
+  assert.match(plansSrc, /cleaned\.endsWith\("\.vercel\.app"\)/);
+
+  const domainsSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/api/domains/route.ts"),
+    "utf8"
+  );
+  assert.match(domainsSrc, /getApiAuth/);
+  assert.match(domainsSrc, /isProPlan\(auth\.profile\)/);
+  assert.match(domainsSrc, /status:\s*403/);
+  assert.match(domainsSrc, /const profileId = auth\.profile\.id/);
+  assert.match(domainsSrc, /\.where\("id", "=", profileId\)/);
+
+  const digestSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/app/api/cron/weekly-digest/route.ts"),
+    "utf8"
+  );
+  assert.match(digestSrc, /CRON_SECRET/);
+  assert.match(digestSrc, /Bearer \$\{secret\}/);
+  assert.match(digestSrc, /status:\s*401/);
+
+  const middlewareSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/middleware.ts"),
+    "utf8"
+  );
+  assert.match(middlewareSrc, /\/api\/domains\/resolve/);
+  assert.match(middlewareSrc, /NextResponse\.rewrite/);
+  assert.match(middlewareSrc, /better-auth\.session_token/);
+});

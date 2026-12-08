@@ -94,6 +94,11 @@ export interface ProfilesTable {
     string | Record<string, unknown> | null | undefined,
     string | Record<string, unknown> | null
   >;
+  plan?: Generated<"free" | "pro">;
+  custom_domain?: string | null;
+  custom_domain_verified?: Generated<boolean>;
+  stripe_customer_id?: string | null;
+  stripe_subscription_id?: string | null;
   public_mcp_enabled: Generated<boolean>;
   onboarding_completed: Generated<boolean>;
   created_at: Timestamp;

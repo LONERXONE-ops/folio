@@ -9,6 +9,7 @@ import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { PortfolioShowcase } from "@/components/landing/PortfolioShowcase";
 import { McpDemo } from "@/components/landing/McpDemo";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
+import { PLANS } from "@/lib/plans";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -473,14 +474,14 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 06 · HONEST PRICING TEASER (Free to start, zero fake plans) */}
+        {/* 06 · PRICING (Free $0 + Pro $9/mo) */}
         <section
           id="pricing"
           aria-labelledby="pricing-heading"
-          className="scroll-mt-24"
+          className="scroll-mt-24 space-y-6"
         >
-          <div className="folio-anchor p-7 sm:p-10 grid gap-8 lg:grid-cols-12 items-center">
-            <div className="lg:col-span-7 space-y-4">
+          <div className="folio-anchor p-7 sm:p-10 space-y-8">
+            <div className="max-w-2xl space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-surface/30 bg-white/10 px-3 py-1 font-mono text-xs font-extrabold uppercase tracking-wider text-surface">
                 06 · Pricing
               </span>
@@ -488,44 +489,85 @@ export default function HomePage() {
                 id="pricing-heading"
                 className="font-heading text-3xl sm:text-4xl font-extrabold text-surface"
               >
-                Free to start. No paywalled basics.
+                Free to start. Pro when you want your own domain.
               </h2>
               <p className="text-sm sm:text-base text-surface/85 leading-relaxed">
-                Every core feature — Studio Block style controls, all 10 media viewers,
-                email-first buyer contact, custom case studies, QR sharing, and your
-                personal MCP server — is included in your free Folio account.
+                Zero paywalled basics: every Studio Block control, all 10 media viewers,
+                email-first buyer contact, and your personal MCP server are free forever.
               </p>
             </div>
 
-            <div className="lg:col-span-5 rounded-[20px] border-2 border-surface/30 bg-surface p-6 text-ink shadow-[5px_5px_0_#FF5A36] space-y-4">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-heading text-2xl font-extrabold text-ink">
-                  Free Forever Core
-                </span>
-                <span className="font-heading text-3xl font-extrabold tabular-nums text-ink">
-                  $0
-                </span>
+            <div className="grid gap-6 lg:grid-cols-2 items-stretch">
+              {/* Free Plan */}
+              <div className="flex flex-col justify-between rounded-[22px] border-2 border-surface/30 bg-surface p-6 sm:p-7 text-ink shadow-[5px_5px_0_#0A0A0A] space-y-5">
+                <div className="space-y-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <div>
+                      <span className="font-heading text-2xl font-extrabold text-ink">
+                        {PLANS.free.name}
+                      </span>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {PLANS.free.tagline}
+                      </p>
+                    </div>
+                    <span className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums text-ink shrink-0">
+                      ${PLANS.free.priceMonthlyUsd}
+                      <span className="text-xs font-bold text-muted">/mo</span>
+                    </span>
+                  </div>
+                  <ul className="space-y-2.5 text-xs sm:text-sm font-semibold text-ink">
+                    {PLANS.free.highlights.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Link href="/signup" className="block pt-2">
+                  <Button variant="secondary" size="lg" className="w-full">
+                    Start free
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </Button>
+                </Link>
               </div>
-              <ul className="space-y-2 text-xs sm:text-sm font-semibold text-ink">
-                {[
-                  "Hosted Studio Block portfolio & case studies",
-                  "All 10 media viewers + Cloudinary uploads",
-                  "Full Look, Layout & Content style controls",
-                  "Email-first buyer inbox & optional extra contacts",
-                  "Personal MCP server + public llms.txt",
-                ].map((pt) => (
-                  <li key={pt} className="flex items-start gap-2">
-                    <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-700" />
-                    <span>{pt}</span>
-                  </li>
-                ))}
-              </ul>
-              <Link href="/signup" className="block pt-1">
-                <Button variant="accent" size="lg" className="w-full">
-                  Create your Folio
-                  <ArrowRight className="h-4 w-4 shrink-0" />
-                </Button>
-              </Link>
+
+              {/* Pro Plan */}
+              <div className="flex flex-col justify-between rounded-[22px] border-2 border-accent bg-surface p-6 sm:p-7 text-ink shadow-[6px_6px_0_#FF5A36] space-y-5">
+                <div className="space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-heading text-2xl font-extrabold text-ink">
+                          {PLANS.pro.name}
+                        </span>
+                        <Badge tone="accent">Best for studios</Badge>
+                      </div>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {PLANS.pro.tagline}
+                      </p>
+                    </div>
+                    <span className="font-heading text-3xl sm:text-4xl font-extrabold tabular-nums text-ink shrink-0">
+                      ${PLANS.pro.priceMonthlyUsd}
+                      <span className="text-xs font-bold text-muted">/mo</span>
+                    </span>
+                  </div>
+                  <ul className="space-y-2.5 text-xs sm:text-sm font-semibold text-ink">
+                    {PLANS.pro.highlights.map((pt) => (
+                      <li key={pt} className="flex items-start gap-2">
+                        <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-accent" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <Link href="/signup?plan=pro" className="block pt-2">
+                  <Button variant="accent" size="lg" className="w-full">
+                    Get started with Pro
+                    <ArrowRight className="h-4 w-4 shrink-0" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
         </section>
