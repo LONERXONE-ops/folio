@@ -1,53 +1,54 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
-import { STUDIO_THEME } from "@/lib/constants";
 import {
   CURATED_ACCENTS,
   ensureAccessibleAccent,
 } from "@/lib/design-config";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { HeroCard } from "@/components/cards/HeroCard";
-import { FeaturedProjectCard } from "@/components/cards/FeaturedProjectCard";
-import type { HeroVariant, ThemeMode } from "@/types/folio";
-import {
-  ArrowUpRight,
-  Check,
-  Layers,
-  Moon,
-  Sun,
-} from "lucide-react";
-
-const HEADING_STYLE: React.CSSProperties = {
-  fontFamily: "var(--font-bricolage), system-ui, sans-serif",
-};
+import { PortfolioView } from "@/components/portfolio/PortfolioView";
+import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
+import type { HeroVariant, PortfolioBundle, ThemeMode } from "@/types/folio";
+import { ArrowUpRight, Check, Layers, Moon, Sun } from "lucide-react";
 
 const SHOWCASE_ACCENTS = CURATED_ACCENTS.slice(0, 6);
 
 /**
- * Interactive Studio Block Style Controls Showcase (NOT a multi-theme grid):
- * Demonstrates Appearance, WCAG-safe Accent, Hero layout, and Corner radius
- * transforming the exact shared HeroCard + FeaturedProjectCard live.
+ * Interactive Studio Block Style Controls Showcase:
+ * Renders the EXACT real Folio portfolio format (PortfolioView inside ScaledPreviewFrame)
+ * so Appearance, Accent, Hero layout, and Corners transform the actual site live.
  */
 export function PortfolioShowcase() {
   const [mode, setMode] = useState<ThemeMode>("light");
-  const [heroVariant, setHeroVariant] = useState<HeroVariant>("light");
+  const [heroVariant, setHeroVariant] = useState<HeroVariant>("full-bleed");
   const [accentHex, setAccentHex] = useState<string>("#FF5A36");
   const [corners, setCorners] = useState<"sharp" | "soft" | "round">("soft");
 
-  const palette = mode === "dark" ? STUDIO_THEME.dark : STUDIO_THEME.light;
   const accentCheck = ensureAccessibleAccent(accentHex);
 
-  const featuredProject =
-    DEMO_PORTFOLIO.projects.find((p) => p.featured) ?? DEMO_PORTFOLIO.projects[0];
-
-  const radiusVal =
-    corners === "sharp" ? "8px" : corners === "round" ? "30px" : "22px";
-
-  const dotColor =
-    mode === "dark" ? "rgba(245,245,242,0.08)" : "rgba(10,10,10,0.09)";
+  const liveBundle: PortfolioBundle = useMemo(
+    () => ({
+      ...DEMO_PORTFOLIO,
+      profile: {
+        ...DEMO_PORTFOLIO.profile,
+        mode,
+        accent: accentCheck.accent,
+        design: {
+          appearance: mode,
+          accent: accentCheck.accent,
+          heroVariant,
+          coverMode: "gradient",
+          coverGradient:
+            heroVariant === "full-bleed" ? "emerald-silk" : "accent-mesh",
+          corners,
+          showViews: false,
+        },
+      },
+    }),
+    [mode, accentCheck.accent, heroVariant, corners]
+  );
 
   return (
     <div className="space-y-4">
@@ -73,8 +74,8 @@ export function PortfolioShowcase() {
             value={heroVariant === "full-bleed" ? "full-bleed" : "light"}
             onChange={(v) => setHeroVariant(v)}
             options={[
-              { value: "light", label: "Light card", icon: <Layers className="h-3.5 w-3.5" /> },
               { value: "full-bleed", label: "Full-bleed", icon: <Layers className="h-3.5 w-3.5" /> },
+              { value: "light", label: "Light card", icon: <Layers className="h-3.5 w-3.5" /> },
             ]}
           />
 
@@ -117,19 +118,19 @@ export function PortfolioShowcase() {
 
           <Link
             href={`/demo?mode=${mode}&hero=${heroVariant}`}
-            className="inline-flex min-h-[44px] items-center gap-1 px-2 text-xs sm:text-sm font-extrabold text-ink whitespace-nowrap underline decoration-2 underline-offset-4 hover:opacity-75"
+            className="inline-flex min-h-[44px] items-center gap-1 text-xs font-extrabold underline underline-offset-4 hover:opacity-75 whitespace-nowrap px-2"
           >
             Open full demo
-            <ArrowUpRight className="h-4 w-4 shrink-0" />
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
           </Link>
         </div>
       </div>
 
-      {/* Live Studio Block Portfolio Preview */}
+      {/* Live Preview Window — renders the EXACT real Folio site (PortfolioView) scaled cleanly */}
       <div className="folio-card overflow-hidden isolate">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-surface-alt px-4 py-2.5 text-xs font-bold">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-ink bg-surface-alt px-4 py-2.5 text-xs font-semibold text-muted">
           <div className="flex items-center gap-2">
-            <span className="flex items-center gap-1.5" aria-hidden="true">
+            <span className="inline-flex gap-1.5" aria-hidden="true">
               <span
                 className="h-2.5 w-2.5 rounded-full border border-ink"
                 style={{ backgroundColor: accentCheck.accent }}
@@ -144,52 +145,9 @@ export function PortfolioShowcase() {
           </span>
         </div>
 
-        <div
-          className="p-5 sm:p-7 transition-colors duration-200"
-          style={
-            {
-              "--folio-card-radius": radiusVal,
-              backgroundColor: palette.bg,
-              backgroundImage: `radial-gradient(${dotColor} 1.2px, transparent 1.2px)`,
-              backgroundSize: "22px 22px",
-              color: palette.ink,
-            } as React.CSSProperties
-          }
-        >
-          <div className="grid gap-5 lg:grid-cols-12 items-start">
-            <div className="lg:col-span-7 min-w-0">
-              <HeroCard
-                profile={DEMO_PORTFOLIO.profile}
-                projectsCount={DEMO_PORTFOLIO.projects.length}
-                experiences={DEMO_PORTFOLIO.experiences}
-                services={DEMO_PORTFOLIO.services}
-                skills={DEMO_PORTFOLIO.skills}
-                variant={heroVariant}
-                coverMode="gradient"
-                coverGradient={heroVariant === "full-bleed" ? "emerald-silk" : "accent-mesh"}
-                palette={palette}
-                accent={accentCheck.accent}
-                accentInk={accentCheck.ink}
-                headingFontStyle={HEADING_STYLE}
-                contactHref={`/demo?mode=${mode}&hero=${heroVariant}#contact`}
-                compact
-              />
-            </div>
-
-            {featuredProject && (
-              <div className="lg:col-span-5 min-w-0">
-                <FeaturedProjectCard
-                  project={featuredProject}
-                  href={`/demo/${featuredProject.slug}`}
-                  palette={palette}
-                  accent={accentCheck.accent}
-                  accentInk={accentCheck.ink}
-                  headingFontStyle={HEADING_STYLE}
-                />
-              </div>
-            )}
-          </div>
-        </div>
+        <ScaledPreviewFrame maxHeightClass="max-h-[600px]">
+          <PortfolioView bundle={liveBundle} previewMode demoMode />
+        </ScaledPreviewFrame>
       </div>
     </div>
   );

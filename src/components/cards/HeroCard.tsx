@@ -744,6 +744,11 @@ export function HeroCard({
                   className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/30 to-transparent"
                 />
               </>
+            ) : coverMode === "gradient" || coverMode === "solid" ? (
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/20 to-transparent"
+              />
             ) : (
               <>
                 <div

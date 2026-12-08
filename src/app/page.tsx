@@ -4,12 +4,11 @@ import { SmileMotif } from "@/components/brand/SmileMotif";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { HeroCard } from "@/components/cards/HeroCard";
+import { PortfolioView } from "@/components/portfolio/PortfolioView";
+import { ScaledPreviewFrame } from "@/components/dashboard/ScaledPreviewFrame";
 import { PortfolioShowcase } from "@/components/landing/PortfolioShowcase";
 import { McpDemo } from "@/components/landing/McpDemo";
-import { STUDIO_THEME } from "@/lib/constants";
 import { DEMO_PORTFOLIO } from "@/lib/demo-portfolio";
-import { getContrastInk } from "@/lib/utils";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -113,14 +112,21 @@ const FAQS = [
   },
 ];
 
-const HEADING_STYLE: React.CSSProperties = {
-  fontFamily: "var(--font-bricolage), system-ui, sans-serif",
+const HERO_DEMO_BUNDLE = {
+  ...DEMO_PORTFOLIO,
+  profile: {
+    ...DEMO_PORTFOLIO.profile,
+    design: {
+      appearance: "light",
+      heroVariant: "full-bleed",
+      coverMode: "gradient",
+      coverGradient: "emerald-silk",
+      showViews: false,
+    },
+  },
 };
 
 export default function HomePage() {
-  const accent = STUDIO_THEME.defaultAccent;
-  const accentInk = getContrastInk(accent);
-
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-ink">
       <a href="#main-content" className="folio-skip-link">
@@ -245,24 +251,30 @@ export default function HomePage() {
             </div>
           </div>
 
-          {/* Live HeroCard Demo */}
+          {/* Live Folio Site Preview — exact PortfolioView format scaled cleanly */}
           <div className="lg:col-span-6 min-w-0">
-            <HeroCard
-              profile={DEMO_PORTFOLIO.profile}
-              projectsCount={DEMO_PORTFOLIO.projects.length}
-              experiences={DEMO_PORTFOLIO.experiences}
-              services={DEMO_PORTFOLIO.services}
-              skills={DEMO_PORTFOLIO.skills}
-              variant="light"
-              coverMode="gradient"
-              coverGradient="emerald-silk"
-              palette={STUDIO_THEME.light}
-              accent={accent}
-              accentInk={accentInk}
-              headingFontStyle={HEADING_STYLE}
-              contactHref="/demo#contact"
-              compact
-            />
+            <div className="folio-card overflow-hidden isolate">
+              <div className="flex items-center justify-between gap-2 border-b-2 border-ink bg-surface-alt px-3.5 py-2 text-xs font-semibold">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex gap-1.5 shrink-0" aria-hidden="true">
+                    <span className="h-2.5 w-2.5 rounded-full border border-ink bg-accent" />
+                    <span className="h-2.5 w-2.5 rounded-full border border-ink bg-surface" />
+                    <span className="h-2.5 w-2.5 rounded-full border border-ink bg-ink" />
+                  </span>
+                  <span className="truncate font-mono text-ink">folio / maya-lin</span>
+                </div>
+                <Link
+                  href="/demo?hero=full-bleed"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-full border border-ink bg-surface px-2.5 py-0.5 text-[11px] font-extrabold text-ink hover:bg-canvas"
+                >
+                  Open demo
+                  <ArrowUpRight className="h-3 w-3 shrink-0" />
+                </Link>
+              </div>
+              <ScaledPreviewFrame maxHeightClass="max-h-[460px]">
+                <PortfolioView bundle={HERO_DEMO_BUNDLE} previewMode demoMode />
+              </ScaledPreviewFrame>
+            </div>
           </div>
         </section>
 
