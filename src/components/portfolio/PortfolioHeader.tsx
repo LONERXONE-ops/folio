@@ -147,7 +147,7 @@ export function PortfolioHeader({
     ? "relative z-10 w-full px-5 pt-4 sm:px-7 sm:pt-5"
     : headerStyle === "full"
       ? "sticky top-0 z-30 w-full"
-      : "sticky top-3 z-30 w-full px-4 sm:px-6 lg:px-10";
+      : "sticky top-2.5 sm:top-3 z-30 w-full px-3 sm:px-6 lg:px-10";
 
   const barStyle: React.CSSProperties =
     headerStyle === "full"
@@ -173,12 +173,12 @@ export function PortfolioHeader({
   return (
     <header className={wrapperClass}>
       <div
-        className={`mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 transition-[padding,box-shadow] duration-200 motion-reduce:transition-none ${
+        className={`mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2.5 sm:gap-3 transition-[padding,box-shadow] duration-200 motion-reduce:transition-none ${
           headerStyle === "full"
-            ? "px-4 sm:px-6 lg:px-10 py-2.5"
+            ? "px-3.5 sm:px-6 lg:px-10 py-2"
             : scrolled && !previewMode
-              ? "px-3.5 py-2 sm:px-5"
-              : "px-4 py-2.5 sm:px-5 sm:py-3"
+              ? "px-3 py-1.5 sm:px-5 sm:py-2"
+              : "px-3 py-2 sm:px-5 sm:py-3"
         }`}
         style={barStyle}
       >
@@ -222,7 +222,7 @@ export function PortfolioHeader({
 
           <span
             title={displayName}
-            className="hidden min-[400px]:inline truncate text-sm sm:text-[15px] font-extrabold tracking-tight"
+            className="inline truncate max-w-[155px] sm:max-w-[240px] text-sm sm:text-[15px] font-extrabold tracking-tight"
             style={{ ...headingFontStyle, color: palette.ink }}
           >
             {displayName}
@@ -274,7 +274,9 @@ export function PortfolioHeader({
                 ? "noopener noreferrer"
                 : undefined
             }
-            className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
+            className={`${
+              previewMode ? "inline-flex" : "hidden md:inline-flex"
+            } folio-press min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap`}
             style={{
               backgroundColor: accent,
               color: accentInk,

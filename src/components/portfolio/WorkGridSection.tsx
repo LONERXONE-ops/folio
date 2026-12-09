@@ -105,12 +105,12 @@ export function WorkGridSection({
           </div>
         </div>
 
-        {/* Interactive tag filter bar */}
+        {/* Interactive tag filter bar (single-row swipe on mobile, wraps cleanly on sm+) */}
         {tagsWithCounts.length > 0 && (
           <div
             role="group"
             aria-label="Filter projects by tag"
-            className="flex flex-wrap items-center gap-2"
+            className="folio-no-scrollbar flex w-full sm:w-auto flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto sm:overflow-visible pb-1.5 pr-1 sm:pb-0"
           >
             <button
               type="button"

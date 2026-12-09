@@ -49,9 +49,9 @@ export function FeaturedProjectCard({
       }}
     >
       {/* Inset Full-Bleed Image Stage */}
-      <div className="p-3 sm:p-3.5 pb-0">
+      <div className="p-2.5 sm:p-3.5 pb-0">
         <div
-          className="relative aspect-[16/11] sm:aspect-[16/10] min-h-[250px] w-full overflow-hidden rounded-[18px] border-2"
+          className="relative aspect-[16/10] min-h-[215px] sm:min-h-[250px] w-full overflow-hidden rounded-[16px] sm:rounded-[18px] border-2"
           style={{
             backgroundColor: "#141412",
             borderColor: palette.border,
@@ -87,19 +87,19 @@ export function FeaturedProjectCard({
 
           {/* Top-left Featured badge */}
           <span
-            className="absolute left-3.5 top-3.5 inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-3 py-1 text-xs font-extrabold"
+            className="absolute left-3 top-3 sm:left-3.5 sm:top-3.5 inline-flex items-center gap-1.5 rounded-full border-2 border-ink px-2.5 sm:px-3 py-1 text-[11px] sm:text-xs font-extrabold"
             style={{
               backgroundColor: accent,
               color: accentInk,
               boxShadow: "2px 2px 0 #0A0A0A",
             }}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             Featured Case Study
           </span>
 
           {/* Bottom overlay bar: Title + frosted "View case study" pill */}
-          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-3 p-4 sm:p-5">
+          <div className="absolute inset-x-0 bottom-0 flex flex-col gap-2.5 sm:gap-3 p-3.5 sm:p-5">
             <div className="min-w-0">
               {(project.client || project.year) && (
                 <p className="text-[11px] font-extrabold uppercase tracking-wider text-white/80 tabular-nums">
@@ -107,7 +107,7 @@ export function FeaturedProjectCard({
                 </p>
               )}
               <h3
-                className="mt-1 text-xl sm:text-2xl font-extrabold leading-tight text-white"
+                className="mt-1 text-lg sm:text-2xl font-extrabold leading-tight text-white"
                 style={headingFontStyle}
               >
                 {project.title}
@@ -117,7 +117,7 @@ export function FeaturedProjectCard({
             <div>
               <Link
                 href={href}
-                className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 border-white/85 bg-black/65 backdrop-blur-md px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/85 transition-colors"
+                className="folio-press inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 border-white/85 bg-black/65 backdrop-blur-md px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/85 transition-colors"
               >
                 View case study
                 <ArrowUpRight className="h-4 w-4 shrink-0" />
@@ -135,7 +135,7 @@ export function FeaturedProjectCard({
         }`}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="px-5 pt-5 pb-4 sm:px-7 space-y-4">
+          <div className="px-4 pt-4 pb-5 sm:px-7 sm:pt-5 space-y-4">
             <dl
               className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-b-2 pb-4"
               style={{ borderColor: `${palette.border}1F` }}

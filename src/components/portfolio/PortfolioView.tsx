@@ -823,7 +823,7 @@ export function PortfolioView({
                         {/* Pricing-style header band */}
                         <div>
                           <div
-                            className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b-2"
+                            className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3.5 sm:px-6 sm:py-4 border-b-2"
                             style={{
                               backgroundColor: palette.surfaceAlt,
                               borderColor: palette.border,
@@ -850,7 +850,7 @@ export function PortfolioView({
                             )}
                           </div>
 
-                          <div className="p-6 space-y-3">
+                          <div className="p-4 sm:p-6 space-y-3">
                             {sv.delivery_time && (
                               <p
                                 className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold"
@@ -877,12 +877,12 @@ export function PortfolioView({
                         </div>
 
                         <div
-                          className="px-6 py-4 border-t-2"
+                          className="px-4 py-3.5 sm:px-6 sm:py-4 border-t-2"
                           style={{ borderColor: `${palette.border}1F` }}
                         >
                           <a
                             href="#contact"
-                            className="folio-press inline-flex min-h-[44px] items-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
+                            className="folio-press inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-2 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
                             style={{
                               backgroundColor: palette.ink,
                               color: palette.surface,

@@ -35,14 +35,14 @@ export function MobileHireBar({
     <div
       role="region"
       aria-label={`Quick hire actions for ${displayName}`}
-      className="fixed bottom-0 left-0 right-0 z-30 border-t-2 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t-2 px-3.5 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
       style={{
         backgroundColor: surface,
         borderColor: border,
         color: ink,
       }}
     >
-      <div className="mx-auto flex max-w-md items-center justify-between gap-2.5">
+      <div className="mx-auto flex max-w-md items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-xs font-extrabold leading-tight">
             {displayName}
@@ -59,14 +59,14 @@ export function MobileHireBar({
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 pb-0.5 pr-0.5">
           {cvUrl && (
             <a
               href={cvUrl}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Download CV"
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold whitespace-nowrap"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3 text-xs font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: surfaceAlt,
                 color: ink,
@@ -79,12 +79,12 @@ export function MobileHireBar({
           )}
           <a
             href={contactHref}
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-4 text-xs font-extrabold whitespace-nowrap transition-transform active:translate-y-0.5"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border-2 px-3.5 text-xs font-extrabold whitespace-nowrap transition-transform active:translate-y-0.5"
             style={{
               backgroundColor: accent,
               color: accentInk,
               borderColor: border,
-              boxShadow: `3px 3px 0 ${border}`,
+              boxShadow: `2px 2px 0 ${border}`,
             }}
           >
             <Mail className="h-3.5 w-3.5 shrink-0" />

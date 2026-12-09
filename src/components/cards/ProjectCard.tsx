@@ -138,9 +138,10 @@ export function ProjectCard({
     >
       {/* Image Header with Notched Bottom-Right Corner */}
       <div
-        className="relative w-full overflow-hidden border-b-2 transition-[height] duration-300 motion-reduce:transition-none"
+        className={`relative w-full overflow-hidden border-b-2 transition-all duration-300 motion-reduce:transition-none ${
+          expanded ? "aspect-[16/9] max-h-[168px]" : "aspect-[16/10] max-h-[210px]"
+        }`}
         style={{
-          height: expanded ? "156px" : "200px",
           backgroundColor: palette.surfaceAlt,
           borderColor: palette.border,
         }}
@@ -216,7 +217,7 @@ export function ProjectCard({
       </div>
 
       {/* Main Content Body */}
-      <div className="flex flex-1 flex-col p-5">
+      <div className="flex flex-1 flex-col p-4 sm:p-5">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
             <p
@@ -284,7 +285,7 @@ export function ProjectCard({
         >
           <div className="min-h-0 overflow-hidden">
             <div
-              className="space-y-3 border-t-2 pt-3"
+              className="space-y-3 border-t-2 pt-3 pb-2 pr-1.5"
               style={{ borderColor: `${palette.border}1F` }}
             >
               {project.description && (
@@ -297,7 +298,7 @@ export function ProjectCard({
               )}
 
               {(project.role || project.outcome) && (
-                <div className="space-y-1.5 text-xs">
+                <div className="space-y-2 text-xs">
                   {project.role && (
                     <p className="font-bold" style={{ color: palette.muted }}>
                       Role:{" "}
@@ -305,26 +306,34 @@ export function ProjectCard({
                     </p>
                   )}
                   {project.outcome && (
-                    <p
-                      className="rounded-xl px-3 py-2 font-extrabold"
+                    <div
+                      className="flex items-start gap-2.5 rounded-xl border-2 px-3 py-2 font-extrabold leading-snug"
                       style={{
                         backgroundColor: palette.surfaceAlt,
                         color: palette.ink,
-                        borderLeft: `4px solid ${accent}`,
+                        borderColor: `${palette.border}2E`,
                       }}
                     >
-                      {project.outcome}
-                    </p>
+                      <span
+                        aria-hidden="true"
+                        className="mt-1 h-2.5 w-2.5 shrink-0 rounded-sm border"
+                        style={{
+                          backgroundColor: accent,
+                          borderColor: palette.border,
+                        }}
+                      />
+                      <span>{project.outcome}</span>
+                    </div>
                   )}
                 </div>
               )}
 
               {!isDashboard && href && (
-                <div className="pt-1">
+                <div className="pt-1 pb-1">
                   <Link
                     href={href}
                     tabIndex={expanded ? 0 : -1}
-                    className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
+                    className="folio-press inline-flex min-h-[44px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs font-extrabold whitespace-nowrap"
                     style={{
                       backgroundColor: accent,
                       color: accentInk,

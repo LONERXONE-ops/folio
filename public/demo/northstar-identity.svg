@@ -1,11 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" fill="none">
-  <rect width="1200" height="750" fill="#0A0A0A"/>
-  <rect x="75" y="75" width="1050" height="600" rx="32" fill="#1A1A18" stroke="#F5F5F2" stroke-width="5"/>
-  <circle cx="930" cy="240" r="110" fill="#FF5A36"/>
-  <text x="130" y="220" font-family="system-ui, sans-serif" font-weight="800" font-size="22" fill="#FF5A36">NORTHSTAR LABS · BRAND &amp; WEB</text>
-  <text x="130" y="320" font-family="system-ui, sans-serif" font-weight="800" font-size="68" fill="#F5F5F2">Observability</text>
-  <text x="130" y="395" font-family="system-ui, sans-serif" font-weight="800" font-size="68" fill="#F5F5F2">with clarity.</text>
-  <rect x="130" y="470" width="380" height="90" rx="20" fill="#F5F5F2"/>
-  <text x="160" y="510" font-family="system-ui, sans-serif" font-weight="800" font-size="18" fill="#474742">LAUNCH WEEK</text>
-  <text x="160" y="544" font-family="system-ui, sans-serif" font-weight="800" font-size="26" fill="#0A0A0A">14,200 visitors · 2.4x</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 750" width="1200" height="750" fill="none">
+  <defs>
+    <linearGradient id="ns-bg" x1="0" y1="0" x2="1200" y2="750" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#111110"/>
+      <stop offset="100%" stop-color="#1D1D1A"/>
+    </linearGradient>
+    <radialGradient id="ns-glow" cx="78%" cy="24%" r="52%">
+      <stop offset="0%" stop-color="#FF5A36" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#FF5A36" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="ns-grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" stroke="#F5F5F2" stroke-opacity="0.06" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Edge-to-edge dark observability canvas -->
+  <rect width="1200" height="750" fill="url(#ns-bg)"/>
+  <rect width="1200" height="750" fill="url(#ns-grid)"/>
+  <rect width="1200" height="750" fill="url(#ns-glow)"/>
+
+  <!-- Brand compass / Northstar geometric emblem -->
+  <g transform="translate(880 185)">
+    <circle cx="0" cy="0" r="118" fill="#FF5A36" stroke="#0A0A0A" stroke-width="5"/>
+    <path d="M0 -72 L18 -18 L72 0 L18 18 L0 72 L-18 18 L-72 0 L-18 -18 Z" fill="#0A0A0A"/>
+    <circle cx="0" cy="0" r="14" fill="#F5F5F2"/>
+  </g>
+
+  <!-- Telemetry dashboard card stack (zero text clutter, pure visual identity) -->
+  <g transform="translate(96 128)">
+    <rect x="12" y="12" width="600" height="468" rx="28" fill="#0A0A0A"/>
+    <rect width="600" height="468" rx="28" fill="#1C1C19" stroke="#F5F5F2" stroke-opacity="0.32" stroke-width="3.5"/>
+
+    <!-- Top window bar -->
+    <circle cx="38" cy="36" r="8" fill="#FF5A36"/>
+    <circle cx="64" cy="36" r="8" fill="#34D399"/>
+    <circle cx="90" cy="36" r="8" fill="#F5F5F2" fill-opacity="0.35"/>
+    <rect x="440" y="26" width="124" height="20" rx="10" fill="#2B2B27"/>
+
+    <!-- Waveform / sparkline chart block -->
+    <rect x="32" y="76" width="536" height="210" rx="20" fill="#121210" stroke="#F5F5F2" stroke-opacity="0.16" stroke-width="2"/>
+    <path d="M56 244 C120 232 150 162 214 176 C276 190 314 114 378 134 C432 150 470 98 544 108" stroke="#FF5A36" stroke-width="6" stroke-linecap="round"/>
+    <path d="M56 254 C132 248 184 214 252 218 C320 222 384 184 446 190 C490 194 516 172 544 166" stroke="#34D399" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 8"/>
+    <circle cx="378" cy="134" r="10" fill="#F5F5F2" stroke="#FF5A36" stroke-width="4"/>
+
+    <!-- Three clean metric bars -->
+    <rect x="32" y="314" width="166" height="122" rx="18" fill="#F5F5F2"/>
+    <rect x="52" y="338" width="68" height="12" rx="6" fill="#474742" fill-opacity="0.45"/>
+    <rect x="52" y="366" width="112" height="26" rx="8" fill="#0A0A0A"/>
+    <rect x="52" y="406" width="84" height="12" rx="6" fill="#FF5A36"/>
+
+    <rect x="217" y="314" width="166" height="122" rx="18" fill="#262622" stroke="#F5F5F2" stroke-opacity="0.2" stroke-width="2"/>
+    <rect x="237" y="338" width="62" height="12" rx="6" fill="#F5F5F2" fill-opacity="0.35"/>
+    <rect x="237" y="366" width="108" height="26" rx="8" fill="#F5F5F2"/>
+    <rect x="237" y="406" width="96" height="12" rx="6" fill="#34D399"/>
+
+    <rect x="402" y="314" width="166" height="122" rx="18" fill="#262622" stroke="#F5F5F2" stroke-opacity="0.2" stroke-width="2"/>
+    <rect x="422" y="338" width="76" height="12" rx="6" fill="#F5F5F2" fill-opacity="0.35"/>
+    <rect x="422" y="366" width="94" height="26" rx="8" fill="#F5F5F2"/>
+    <rect x="422" y="406" width="72" height="12" rx="6" fill="#FF5A36"/>
+  </g>
 </svg>

@@ -194,7 +194,7 @@ export function HeroCard({
       className={
         compact
           ? "h-16 w-16 rounded-[18px] object-cover border-[3px]"
-          : "h-20 w-20 sm:h-24 sm:w-24 rounded-[22px] object-cover border-[3px]"
+          : "h-16 w-16 sm:h-24 sm:w-24 rounded-[18px] sm:rounded-[22px] object-cover border-[3px]"
       }
       style={{
         borderColor: isFullBleed ? "#F5F5F2" : palette.border,
@@ -207,7 +207,7 @@ export function HeroCard({
       className={
         compact
           ? "flex h-16 w-16 items-center justify-center rounded-[18px] border-[3px] text-2xl font-extrabold"
-          : "flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-[22px] border-[3px] text-3xl sm:text-4xl font-extrabold"
+          : "flex h-16 w-16 sm:h-24 sm:w-24 items-center justify-center rounded-[18px] sm:rounded-[22px] border-[3px] text-2xl sm:text-4xl font-extrabold"
       }
       style={{
         backgroundColor: accent,
@@ -297,7 +297,7 @@ export function HeroCard({
           className={
             compact
               ? "relative z-10 p-5 pt-20 space-y-5"
-              : "relative z-10 p-5 pt-24 sm:p-10 sm:pt-36 space-y-6"
+              : "relative z-10 p-4 pt-10 sm:p-10 sm:pt-32 space-y-4 sm:space-y-6"
           }
         >
           {/* Sticker avatar + availability + location */}
@@ -500,8 +500,8 @@ export function HeroCard({
                 href="#work"
                 className={
                   fbLight
-                    ? "folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 border-ink bg-white/90 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-white transition-colors"
-                    : "folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 border-white/60 bg-black/60 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
+                    ? "folio-press inline-flex min-h-[48px] sm:min-h-[52px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border-2 border-ink bg-white/90 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-ink hover:bg-white transition-colors"
+                    : "folio-press inline-flex min-h-[48px] sm:min-h-[52px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border-2 border-white/60 bg-black/60 backdrop-blur-md px-5 text-sm font-extrabold whitespace-nowrap text-white hover:bg-black/80 transition-colors"
                 }
               >
                 View work
@@ -518,7 +518,7 @@ export function HeroCard({
   if (isSplit && !compact) {
     return (
       <div
-        className="overflow-hidden p-6 sm:p-9 grid gap-7 lg:grid-cols-12 items-center"
+        className="overflow-hidden p-4 sm:p-9 grid gap-5 sm:gap-7 lg:grid-cols-12 items-center"
         style={{
           backgroundColor: palette.surface,
           border: `2px solid ${palette.border}`,
@@ -642,7 +642,7 @@ export function HeroCard({
             {projectsCount > 0 && (
               <a
                 href="#work"
-                className="folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 px-5 text-sm font-extrabold whitespace-nowrap"
+                className="folio-press inline-flex min-h-[48px] sm:min-h-[52px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border-2 px-5 text-sm font-extrabold whitespace-nowrap"
                 style={{
                   backgroundColor: palette.surface,
                   color: palette.ink,
@@ -713,12 +713,12 @@ export function HeroCard({
     >
       {/* Top Framed Cover Stage (omitted for text-only) */}
       {!isTextOnly && (
-        <div className={compact ? "p-3.5 pb-0" : "p-4 sm:p-5 pb-0"}>
+        <div className={compact ? "p-3.5 pb-0" : "p-3 sm:p-5 pb-0"}>
           <div
             className={
               compact
                 ? "relative h-28 w-full overflow-hidden rounded-[16px] border-2"
-                : "relative h-44 sm:h-56 w-full overflow-hidden rounded-[20px] border-2"
+                : "relative h-36 sm:h-56 w-full overflow-hidden rounded-[16px] sm:rounded-[20px] border-2"
             }
             style={{
               borderColor: palette.border,
@@ -794,14 +794,14 @@ export function HeroCard({
       )}
 
       {/* Card Body with Overlapping Sticker Avatar */}
-      <div className={compact ? "px-5 pb-5" : "px-6 pb-8 sm:px-9 sm:pb-10"}>
+      <div className={compact ? "px-5 pb-5" : "px-4 pb-6 sm:px-9 sm:pb-10"}>
         <div
           className={
             isTextOnly
-              ? "pt-6 flex flex-wrap items-center justify-between gap-4"
+              ? "pt-5 sm:pt-6 flex flex-wrap items-center justify-between gap-3 sm:gap-4"
               : compact
                 ? "flex flex-wrap items-end justify-between gap-3 pt-3"
-                : "flex flex-wrap items-end justify-between gap-4 pt-4"
+                : "flex flex-wrap items-end justify-between gap-3 sm:gap-4 pt-3 sm:pt-4"
           }
         >
           <div
@@ -810,7 +810,7 @@ export function HeroCard({
                 ? "relative z-10 flex items-end gap-3"
                 : compact
                   ? "relative z-10 -mt-11 flex items-end gap-3"
-                  : "relative z-10 -mt-14 sm:-mt-16 flex items-end gap-3"
+                  : "relative z-10 -mt-11 sm:-mt-16 flex items-end gap-3"
             }
           >
             {avatarNode}
@@ -1005,7 +1005,7 @@ export function HeroCard({
           {projectsCount > 0 && !compact && (
             <a
               href="#work"
-              className="folio-press inline-flex min-h-[52px] items-center gap-1.5 rounded-full border-2 px-5 text-sm font-extrabold whitespace-nowrap"
+              className="folio-press inline-flex min-h-[48px] sm:min-h-[52px] w-full sm:w-auto items-center justify-center gap-1.5 rounded-full border-2 px-5 text-sm font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: palette.surface,
                 color: palette.ink,
