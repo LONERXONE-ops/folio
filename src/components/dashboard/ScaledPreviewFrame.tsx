@@ -1,12 +1,22 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ScaledPreviewFrameProps {
   children: React.ReactNode;
-  /** Optional max height of the scrollable preview stage */
+  /** Optional max height (scrollable mode) or fixed viewport height (static landing embed) */
   maxHeightClass?: string;
+  /**
+   * When false (landing page embeds), disables inner scrolling so touch/wheel
+   * never gets trapped inside the preview, clips cleanly to maxHeightClass, and
+   * optionally shows a crisp bottom fade + link to the full demo.
+   */
+  interactiveScroll?: boolean;
+  overlayHref?: string;
+  overlayLabel?: string;
   className?: string;
 }
 
@@ -20,6 +30,9 @@ const DESKTOP_TARGET_WIDTH = 1280;
 export function ScaledPreviewFrame({
   children,
   maxHeightClass = "max-h-[76vh]",
+  interactiveScroll = true,
+  overlayHref,
+  overlayLabel = "Explore full live demo",
   className,
 }: ScaledPreviewFrameProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -47,6 +60,7 @@ export function ScaledPreviewFrame({
   }, []);
 
   useEffect(() => {
+    if (!interactiveScroll) return;
     const contentEl = contentRef.current;
     if (!contentEl) return;
 
@@ -59,7 +73,7 @@ export function ScaledPreviewFrame({
     const ro = new ResizeObserver(() => updateHeight());
     ro.observe(contentEl);
     return () => ro.disconnect();
-  }, [children]);
+  }, [children, interactiveScroll]);
 
   const availableWidth = Math.max(220, stageWidth || DESKTOP_TARGET_WIDTH);
   const scale =
@@ -67,24 +81,30 @@ export function ScaledPreviewFrame({
       ? Math.min(1, Number((availableWidth / DESKTOP_TARGET_WIDTH).toFixed(4)))
       : 1;
   const scaledWidth = Math.round(DESKTOP_TARGET_WIDTH * scale);
-  const scaledHeight = Math.max(360, Math.ceil(contentHeight * scale));
+  const scaledHeight = interactiveScroll
+    ? Math.max(360, Math.ceil(contentHeight * scale))
+    : undefined;
 
   return (
     <div
       ref={stageRef}
       data-preview-scale={Math.round(scale * 100)}
       className={cn(
-        "folio-no-scrollbar relative w-full overflow-y-auto overflow-x-hidden bg-canvas/80",
+        "folio-no-scrollbar relative w-full overflow-x-hidden bg-canvas/80",
+        interactiveScroll ? "overflow-y-auto" : "overflow-hidden",
         maxHeightClass,
         className
       )}
     >
-      <div className="flex justify-center">
+      <div className={cn("flex justify-center", !interactiveScroll && "h-full")}>
         <div
-          className="relative overflow-hidden bg-canvas isolate"
+          className={cn(
+            "relative overflow-hidden bg-canvas isolate",
+            !interactiveScroll && "pointer-events-none select-none h-full"
+          )}
           style={{
             width: `${scaledWidth}px`,
-            height: `${scaledHeight}px`,
+            ...(scaledHeight ? { height: `${scaledHeight}px` } : {}),
           }}
         >
           <div
@@ -99,6 +119,18 @@ export function ScaledPreviewFrame({
           </div>
         </div>
       </div>
+
+      {!interactiveScroll && overlayHref && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-center bg-gradient-to-t from-canvas via-canvas/70 to-transparent pt-14 pb-3.5 px-3">
+          <Link
+            href={overlayHref}
+            className="pointer-events-auto folio-press inline-flex min-h-[40px] items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-4 py-1.5 text-xs font-extrabold text-ink shadow-[3px_3px_0_#0A0A0A] hover:bg-accent hover:text-accent-ink whitespace-nowrap"
+          >
+            {overlayLabel}
+            <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

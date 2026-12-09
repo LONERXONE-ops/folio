@@ -31,6 +31,9 @@ export function PortfolioShowcase() {
   const liveBundle: PortfolioBundle = useMemo(
     () => ({
       ...DEMO_PORTFOLIO,
+      sections: DEMO_PORTFOLIO.sections.filter(
+        (s) => s.type === "hero" || s.type === "featured_project"
+      ),
       profile: {
         ...DEMO_PORTFOLIO.profile,
         mode,
@@ -53,7 +56,7 @@ export function PortfolioShowcase() {
   return (
     <div className="space-y-4">
       {/* Interactive Studio Block Style Controls Bar */}
-      <div className="folio-card-sm p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="folio-card-sm p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <SegmentedControl
             ariaLabel="Appearance mode"
@@ -145,7 +148,12 @@ export function PortfolioShowcase() {
           </span>
         </div>
 
-        <ScaledPreviewFrame maxHeightClass="max-h-[600px]">
+        <ScaledPreviewFrame
+          interactiveScroll={false}
+          maxHeightClass="h-[260px] sm:h-[400px] lg:h-[500px]"
+          overlayHref={`/demo?mode=${mode}&hero=${heroVariant}`}
+          overlayLabel="Open interactive demo"
+        >
           <PortfolioView bundle={liveBundle} previewMode demoMode />
         </ScaledPreviewFrame>
       </div>

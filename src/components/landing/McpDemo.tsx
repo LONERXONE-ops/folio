@@ -58,7 +58,7 @@ export function McpDemo() {
     MCP_DEMO_ACTIONS.find((a) => a.id === selectedId) ?? MCP_DEMO_ACTIONS[0]!;
 
   return (
-    <div className="folio-anchor p-6 sm:p-8 space-y-5">
+    <div className="folio-anchor p-4 sm:p-8 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-2 rounded-full border border-surface/25 bg-white/10 px-3 py-1 text-xs font-extrabold text-surface">
           <Bot className="h-3.5 w-3.5 text-accent" />
@@ -81,7 +81,7 @@ export function McpDemo() {
               aria-selected={active}
               onClick={() => setSelectedId(action.id)}
               className={cn(
-                "inline-flex min-h-[44px] items-center rounded-[12px] border-2 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                "inline-flex min-h-[44px] items-center rounded-[12px] border-2 px-3 py-2 text-xs font-extrabold whitespace-normal text-left sm:whitespace-nowrap cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
                 active
                   ? "border-accent bg-accent text-accent-ink"
                   : "border-surface/30 bg-white/5 text-surface hover:bg-white/15"

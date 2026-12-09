@@ -79,7 +79,7 @@ export default function PrivacyPage() {
 
       <footer className="border-t-2 border-ink bg-surface py-6 px-4">
         <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-4 text-xs font-bold text-muted">
-          <span>Folio · Built by LONERXONE</span>
+          <span>© {new Date().getFullYear()} Folio</span>
           <div className="flex items-center gap-5">
             <Link href="/terms" className="text-ink hover:underline">
               Terms of Service
