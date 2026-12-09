@@ -34,6 +34,8 @@ export function VideoViewer({
 }: MediaViewerProps) {
   const mutedLoop = Boolean(item.metadata?.muted_loop);
   const [activated, setActivated] = useState(inLightbox);
+  const [userClickedPlay, setUserClickedPlay] = useState(false);
+  const [videoError, setVideoError] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [isMuted, setIsMuted] = useState(mutedLoop);
@@ -65,7 +67,11 @@ export function VideoViewer({
         {!activated ? (
           <button
             type="button"
-            onClick={() => setActivated(true)}
+            onClick={() => {
+              setUserClickedPlay(true);
+              setVideoError(false);
+              setActivated(true);
+            }}
             aria-label={`Play video: ${item.alt_text || projectTitle}`}
             className="group relative flex h-full w-full items-center justify-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
           >
@@ -105,6 +111,18 @@ export function VideoViewer({
               </span>
             ) : null}
           </button>
+        ) : videoError ? (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-6 text-center text-surface">
+            <p className="text-sm font-extrabold">Video preview unavailable</p>
+            <a
+              href={videoSrc}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-xl border-2 border-surface/50 px-3.5 py-2 text-xs font-bold hover:bg-white/10"
+            >
+              Open video file directly
+            </a>
+          </div>
         ) : (
           <>
             <video
@@ -113,10 +131,11 @@ export function VideoViewer({
               poster={posterSrc}
               controls
               playsInline
-              preload="metadata"
+              preload="auto"
               muted={allowMutedAutoplay || isMuted}
-              autoPlay={allowMutedAutoplay}
+              autoPlay={allowMutedAutoplay || userClickedPlay}
               loop={mutedLoop}
+              onError={() => setVideoError(true)}
               aria-label={item.alt_text || `${projectTitle} video`}
               className="h-full w-full object-contain bg-black"
             />

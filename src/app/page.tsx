@@ -216,11 +216,11 @@ export default function HomePage() {
               Hosted portfolio · One share link · AI MCP server
             </Badge>
 
-            <h1 className="font-heading text-[clamp(1.95rem,1.35rem+2.8vw,3.6rem)] font-extrabold leading-[1.08] tracking-tight text-ink">
+            <h1 className="font-heading text-[clamp(1.75rem,1.25rem+2.5vw,3.45rem)] font-extrabold leading-[1.16] text-ink">
               Your freelance work. One sharp link. Managed with your AI.
             </h1>
 
-            <p className="max-w-[54ch] text-sm sm:text-lg leading-relaxed text-muted">
+            <p className="max-w-[54ch] text-[15px] sm:text-lg leading-[1.62] text-muted">
               Folio is the Studio Block portfolio built to show real work — from
               case studies and video clips to 3D models and PDFs — with email-first
               buyer contact and a personal MCP server for Claude and Cursor.
@@ -300,7 +300,7 @@ export default function HomePage() {
             </p>
             <h2
               id="how-heading"
-              className="mt-1.5 font-heading text-3xl sm:text-4xl font-extrabold text-ink"
+              className="mt-2.5 font-heading text-[clamp(1.4rem,1.1rem+1.4vw,2.25rem)] font-extrabold leading-[1.2] text-ink"
             >
               From blank page to booked work in three steps.
             </h2>

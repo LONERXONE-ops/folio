@@ -833,7 +833,8 @@ export function HeroCard({
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          {/* On desktop (sm+), show links/CV beside avatar; on mobile, render below headline so name breathes first */}
+          <div className="hidden sm:flex flex-wrap items-center gap-2">
             {links.slice(0, compact ? 2 : 3).map((link) => {
               const Icon = pickPlatformIcon(link.label, link.url);
               return (
@@ -875,11 +876,11 @@ export function HeroCard({
           </div>
         </div>
 
-        {/* Name, Location & Headline */}
-        <div className="mt-6">
+        {/* Name, Location & Headline (generous mobile breathing room) */}
+        <div className="mt-5 sm:mt-6 space-y-2.5">
           {profile.location.trim() && (
             <p
-              className="mb-2 inline-flex items-center gap-1.5 font-mono text-xs font-extrabold uppercase tracking-wider"
+              className="inline-flex items-center gap-1.5 font-mono text-[11px] sm:text-xs font-extrabold uppercase tracking-[0.12em]"
               style={{ color: palette.muted }}
             >
               <MapPin className="h-3.5 w-3.5 shrink-0" style={{ color: accent }} />
@@ -889,8 +890,8 @@ export function HeroCard({
           <h1
             className={
               compact
-                ? "text-xl sm:text-2xl font-extrabold leading-[1.12] tracking-tight"
-                : "text-[clamp(1.65rem,1.1rem+2.5vw,3.35rem)] font-extrabold leading-[1.08] tracking-tight"
+                ? "text-xl sm:text-2xl font-extrabold leading-[1.18]"
+                : "text-[clamp(1.6rem,1.15rem+2.3vw,3.2rem)] font-extrabold leading-[1.16]"
             }
             style={headingFontStyle}
           >
@@ -900,8 +901,8 @@ export function HeroCard({
             <p
               className={
                 compact
-                  ? "mt-2 text-sm leading-relaxed"
-                  : "mt-3 max-w-[60ch] text-base sm:text-xl leading-relaxed"
+                  ? "text-sm leading-relaxed"
+                  : "max-w-[58ch] text-[15px] sm:text-lg leading-[1.6]"
               }
               style={{ color: palette.muted }}
             >
@@ -909,6 +910,50 @@ export function HeroCard({
             </p>
           )}
         </div>
+
+        {/* Mobile-only compact swipeable links & CV row (placed below headline so identity breathes) */}
+        {(links.length > 0 || profile.cv_url) && (
+          <div className="mt-5 flex sm:hidden flex-nowrap items-center gap-2 overflow-x-auto folio-no-scrollbar pb-1.5 pr-1">
+            {links.slice(0, compact ? 2 : 3).map((link) => {
+              const Icon = pickPlatformIcon(link.label, link.url);
+              return (
+                <a
+                  key={`m-${link.label}-${link.url}`}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+                  style={{
+                    backgroundColor: palette.surface,
+                    color: palette.ink,
+                    borderColor: palette.border,
+                    boxShadow: `2px 2px 0 ${palette.border}`,
+                  }}
+                >
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{link.label}</span>
+                </a>
+              );
+            })}
+            {profile.cv_url && (
+              <a
+                href={profile.cv_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-full border-2 px-3 py-1.5 text-xs font-extrabold whitespace-nowrap"
+                style={{
+                  backgroundColor: palette.surfaceAlt,
+                  color: palette.ink,
+                  borderColor: palette.border,
+                  boxShadow: `2px 2px 0 ${palette.border}`,
+                }}
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" />
+                CV
+              </a>
+            )}
+          </div>
+        )}
 
         {/* Real-data Studio Block Stat Tiles (hidden completely if empty) */}
         {stats.length > 0 && (

@@ -54,6 +54,34 @@ export async function middleware(request: NextRequest) {
     return new NextResponse("Not Found", { status: 404 });
   }
 
+  // CSRF Origin verification for cookie-authenticated mutating API calls
+  const method = request.method.toUpperCase();
+  const isMutating =
+    method === "POST" || method === "PATCH" || method === "PUT" || method === "DELETE";
+  if (
+    isMutating &&
+    pathname.startsWith("/api/") &&
+    !pathname.startsWith("/api/auth/") &&
+    !pathname.startsWith("/api/mcp") &&
+    !pathname.startsWith("/api/cron/")
+  ) {
+    const originHeader = request.headers.get("origin");
+    if (originHeader) {
+      try {
+        const originHost = new URL(originHeader).host.toLowerCase();
+        const reqHost = (request.headers.get("host") ?? "").toLowerCase();
+        if (reqHost && originHost !== reqHost) {
+          return NextResponse.json(
+            { error: "Cross-origin request blocked." },
+            { status: 403 }
+          );
+        }
+      } catch {
+        return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
+      }
+    }
+  }
+
   // Custom domain host routing for Pro portfolios (e.g. maya.design -> /maya-lin)
   const hostHeader = request.headers.get("host") ?? "";
   const isStaticAsset = /\.[a-z0-9]{2,6}$/i.test(pathname);

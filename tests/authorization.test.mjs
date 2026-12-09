@@ -485,4 +485,22 @@ test("Free/Pro plans, custom domains API, middleware routing, and weekly digest 
   assert.match(middlewareSrc, /\/api\/domains\/resolve/);
   assert.match(middlewareSrc, /NextResponse\.rewrite/);
   assert.match(middlewareSrc, /better-auth\.session_token/);
+  assert.match(middlewareSrc, /Cross-origin request blocked/);
+
+  const nextCfgSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "next.config.ts"),
+    "utf8"
+  );
+  assert.match(nextCfgSrc, /poweredByHeader:\s*false/);
+  assert.match(nextCfgSrc, /Strict-Transport-Security/);
+  assert.match(nextCfgSrc, /X-Frame-Options/);
+  assert.match(nextCfgSrc, /Permissions-Policy/);
+  assert.match(nextCfgSrc, /frame-ancestors 'self'/);
+
+  const secSrc = fs.readFileSync(
+    path.resolve(process.cwd(), "src/lib/security.ts"),
+    "utf8"
+  );
+  assert.match(secSrc, /timingSafeEqualStrings/);
+  assert.match(secSrc, /MAX_RATE_BUCKETS/);
 });

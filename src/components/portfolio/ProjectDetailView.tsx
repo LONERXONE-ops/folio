@@ -126,14 +126,14 @@ export function ProjectDetailView({
       />
 
       {/* Floating Studio Block Case Study Header (matches PortfolioHeader) */}
-      <header className="sticky top-3 z-30 w-full px-4 sm:px-6 lg:px-10">
+      <header className="sticky top-2.5 sm:top-3 z-30 w-full px-3 sm:px-6 lg:px-10">
         <div
-          className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-3 px-4 py-2.5 sm:px-5"
+          className="mx-auto flex w-full max-w-[1120px] items-center justify-between gap-2.5 sm:gap-3 px-3 py-2 sm:px-5 sm:py-2.5"
           style={{
             backgroundColor: palette.surface,
             border: `2px solid ${palette.border}`,
-            borderRadius: "20px",
-            boxShadow: `5px 5px 0 ${palette.border}`,
+            borderRadius: "18px",
+            boxShadow: `4px 4px 0 ${palette.border}`,
           }}
         >
           <Link
@@ -157,7 +157,7 @@ export function ProjectDetailView({
             />
             <Link
               href={`${backHref}#contact`}
-              className="folio-press inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
+              className="hidden md:inline-flex folio-press min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap"
               style={{
                 backgroundColor: accent,
                 color: accentInk,
@@ -192,7 +192,7 @@ export function ProjectDetailView({
           <>
             <article className="space-y-10 sm:space-y-12">
               <header className="space-y-6">
-                <div className="p-6 sm:p-9 space-y-5" style={cardStyle}>
+                <div className="p-5 sm:p-9 space-y-5" style={cardStyle}>
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <span
                       className="inline-flex items-center gap-1.5 rounded-full border-2 px-3.5 py-1 font-mono text-xs font-extrabold uppercase tracking-wider whitespace-nowrap"
@@ -227,7 +227,7 @@ export function ProjectDetailView({
                   </div>
 
                   <h1
-                    className="text-[clamp(1.85rem,1.35rem+2.2vw,3.25rem)] font-extrabold leading-[1.1] tracking-tight"
+                    className="text-[clamp(1.6rem,1.2rem+2.1vw,3.15rem)] font-extrabold leading-[1.18]"
                     style={headingStyle}
                   >
                     {project.title}

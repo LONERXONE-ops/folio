@@ -16,6 +16,7 @@ const FRAME_SRC_ALLOWLIST = [
 ].join(" ");
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     staleTimes: {
       dynamic: 30,
@@ -43,13 +44,27 @@ const nextConfig: NextConfig = {
     ],
   },
   async headers() {
+    const isProd = process.env.NODE_ENV === "production";
+    const cspDirectives = [
+      `frame-src ${FRAME_SRC_ALLOWLIST}`,
+      "frame-ancestors 'self'",
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self' https://accounts.google.com",
+      ...(isProd ? ["upgrade-insecure-requests"] : []),
+    ].join("; ");
+
     return [
       {
         source: "/(.*)",
         headers: [
           {
             key: "Content-Security-Policy",
-            value: `frame-src ${FRAME_SRC_ALLOWLIST}; object-src 'none'; base-uri 'self';`,
+            value: cspDirectives,
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
           },
           {
             key: "X-Content-Type-Options",
@@ -58,6 +73,22 @@ const nextConfig: NextConfig = {
           {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Cross-Origin-Opener-Policy",
+            value: "same-origin-allow-popups",
+          },
+          {
+            key: "X-DNS-Prefetch-Control",
+            value: "on",
           },
         ],
       },

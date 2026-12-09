@@ -41,6 +41,16 @@ export function verifyProjectPassword(password: string, storedHash: string): boo
 }
 
 /**
+ * Constant-time string comparison (hashes both inputs with SHA-256 first
+ * so mismatched lengths never leak timing information).
+ */
+export function timingSafeEqualStrings(a: string, b: string): boolean {
+  const digestA = crypto.createHash("sha256").update(a).digest();
+  const digestB = crypto.createHash("sha256").update(b).digest();
+  return crypto.timingSafeEqual(digestA, digestB);
+}
+
+/**
  * Privacy-friendly daily visitor hash: rotates every UTC day, never stores raw IP.
  */
 export function buildVisitorHash(ip: string, userAgent: string): string {
@@ -57,7 +67,19 @@ interface RateBucket {
   resetAt: number;
 }
 
+const MAX_RATE_BUCKETS = 10_000;
 const rateBuckets = new Map<string, RateBucket>();
+
+function pruneRateBuckets(now: number) {
+  if (rateBuckets.size < MAX_RATE_BUCKETS) return;
+  for (const [k, bucket] of rateBuckets) {
+    if (bucket.resetAt <= now) rateBuckets.delete(k);
+  }
+  if (rateBuckets.size >= MAX_RATE_BUCKETS) {
+    const oldestKey = rateBuckets.keys().next().value;
+    if (oldestKey) rateBuckets.delete(oldestKey);
+  }
+}
 
 export function checkRateLimit(
   key: string,
@@ -68,6 +90,7 @@ export function checkRateLimit(
   const existing = rateBuckets.get(key);
 
   if (!existing || existing.resetAt <= now) {
+    pruneRateBuckets(now);
     rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
     return {
       allowed: true,

@@ -76,10 +76,10 @@ function SectionHeading({
   headingFontStyle: React.CSSProperties;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-7 sm:mb-8 flex flex-wrap items-end justify-between gap-3">
       <div className="flex items-start gap-3.5">
         <span
-          className="mt-1 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 font-mono text-xs font-extrabold tabular-nums"
+          className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border-2 font-mono text-xs font-extrabold tabular-nums"
           style={{
             backgroundColor: accent,
             color: accentInk,
@@ -89,16 +89,16 @@ function SectionHeading({
         >
           {number}
         </span>
-        <div>
+        <div className="space-y-1">
           <p
-            className="font-mono text-[11px] font-extrabold uppercase tracking-widest"
+            className="font-mono text-[11px] font-extrabold uppercase tracking-[0.14em]"
             style={{ color: palette.muted }}
           >
             {eyebrow}
           </p>
           <h2
             id={id}
-            className="mt-0.5 text-2xl sm:text-3xl font-extrabold tracking-tight"
+            className="text-[clamp(1.3rem,1.05rem+1.2vw,2rem)] font-extrabold leading-[1.2]"
             style={{ ...headingFontStyle, color: palette.ink }}
           >
             {title}

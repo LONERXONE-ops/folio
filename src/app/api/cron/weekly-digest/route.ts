@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { sql } from "kysely";
 import { getOptionalDb } from "@/lib/db";
 import { sendWeeklyDigestEmail } from "@/lib/email";
+import { timingSafeEqualStrings } from "@/lib/security";
 
 /**
  * Weekly Portfolio Analytics Digest Cron Endpoint.
@@ -10,7 +11,7 @@ import { sendWeeklyDigestEmail } from "@/lib/email";
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET?.trim();
   const authHeader = request.headers.get("authorization") ?? "";
-  if (!secret || authHeader !== `Bearer ${secret}`) {
+  if (!secret || !timingSafeEqualStrings(authHeader, `Bearer ${secret}`)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
